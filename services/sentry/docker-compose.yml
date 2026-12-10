@@ -425,7 +425,7 @@ services:
         max-file: "50"
 
   relay:
-    image: "${RELAY_IMAGE:-ghcr.io/getsentry/relay:26.10.1}"
+    image: "${RELAY_IMAGE:-ghcr.io/getsentry/relay:26.11.0}"
     container_name: sentry-relay
     depends_on:
       kafka:
