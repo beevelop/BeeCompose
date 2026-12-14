@@ -46,8 +46,8 @@ docker compose -f oci://ghcr.io/beevelop/libredesk:latest --env-file .env.libred
 From this checkout, including before the first release:
 
 ```sh
-docker compose --env-file .env.libredesk up -d --wait
-docker compose --env-file .env.libredesk ps
+docker compose --env-file .env --env-file .env.libredesk up -d --wait
+docker compose --env-file .env --env-file .env.libredesk ps
 ```
 
 ## First login
@@ -64,7 +64,8 @@ Changing that variable does not reset an existing account. To reset it interacti
 ## Maintenance
 
 Startup waits for PostgreSQL and Redis, installs the schema only on a fresh
-database, then runs pending upgrades before serving requests. Back up PostgreSQL,
+database, then runs pending upgrades before serving requests. Redis syncs its append-only
+file on every write to protect queued messages. Back up PostgreSQL,
 the `uploads` and `redis_data` volumes, and the original encryption key before
 upgrading. Restore the same key to keep encrypted credentials readable.
 Use `bc libredesk update` for OCI updates or pull and rerun the Compose startup

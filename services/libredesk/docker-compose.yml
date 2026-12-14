@@ -75,6 +75,7 @@ services:
     volumes:
       - redis_data:/data
     networks: [libredesk]
+    command: ["redis-server", "--appendonly", "yes", "--appendfsync", "always"]
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
