@@ -3,6 +3,68 @@
 All notable changes to BeeCompose will be documented in this file.
 
 
+## [26.12.0](https://github.com/beevelop/BeeCompose/compare/v26.7.0...v26.12.0) (2026-12-14)
+
+### Features
+
+* **libredesk:** add LibreDesk v2.10.0 support inbox stack ([#99](https://github.com/beevelop/BeeCompose/issues/99)) ([d70d600](https://github.com/beevelop/BeeCompose/commit/d70d600527a749647ed6c02c6e947cb4ffb701cb))
+
+### Bug Fixes
+
+* **sentry:** expose env file paths to the OCI publisher ([7217222](https://github.com/beevelop/BeeCompose/commit/72172220e46baf7f44a7272ad7c7b92fb2ff9964))
+* **sentry:** use typed health check defaults for OCI publishing ([e761609](https://github.com/beevelop/BeeCompose/commit/e761609fd854961bedf0e7564983f4a73ab4a060))
+
+### Maintenance
+
+* **Sentry:** bump confluentinc/cp-kafka from 8.3.0 to 8.3.1 in /services/sentry ([#64](https://github.com/beevelop/BeeCompose/issues/64)) ([950a3c6](https://github.com/beevelop/BeeCompose/commit/950a3c6e27f7d82a2fd76c353c7a18530528f388))
+* **Sentry:** bump confluentinc/cp-kafka from 8.3.1 to 8.3.2 in /services/sentry ([#73](https://github.com/beevelop/BeeCompose/issues/73)) ([e4cf079](https://github.com/beevelop/BeeCompose/commit/e4cf079798bc3f46edb58617cd6c2b0c25c6e8f1))
+* **Sentry:** bump confluentinc/cp-kafka from 8.3.2 to 8.4.0 in /services/sentry ([#87](https://github.com/beevelop/BeeCompose/issues/87)) ([6cf3750](https://github.com/beevelop/BeeCompose/commit/6cf375018c31706cc63efdd129e61aa70b745ad0))
+* **Sentry:** bump confluentinc/cp-kafka from 8.4.0 to 8.4.1 in /services/sentry ([#93](https://github.com/beevelop/BeeCompose/issues/93)) ([9425738](https://github.com/beevelop/BeeCompose/commit/9425738c49580806265b61b072ecd70140e6fd9d))
+* **Sentry:** bump getsentry/relay from 26.10.1 to 26.11.0 in /services/sentry ([#97](https://github.com/beevelop/BeeCompose/issues/97)) ([08b20b9](https://github.com/beevelop/BeeCompose/commit/08b20b9bba13fd52c3b3e1836688ce40cf9bab41))
+* **Sentry:** bump getsentry/relay from 26.6.0 to 26.7.0 in /services/sentry ([#56](https://github.com/beevelop/BeeCompose/issues/56)) ([bb41689](https://github.com/beevelop/BeeCompose/commit/bb41689e1d700bf68f57798ee818781534b0461c))
+* **Sentry:** bump getsentry/relay from 26.7.0 to 26.7.2 in /services/sentry ([#61](https://github.com/beevelop/BeeCompose/issues/61)) ([6ebf6d6](https://github.com/beevelop/BeeCompose/commit/6ebf6d611ab26116ace122f968417225da229cd9))
+* **Sentry:** bump getsentry/relay from 26.7.2 to 26.8.0 in /services/sentry ([#67](https://github.com/beevelop/BeeCompose/issues/67)) ([5b671f3](https://github.com/beevelop/BeeCompose/commit/5b671f3033579254da51741fdc42a54a6ecca87d))
+* **Sentry:** bump getsentry/relay from 26.8.0 to 26.9.0 in /services/sentry ([#72](https://github.com/beevelop/BeeCompose/issues/72)) ([5878c1e](https://github.com/beevelop/BeeCompose/commit/5878c1e7e9450ff7bd9beee208ee30790b91199e))
+* **Sentry:** bump getsentry/relay from 26.9.0 to 26.10.1 in /services/sentry ([#85](https://github.com/beevelop/BeeCompose/issues/85)) ([b92e068](https://github.com/beevelop/BeeCompose/commit/b92e0688b0d4cda3c83d5941377756ce7973119d))
+* **Sentry:** bump getsentry/sentry from 26.6.0 to 26.7.0 in /services/sentry ([#52](https://github.com/beevelop/BeeCompose/issues/52)) ([12c636b](https://github.com/beevelop/BeeCompose/commit/12c636b125950d6d13345b07570a33dad37ae657))
+* **Sentry:** bump getsentry/sentry from 26.7.0 to 26.7.2 in /services/sentry ([#57](https://github.com/beevelop/BeeCompose/issues/57)) ([0d137bd](https://github.com/beevelop/BeeCompose/commit/0d137bdc7cd5215a3a8b7046e528fc653a31e3cc))
+* **Sentry:** bump getsentry/sentry from 26.7.2 to 26.8.0 in /services/sentry ([#66](https://github.com/beevelop/BeeCompose/issues/66)) ([526395c](https://github.com/beevelop/BeeCompose/commit/526395c1e055ba233c2c576bc67747656888e8ff))
+* **Sentry:** bump getsentry/sentry from 26.8.0 to 26.9.0 in /services/sentry ([#74](https://github.com/beevelop/BeeCompose/issues/74)) ([1684eb0](https://github.com/beevelop/BeeCompose/commit/1684eb09b528a6a13272ac40e4819c12aa7f32e6))
+* **Sentry:** bump getsentry/sentry from 26.9.0 to 26.11.0 in /services/sentry ([#90](https://github.com/beevelop/BeeCompose/issues/90)) ([193ec6b](https://github.com/beevelop/BeeCompose/commit/193ec6b06f493d17ef2dd0c533c4845e27a14c55))
+* **Sentry:** bump getsentry/snuba from 26.10.0 to 26.10.1 in /services/sentry ([#88](https://github.com/beevelop/BeeCompose/issues/88)) ([ede5be4](https://github.com/beevelop/BeeCompose/commit/ede5be4a5fa2deec9f24a845f754c07b47684f83))
+* **Sentry:** bump getsentry/snuba from 26.10.1 to 26.11.0 in /services/sentry ([#89](https://github.com/beevelop/BeeCompose/issues/89)) ([16c4274](https://github.com/beevelop/BeeCompose/commit/16c427424b8c708794b9e46a513330d5ffb2221b))
+* **Sentry:** bump getsentry/snuba from 26.6.0 to 26.7.0 in /services/sentry ([#55](https://github.com/beevelop/BeeCompose/issues/55)) ([df42478](https://github.com/beevelop/BeeCompose/commit/df42478bacd566edbf8c737e3da312947917d3c4))
+* **Sentry:** bump getsentry/snuba from 26.7.0 to 26.7.2 in /services/sentry ([#62](https://github.com/beevelop/BeeCompose/issues/62)) ([39ecef6](https://github.com/beevelop/BeeCompose/commit/39ecef6a4932e9ff849287c08b9190918371deff))
+* **Sentry:** bump getsentry/snuba from 26.7.2 to 26.8.0 in /services/sentry ([#69](https://github.com/beevelop/BeeCompose/issues/69)) ([06f1673](https://github.com/beevelop/BeeCompose/commit/06f167395626b006951d8a1834dbacba33108903))
+* **Sentry:** bump getsentry/snuba from 26.8.0 to 26.9.0 in /services/sentry ([#75](https://github.com/beevelop/BeeCompose/issues/75)) ([a4825b4](https://github.com/beevelop/BeeCompose/commit/a4825b438003729682ddaba133b54bea27760112))
+* **Sentry:** bump getsentry/snuba from 26.9.0 to 26.10.0 in /services/sentry ([#80](https://github.com/beevelop/BeeCompose/issues/80)) ([dd3246e](https://github.com/beevelop/BeeCompose/commit/dd3246ee71449cec7b2cfb834863e4227c7d3169))
+* **Sentry:** bump getsentry/symbolicator from 26.10.0 to 26.10.1 in /services/sentry ([#83](https://github.com/beevelop/BeeCompose/issues/83)) ([0e4bfe8](https://github.com/beevelop/BeeCompose/commit/0e4bfe80239042137e1b44676c63c796b5dc263b))
+* **Sentry:** bump getsentry/symbolicator from 26.10.1 to 26.11.0 in /services/sentry ([#92](https://github.com/beevelop/BeeCompose/issues/92)) ([6f6028f](https://github.com/beevelop/BeeCompose/commit/6f6028fbce92b811bf50e14a464e982c94e81b1d))
+* **Sentry:** bump getsentry/symbolicator from 26.6.0 to 26.7.0 in /services/sentry ([#54](https://github.com/beevelop/BeeCompose/issues/54)) ([067b7ae](https://github.com/beevelop/BeeCompose/commit/067b7ae5b21d1e7cdff048542b0a8f0474a942a3))
+* **Sentry:** bump getsentry/symbolicator from 26.7.0 to 26.7.2 in /services/sentry ([#59](https://github.com/beevelop/BeeCompose/issues/59)) ([d5efac9](https://github.com/beevelop/BeeCompose/commit/d5efac9d63cc7ab64d9cb165eaa67b960e778c24))
+* **Sentry:** bump getsentry/symbolicator from 26.7.2 to 26.8.0 in /services/sentry ([#70](https://github.com/beevelop/BeeCompose/issues/70)) ([d147599](https://github.com/beevelop/BeeCompose/commit/d1475996212c9cffb2093728d1f3a0b1f849c448))
+* **Sentry:** bump getsentry/symbolicator from 26.8.0 to 26.9.0 in /services/sentry ([#79](https://github.com/beevelop/BeeCompose/issues/79)) ([fbef1e7](https://github.com/beevelop/BeeCompose/commit/fbef1e7d3ec65e366327ea96901da1c3330f40e4))
+* **Sentry:** bump getsentry/symbolicator from 26.9.0 to 26.10.0 in /services/sentry ([#81](https://github.com/beevelop/BeeCompose/issues/81)) ([4dd9c62](https://github.com/beevelop/BeeCompose/commit/4dd9c6285c94d37d47cec4376796790a755839e5))
+* **Sentry:** bump getsentry/taskbroker from 26.10.0 to 26.11.0 in /services/sentry ([#91](https://github.com/beevelop/BeeCompose/issues/91)) ([49a5dc1](https://github.com/beevelop/BeeCompose/commit/49a5dc15510c89199f0ba975eed4dd853825e988))
+* **Sentry:** bump getsentry/taskbroker from 26.6.0 to 26.7.0 in /services/sentry ([#53](https://github.com/beevelop/BeeCompose/issues/53)) ([2d159a0](https://github.com/beevelop/BeeCompose/commit/2d159a07fccc2ba5494a1673426f624f9ef6b119))
+* **Sentry:** bump getsentry/taskbroker from 26.7.0 to 26.7.2 in /services/sentry ([#60](https://github.com/beevelop/BeeCompose/issues/60)) ([d9ad284](https://github.com/beevelop/BeeCompose/commit/d9ad2843ee5c5f5a814488110371ea7f1ea7c57d))
+* **Sentry:** bump getsentry/taskbroker from 26.7.2 to 26.8.0 in /services/sentry ([#71](https://github.com/beevelop/BeeCompose/issues/71)) ([1d87696](https://github.com/beevelop/BeeCompose/commit/1d87696bd5f0babc828ed2eba6a2362b624b378c))
+* **Sentry:** bump getsentry/taskbroker from 26.8.0 to 26.9.0 in /services/sentry ([#77](https://github.com/beevelop/BeeCompose/issues/77)) ([ecdda91](https://github.com/beevelop/BeeCompose/commit/ecdda91fad927f50f6f2c75a81299f6d15ba3501))
+* **Sentry:** bump getsentry/taskbroker from 26.9.0 to 26.10.0 in /services/sentry ([#82](https://github.com/beevelop/BeeCompose/issues/82)) ([ad35d5d](https://github.com/beevelop/BeeCompose/commit/ad35d5dccdbdf6afa68e8913ec747d7cf383b9a8))
+* **Sentry:** bump getsentry/uptime-checker from 26.10.1 to 26.11.0 in /services/sentry ([#98](https://github.com/beevelop/BeeCompose/issues/98)) ([ef3669b](https://github.com/beevelop/BeeCompose/commit/ef3669b2651e73cde8a25594e75ca61432a31ab2))
+* **Sentry:** bump getsentry/uptime-checker from 26.6.0 to 26.7.0 in /services/sentry ([#51](https://github.com/beevelop/BeeCompose/issues/51)) ([3766c3e](https://github.com/beevelop/BeeCompose/commit/3766c3e82bbcbd87c8185e4dd8f28d4a8f7bda10))
+* **Sentry:** bump getsentry/uptime-checker from 26.7.0 to 26.7.2 in /services/sentry ([#58](https://github.com/beevelop/BeeCompose/issues/58)) ([b72fdad](https://github.com/beevelop/BeeCompose/commit/b72fdadfb08a704cc3e77c9eec7e323621459745))
+* **Sentry:** bump getsentry/uptime-checker from 26.7.2 to 26.8.0 in /services/sentry ([#65](https://github.com/beevelop/BeeCompose/issues/65)) ([98af1a5](https://github.com/beevelop/BeeCompose/commit/98af1a5fb7fbecba5e95a68c2d7a81d8d36f1f61))
+* **Sentry:** bump getsentry/uptime-checker from 26.8.0 to 26.9.0 in /services/sentry ([#78](https://github.com/beevelop/BeeCompose/issues/78)) ([4f8aabe](https://github.com/beevelop/BeeCompose/commit/4f8aabea92fbf5dde3d98edbdae9d564416de298))
+* **Sentry:** bump getsentry/uptime-checker from 26.9.0 to 26.10.1 in /services/sentry ([#84](https://github.com/beevelop/BeeCompose/issues/84)) ([b7f88c6](https://github.com/beevelop/BeeCompose/commit/b7f88c6678be2eeb00378acd5c34baab4d268e2c))
+* **Sentry:** bump getsentry/vroom from 26.10.1 to 26.11.0 in /services/sentry ([#94](https://github.com/beevelop/BeeCompose/issues/94)) ([36ebaec](https://github.com/beevelop/BeeCompose/commit/36ebaecd9b76f8661ff5cb14be387e91e6f97b5d))
+* **Sentry:** bump getsentry/vroom from 26.7.0 to 26.7.2 in /services/sentry ([#63](https://github.com/beevelop/BeeCompose/issues/63)) ([d59de06](https://github.com/beevelop/BeeCompose/commit/d59de0613da0bbf8acc912598c7cc0e681cd207f))
+* **Sentry:** bump getsentry/vroom from 26.7.2 to 26.8.0 in /services/sentry ([#68](https://github.com/beevelop/BeeCompose/issues/68)) ([f418a91](https://github.com/beevelop/BeeCompose/commit/f418a91e794403a56388b05c1667472569b3d436))
+* **Sentry:** bump getsentry/vroom from 26.8.0 to 26.9.0 in /services/sentry ([#76](https://github.com/beevelop/BeeCompose/issues/76)) ([1e65dbc](https://github.com/beevelop/BeeCompose/commit/1e65dbc0e4a70d9c39b3f89fa9298d8283310d09))
+* **Sentry:** bump getsentry/vroom from 26.9.0 to 26.10.1 in /services/sentry ([#86](https://github.com/beevelop/BeeCompose/issues/86)) ([c55e10f](https://github.com/beevelop/BeeCompose/commit/c55e10f609824d9bf3537212876d4d2551591070))
+* **Traefik-Tunnel:** bump alpine from 3.24 to 3.25 in /services/traefik-tunnel ([#95](https://github.com/beevelop/BeeCompose/issues/95)) ([b751af9](https://github.com/beevelop/BeeCompose/commit/b751af967ceaea0a3918423566a222086ab784b7))
+* **Traefik:** bump alpine from 3.24 to 3.25 in /services/traefik ([#96](https://github.com/beevelop/BeeCompose/issues/96)) ([06ac8b7](https://github.com/beevelop/BeeCompose/commit/06ac8b7c080dc8c8df80e9a2fadd644502aff792))
+
 ## [26.7.0](https://github.com/beevelop/BeeCompose/compare/v26.6.0...v26.7.0) (2026-07-13)
 
 ### Maintenance
