@@ -28,3 +28,11 @@ Thumbs.db
 *.tmp
 *.swp
 *~
+
+# Local settings and generated authentication material
+.env
+.beecompose
+services/traefik/certs/
+services/registry/auth/
+services/registry/credentials
+*.ovpn

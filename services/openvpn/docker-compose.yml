@@ -1,5 +1,6 @@
 name: openvpn
 services:
+  # The legacy 2.4 tag predates the current upstream build. Check the digest before upgrading.
 
   openvpn:
     image: kylemanna/openvpn:${OPENVPN_VERSION:-latest}
@@ -36,10 +37,10 @@ services:
       - sh
       - -c
       - |
-        echo "Creating client: ${CLIENT_NAME}"
-        easyrsa build-client-full "${CLIENT_NAME}" nopass
+        echo "Creating client: $${CLIENT_NAME}"
+        easyrsa build-client-full "$${CLIENT_NAME}" nopass
         echo "Getting client config..."
-        ovpn_getclient "${CLIENT_NAME}"
+        ovpn_getclient "$${CLIENT_NAME}"
     restart: "no"
     logging:
       driver: "json-file"
@@ -66,7 +67,7 @@ services:
           exit 0
         fi
         echo "Generating OpenVPN server config..."
-        ovpn_genconfig -u "${OPENVPN_SERVER_URL}"
+        ovpn_genconfig -u "$${OPENVPN_SERVER_URL}"
         echo "Initializing PKI (non-interactive)..."
         echo "yes" | ovpn_initpki nopass
         echo "OpenVPN initialization complete!"
@@ -126,7 +127,7 @@ services:
           exit 0
         fi
         echo "Generating OpenVPN TCP server config..."
-        ovpn_genconfig -u "${OPENVPN_SERVER_URL}"
+        ovpn_genconfig -u "$${OPENVPN_SERVER_URL}"
         echo "Initializing PKI (non-interactive)..."
         echo "yes" | ovpn_initpki nopass
         echo "OpenVPN TCP initialization complete!"

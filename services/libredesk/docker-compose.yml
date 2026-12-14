@@ -8,7 +8,7 @@ services:
     environment:
       POSTGRES_USER: libredesk
       POSTGRES_DB: libredesk
-      POSTGRES_PASSWORD: ${DB_PASS}
+      POSTGRES_PASSWORD: ${DB_PASS:-}
     networks: [libredesk]
     restart: unless-stopped
     healthcheck:
@@ -36,9 +36,9 @@ services:
       LIBREDESK_APP__ENV: prod
       LIBREDESK_APP__LOG_LEVEL: info
       LIBREDESK_APP__SERVER__CLIENT_IP_HEADER: X-Real-IP
-      LIBREDESK_APP__ENCRYPTION_KEY: ${LIBREDESK_ENCRYPTION_KEY}
+      LIBREDESK_APP__ENCRYPTION_KEY: ${LIBREDESK_ENCRYPTION_KEY:-}
       LIBREDESK_DB__HOST: db
-      LIBREDESK_DB__PASSWORD: ${DB_PASS}
+      LIBREDESK_DB__PASSWORD: ${DB_PASS:-}
       LIBREDESK_REDIS__ADDRESS: redis:6379
       LIBREDESK_SYSTEM_USER_PASSWORD: ${LIBREDESK_SYSTEM_USER_PASSWORD:-}
     networks: [libredesk, traefik]

@@ -475,7 +475,7 @@ docker volume inspect gitlab_app_data
 1. Check container logs for specific error messages
 2. Verify environment file has all required variables
 3. Ensure prerequisites are met (Docker 25.0+, network exists)
-4. Review [CI/CD documentation](.github/CI-CD.md) for service-specific notes
+4. Review [CI/CD documentation](../.github/CI-CD.md) for service-specific notes
 5. Open an issue on GitHub if the problem persists
 
 ---
@@ -483,5 +483,4 @@ docker volume inspect gitlab_app_data
 ## Next Steps
 
 - [Backup Guide](BACKUP.md) - Set up automated backups
-- [Migration Guide](MIGRATION.md) - Migrate from legacy bee scripts
-- [Service Audit](AUDIT.md) - Review all available services
+- [Service catalog](../README.md) - Review all available services

@@ -1,7 +1,7 @@
 name: dependency-track
 services:
   dtrack:
-    image: dependencytrack/bundled:${DEPENDENCY_TRACK_VERSION:-4.14.2}
+    image: dependencytrack/bundled:${DEPENDENCY_TRACK_VERSION:-4.14.8}
     container_name: dtrack
     volumes:
       - dtrack_data:/data
@@ -9,7 +9,7 @@ services:
       - traefik
     restart: unless-stopped
     healthcheck:
-      test: [ "CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8080/api/version" ]
+      test: ["CMD", "curl", "-fsS", "--max-time", "3", "--noproxy", "*", "http://127.0.0.1:8080/health"]
       interval: 30s
       timeout: 10s
       retries: 5

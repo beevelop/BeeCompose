@@ -7,6 +7,17 @@
 
 version: 2
 updates:
+  - package-ecosystem: npm
+    directory: "/"
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "build(deps)"
+    groups:
+      release-tooling:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+
   # ============================================================================
   # GitHub Actions - Weekly updates
   # ============================================================================

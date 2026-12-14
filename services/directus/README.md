@@ -8,6 +8,10 @@ Directus is an open-source data platform that wraps any SQL database with a real
 
 This is a **Docker Compose OCI artifact**, not a traditional Docker image. It contains a complete docker-compose.yml configuration that you can deploy directly using Docker 25.0+.
 
+## Configuration notes
+
+Set `DIRECTUS_SECRET` to a persistent random value generated with `openssl rand -hex 32`. Preserve the same value across restarts. `DB_HOST` defaults to the bundled MySQL service.
+
 ## Quick Start
 
 ### Using bc CLI (Recommended)
@@ -72,7 +76,7 @@ See [Service Dependency Graph](../../docs/DEPENDENCIES.md) for details.
 
 | Container | Image | Purpose |
 |-----------|-------|---------|
-| directus | directus/directus:12.0.2 | Headless CMS / Data Platform |
+| directus | directus/directus:12.7.0 | Headless CMS / Data Platform |
 | directus-mysql | mysql:8.4 | MySQL database backend |
 
 ## Environment Variables

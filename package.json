@@ -15,11 +15,11 @@
   "homepage": "https://github.com/beevelop/BeeCompose#readme",
   "scripts": {
     "release": "release-it",
-    "release:dry": "release-it --dry-run"
+    "release:dry": "release-it --dry-run",
+    "test": "node --test scripts/calver.test.mjs && release-it --release-version --no-git --no-github --ci"
   },
   "devDependencies": {
-    "@release-it/conventional-changelog": "^10.0.4",
-    "release-it": "^19.2.3",
-    "release-it-calver-plugin": "github:beevelop/release-it-calver-plugin"
+    "@release-it/conventional-changelog": "^12.0.2",
+    "release-it": "^21.2.0"
   }
 }

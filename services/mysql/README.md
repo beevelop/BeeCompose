@@ -2,11 +2,15 @@
 
 > **OCI Artifact** - Deploy directly from GitHub Container Registry
 
-MySQL is a widely-used open-source relational database management system. This stack provides a production-ready MySQL 8.0 instance with UTF-8 support and health checks.
+MySQL is a widely-used open-source relational database management system. This stack provides a production-ready MySQL 8.4 instance with UTF-8 support and health checks.
 
 ## What is an OCI Artifact?
 
 This is a **Docker Compose OCI artifact**, not a traditional Docker image. It contains a complete docker-compose.yml configuration that you can deploy directly using Docker 25.0+.
+
+## Configuration notes
+
+The host mapping defaults to `127.0.0.1:3306`. Set `MYSQL_BIND_ADDRESS` and `MYSQL_PORT` to change it. Use a private interface and restrict inbound traffic. Changing the root password in the env file only affects an empty data directory.
 
 ## Quick Start
 

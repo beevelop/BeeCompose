@@ -8,6 +8,10 @@ Monica is an open-source personal relationship management (PRM) system that help
 
 This is a **Docker Compose OCI artifact**, not a traditional Docker image. It contains a complete docker-compose.yml configuration that you can deploy directly using Docker 25.0+.
 
+## Configuration notes
+
+Before upgrading, copy your existing encryption key from `monica.env` into `.env.monica` as `APP_KEY`. New installations can use `openssl rand -hex 16`. Keep the key backed up. Set `APP_DISABLE_SIGNUP=false` temporarily for first registration on a private network.
+
 ## Quick Start
 
 ### Using bc CLI (Recommended)
@@ -19,37 +23,14 @@ COMPOSE_PROJECT_NAME=monica
 SERVICE_DOMAIN=monica.example.com
 DB_PASS=Swordfish
 DB_ROOT_PASS=Swordfish
-EOF
-
-# 2. Create monica.env with application settings
-cat > monica.env << 'EOF'
-APP_ENV=production
-APP_DEBUG=false
-APP_KEY=your32characterlongapplicationkey
-DB_CONNECTION=mysql
-DB_PORT=3306
-MAIL_DRIVER=smtp
-MAIL_HOST=smtp.example.com
-MAIL_PORT=587
-MAIL_USERNAME=null
-MAIL_PASSWORD=null
-MAIL_ENCRYPTION=tls
-MAIL_FROM_ADDRESS=monica@example.com
-MAIL_FROM_NAME=Monica
-APP_DEFAULT_TIMEZONE=UTC
+APP_KEY=replace_with_32_random_chars_now
 APP_DISABLE_SIGNUP=true
-CHECK_VERSION=true
-CACHE_DRIVER=database
-SESSION_DRIVER=file
-QUEUE_DRIVER=sync
-DEFAULT_FILESYSTEM=public
-2FA_ENABLED=true
 EOF
 
-# 3. Deploy
+# 2. Deploy
 bc monica up
 
-# 4. Check status
+# 3. Check status
 bc monica ps
 ```
 
@@ -64,37 +45,14 @@ COMPOSE_PROJECT_NAME=monica
 SERVICE_DOMAIN=monica.example.com
 DB_PASS=Swordfish
 DB_ROOT_PASS=Swordfish
-EOF
-
-# 2. Create monica.env with application settings
-cat > monica.env << 'EOF'
-APP_ENV=production
-APP_DEBUG=false
-APP_KEY=your32characterlongapplicationkey
-DB_CONNECTION=mysql
-DB_PORT=3306
-MAIL_DRIVER=smtp
-MAIL_HOST=smtp.example.com
-MAIL_PORT=587
-MAIL_USERNAME=null
-MAIL_PASSWORD=null
-MAIL_ENCRYPTION=tls
-MAIL_FROM_ADDRESS=monica@example.com
-MAIL_FROM_NAME=Monica
-APP_DEFAULT_TIMEZONE=UTC
+APP_KEY=replace_with_32_random_chars_now
 APP_DISABLE_SIGNUP=true
-CHECK_VERSION=true
-CACHE_DRIVER=database
-SESSION_DRIVER=file
-QUEUE_DRIVER=sync
-DEFAULT_FILESYSTEM=public
-2FA_ENABLED=true
 EOF
 
-# 3. Deploy from GHCR
+# 2. Deploy from GHCR
 docker compose -f oci://ghcr.io/beevelop/monica:latest --env-file .env.monica up -d --pull always
 
-# 4. Check status
+# 3. Check status
 docker compose -f oci://ghcr.io/beevelop/monica:latest --env-file .env.monica ps
 ```
 
@@ -141,7 +99,7 @@ See [Service Dependency Graph](../../docs/DEPENDENCIES.md) for details.
 | `MONICA_VERSION` | Monica image tag | `5.0.0-beta.5-apache` |
 | `MYSQL_TAG` | MySQL image tag | `8.4` |
 
-### Application Settings (monica.env)
+### Application Settings (.env.monica)
 
 | Variable | Description | Default |
 |----------|-------------|---------|
@@ -150,7 +108,7 @@ See [Service Dependency Graph](../../docs/DEPENDENCIES.md) for details.
 | `APP_KEY` | 32-character encryption key | Required |
 | `APP_DEFAULT_TIMEZONE` | Default timezone for new users | `UTC` |
 | `APP_DISABLE_SIGNUP` | Disable public registration | `true` |
-| `MAIL_DRIVER` | Mail driver (smtp/sendmail/log) | `smtp` |
+| `MAIL_DRIVER` | Mail driver (smtp/sendmail/log) | `log` |
 | `MAIL_HOST` | SMTP server hostname | - |
 | `MAIL_PORT` | SMTP server port | `587` |
 | `MAIL_USERNAME` | SMTP username | - |
@@ -172,9 +130,9 @@ See [Service Dependency Graph](../../docs/DEPENDENCIES.md) for details.
    ```bash
    cat /dev/urandom | tr -dc 'a-zA-Z0-9' | fold -w 32 | head -n 1
    ```
-2. **Update monica.env**: Add the generated key to `APP_KEY`
+2. **Update .env.monica**: Add the generated key to `APP_KEY`
 3. **Access Monica**: Navigate to `https://monica.example.com`
-4. **Create Account**: Register your first user (disable signups after in monica.env)
+4. **Create Account**: Register your first user (disable signups after in .env.monica)
 5. **Configure Mail**: Set up SMTP for reminders and notifications
 6. **Set Timezone**: Configure your preferred timezone
 
@@ -217,10 +175,10 @@ Monica has a `start_period` of 60 seconds. Check logs with `docker logs monica`.
 Ensure MySQL is healthy: `docker logs monica-mysql`. The MySQL container has a 30-second start period.
 
 ### Missing APP_KEY error
-Generate a 32-character key and add it to monica.env. The key is required for encryption.
+Generate a 32-character key and add it to .env.monica. The key is required for encryption.
 
 ### Emails not sending
-Verify SMTP settings in monica.env. Test with `MAIL_DRIVER=log` to debug without sending actual emails.
+Verify SMTP settings in .env.monica. Test with `MAIL_DRIVER=log` to debug without sending actual emails.
 
 ### Container not healthy
 Check logs with `dc logs monica` and ensure all required environment variables are set.

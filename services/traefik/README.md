@@ -16,9 +16,8 @@ cat > .env.traefik << 'EOF'
 COMPOSE_PROJECT_NAME=traefik
 TRAEFIK_DOMAIN=traefik.example.com
 TRAEFIK_EMAIL=admin@example.com
-TRAEFIK_AUTH=admin:$$apr1$$your_hashed_password
-CLOUDFLARE_EMAIL=admin@example.com
-CLOUDFLARE_API_KEY=your_cloudflare_api_key
+TRAEFIK_AUTH='admin:$apr1$your_hashed_password'
+CF_DNS_API_TOKEN=your_zone_scoped_token
 EOF
 
 # 2. Deploy
@@ -38,9 +37,8 @@ cat > .env.traefik << 'EOF'
 COMPOSE_PROJECT_NAME=traefik
 TRAEFIK_DOMAIN=traefik.example.com
 TRAEFIK_EMAIL=admin@example.com
-TRAEFIK_AUTH=admin:$$apr1$$your_hashed_password
-CLOUDFLARE_EMAIL=admin@example.com
-CLOUDFLARE_API_KEY=your_cloudflare_api_key
+TRAEFIK_AUTH='admin:$apr1$your_hashed_password'
+CF_DNS_API_TOKEN=your_zone_scoped_token
 EOF
 
 # 2. Deploy from GHCR
@@ -61,24 +59,23 @@ docker compose -f oci://ghcr.io/beevelop/traefik:latest --env-file .env.traefik 
 
 | Container | Image | Purpose |
 |-----------|-------|---------|
-| traefik | traefik:v3.7 | Reverse proxy and load balancer |
-| traefik-init | alpine:3.24 | Configuration generator (runs once) |
+| traefik | traefik:v3.7.22 | Reverse proxy and load balancer |
+| traefik-init | alpine:3.25 | Configuration generator (runs once) |
 
 ## Environment Variables
 
-### Required
+### Cloudflare credentials
 
-| Variable | Description | Example |
-|----------|-------------|---------|
-| `CLOUDFLARE_EMAIL` | CloudFlare account email | `admin@example.com` |
-| `CLOUDFLARE_API_KEY` | CloudFlare Global API key | `your_api_key` |
+Prefer `CF_DNS_API_TOKEN` scoped to DNS edit and zone read for the served
+zones. Set `TRAEFIK_EMAIL` for ACME notices. Existing global-key deployments
+can use `CLOUDFLARE_EMAIL` and `CLOUDFLARE_API_KEY` instead.
 
 ### Optional
 
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `COMPOSE_PROJECT_NAME` | `traefik` | Docker Compose project name |
-| `TRAEFIK_VERSION` | `v3.7` | Traefik image version |
+| `TRAEFIK_VERSION` | `v3.7.22` | Traefik image version |
 | `TRAEFIK_DOMAIN` | `traefik.example.com` | Domain for Traefik dashboard |
 | `TRAEFIK_EMAIL` | Uses `CLOUDFLARE_EMAIL` | Email for Let's Encrypt notifications |
 | `TRAEFIK_AUTH` | `admin:$$apr1$$changeme` | Basic auth for dashboard (htpasswd format) |
@@ -89,20 +86,14 @@ docker compose -f oci://ghcr.io/beevelop/traefik:latest --env-file .env.traefik 
 |----------|---------|-------------|
 | `TRAEFIK_HTTP_PORT` | `80` | HTTP port |
 | `TRAEFIK_HTTPS_PORT` | `443` | HTTPS port |
+| `TRAEFIK_DASHBOARD_BIND` | `127.0.0.1` | Dashboard host interface |
 | `TRAEFIK_DASHBOARD_PORT` | `8080` | Dashboard port |
 
 ### Generating Dashboard Credentials
 
-```bash
-# Using htpasswd (install: apt install apache2-utils)
-htpasswd -nb admin your_password | sed 's/\$/\$\$/g'
-
-# Or using Docker (no install needed)
-docker run --rm httpd:alpine htpasswd -nb admin your_password | sed 's/\$/\$\$/g'
-
-# Example output (copy this to TRAEFIK_AUTH):
-# admin:$$apr1$$xyz123$$abcdefghijklmnop
-```
+Run `htpasswd -nB admin` and paste the full output between single quotes in
+the private env file, for example `TRAEFIK_AUTH='admin:...'`. Single quotes
+keep dollar signs literal.
 
 ## Volumes
 
@@ -161,7 +152,7 @@ dc logs traefik | grep -i acme
 
 ### Dashboard 401 Unauthorized
 
-Verify `TRAEFIK_AUTH` is properly escaped (double `$$` in compose files) and matches htpasswd format.
+Verify the htpasswd value is single-quoted in the env file.
 
 ### Services not discovered
 

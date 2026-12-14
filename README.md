@@ -2,7 +2,7 @@
 
 **Production-ready Docker Compose stacks, published as OCI artifacts.**
 
-BeeCompose provides curated Docker Compose configurations for 30+ self-hosted services. Each service is published as an OCI artifact to GitHub Container Registry, enabling one-command deployment without cloning repositories.
+BeeCompose provides curated Docker Compose configurations for 35 self-hosted services. Each service is published as an OCI artifact to GitHub Container Registry, enabling one-command deployment without cloning repositories.
 
 > **Note:** This README appears on all package pages because GitHub Container Registry
 > doesn't support per-package READMEs. For detailed documentation, see the service-specific
@@ -49,6 +49,35 @@ Click on a service name to view its detailed README with configuration options, 
 | [tus](services/tus/README.md) | Resumable file upload server | `ghcr.io/beevelop/tus` |
 | [weblate](services/weblate/README.md) | Continuous localization platform | `ghcr.io/beevelop/weblate` |
 | [zabbix](services/zabbix/README.md) | Enterprise monitoring solution | `ghcr.io/beevelop/zabbix` |
+
+## Before deployment
+
+1. Choose [public Traefik](services/traefik/README.md) or
+   [tunnel mode](services/traefik-tunnel/README.md) for routed services.
+   Both use `traefik_default`. Set up the proxy before starting a routed stack.
+2. Copy the service's `.env.example` to a private file such as `.env.metabase`.
+   Replace **all** example passwords, tokens and signing keys. Some stacks
+   have usable development defaults. Never expose them unchanged.
+3. Review the service README for initialization and migration steps. Back up
+   keys and volumes before upgrading. An OCI tag pins the Compose definition.
+   Rolling image tags can still change when pulled.
+
+### Upgrade notes
+
+- **MySQL and the exposed Traefik dashboard now bind to loopback.** To retain
+  remote access set `MYSQL_BIND_ADDRESS` or `TRAEFIK_DASHBOARD_BIND` to a
+  trusted host interface and review firewall rules.
+- **Cabot and Redash** no longer publish port 5000. Use Traefik and set a URL-safe
+  `DB_PASS` for fresh installations. Review existing PostgreSQL trust rules.
+- **Monica and Sentry** users must preserve their existing `APP_KEY` and
+  `SENTRY_SECRET_KEY` in the private deployment file. Do this before updating.
+  Never generate replacement keys for an existing database without a migration.
+- Image defaults live in each `docker-compose.yml`. Check for stale local
+  `.env` overrides. GitLab stays on the 19.1 line for staged upgrades, n8n
+  stays on 2.x and Zabbix stays on 7.4. Database major upgrades require a
+  separate migration plan. Directus users should review the
+  [12.x release notes](https://github.com/directus/directus/releases) for
+  policy, extension and map compatibility before moving to 12.7.
 
 ## Quick Start
 
@@ -307,7 +336,6 @@ beecompose/
 │   └── <service>/
 │       ├── docker-compose.yml    # Compose configuration
 │       ├── README.md             # Service documentation (START HERE)
-│       ├── .env                  # Version tags (committed)
 │       ├── .env.example          # Example configuration (committed)
 │       └── .env.<environ>        # Your secrets (gitignored)
 ├── docs/
@@ -330,13 +358,11 @@ beecompose/
 
 ## CI/CD
 
-The repository includes GitHub Actions pipelines that:
-
-1. **Lint** - Validates all docker-compose.yml files with DCLint
-2. **Validate OCI** - Ensures all services are OCI-compatible (no bind mounts)
-3. **CVE Scan** - Scans images for vulnerabilities using Trivy
-4. **Test** - Validates each service starts correctly
-5. **Publish** - Publishes OCI artifacts to GHCR on main branch
+Run `./scripts/validate-all-oci.sh` for the whole catalog or
+`./scripts/publish-dry-run.sh metabase` for one stack. CI also checks
+documentation coverage, tests release tooling, scans images and starts
+eligible stacks on disposable runners. See the [pipeline guide](.github/CI-CD.md)
+for exclusions and publication rules.
 
 ## Contributing
 
@@ -347,7 +373,8 @@ Pull requests are welcome! Please:
 3. Use named volumes (no bind mounts for OCI compatibility)
 4. Include native Docker healthcheck directives
 5. Add a comprehensive README.md for your service
-6. Run DCLint before submitting
+6. Register the stack in this table, `scripts/bc` and `.github/dependabot.yml`.
+7. Run DCLint and the [validation suite](docs/TESTING.md).
 
 ## Notes
 

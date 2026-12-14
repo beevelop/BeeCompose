@@ -8,6 +8,10 @@ Graylog is a leading centralized log management solution for capturing, storing,
 
 This is a **Docker Compose OCI artifact**, not a traditional Docker image. It contains a complete docker-compose.yml configuration that you can deploy directly using Docker 25.0+.
 
+## Configuration notes
+
+The internal MongoDB endpoint is `mongodb:27017`. For SMTP, set `GRAYLOG_TRANSPORT_EMAIL_PORT` and the matching `USE_AUTH`, `USE_TLS` and `USE_SSL` options shown in `.env.example`. Use STARTTLS on 587 or implicit TLS on 465.
+
 ## Quick Start
 
 ### Using bc CLI (Recommended)
@@ -82,7 +86,7 @@ See [Service Dependency Graph](../../docs/DEPENDENCIES.md) for details.
 
 | Container | Image | Purpose |
 |-----------|-------|---------|
-| graylog | graylog/graylog:6.3 | Log management web interface and API |
+| graylog | graylog/graylog:6.3.15 | Log management web interface and API |
 | graylog-elasticsearch | docker.elastic.co/elasticsearch/elasticsearch:7.17.29 | Search and indexing engine |
 | graylog-mongodb | mongo:8.0 | Configuration and metadata storage |
 

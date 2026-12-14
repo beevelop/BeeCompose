@@ -8,6 +8,10 @@ phpMyAdmin is a free, open-source web-based database administration tool for MyS
 
 This is a **Docker Compose OCI artifact**, not a traditional Docker image. It contains a complete docker-compose.yml configuration that you can deploy directly using Docker 25.0+.
 
+## Configuration notes
+
+To restrict the login screen to a trusted server, set `PMA_ARBITRARY=0`, `PMA_HOST` and `PMA_PORT` (default 3306). The server must be reachable from the container. `UPLOAD_LIMIT` defaults to 64M.
+
 ## Quick Start
 
 ### Using bc CLI (Recommended)

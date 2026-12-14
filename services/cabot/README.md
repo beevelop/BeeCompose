@@ -8,6 +8,14 @@ Self-hosted monitoring and alerting platform that checks services and sends aler
 
 This is a **Docker Compose OCI artifact**, not a traditional Docker image. It contains a complete docker-compose.yml configuration that you can deploy directly using Docker 25.0+.
 
+## Database and access
+
+Use a URL-safe `DB_PASS` generated with `openssl rand -hex 32`. New database
+volumes use password authentication. On existing volumes set the PostgreSQL
+role password and review `pg_hba.conf` separately. Changing the environment
+alone does not remove existing trust rules. Use Traefik for HTTP access.
+Port 5000 is now internal to the stack.
+
 ## Quick Start
 
 ### Using bc CLI (Recommended)
@@ -17,12 +25,13 @@ This is a **Docker Compose OCI artifact**, not a traditional Docker image. It co
 cat > .env.cabot << 'EOF'
 COMPOSE_PROJECT_NAME=cabot
 SERVICE_DOMAIN=cabot.example.com
+DB_PASS=Swordfish
 ADMIN_EMAIL=admin@example.com
 CABOT_FROM_EMAIL=cabot@example.com
 EMAIL_HOST=smtp.example.com
 EMAIL_USER=noreply@example.com
 EMAIL_PASSWORD=Swordfish
-EMAIL_PORT=465
+EMAIL_PORT=587
 EMAIL_USE_TLS=1
 DJANGO_SECRET_KEY=your_secure_random_secret_key_here
 WWW_HTTP_HOST=cabot.example.com
@@ -32,7 +41,6 @@ POSTGRES_TAG=17-alpine
 RABBITMQ_TAG=3.13-alpine
 CABOT_PLUGINS_ENABLED=cabot_alert_twilio,cabot_alert_email,cabot_alert_slack
 DJANGO_SETTINGS_MODULE=cabot.settings
-DATABASE_URL=postgres://postgres@postgres:5432/postgres
 CELERY_BROKER_URL=amqp://guest:guest@rabbitmq:5672//
 LOG_FILE=/dev/null
 HTTP_USER_AGENT=Cabot
@@ -54,12 +62,13 @@ bc cabot ps
 cat > .env.cabot << 'EOF'
 COMPOSE_PROJECT_NAME=cabot
 SERVICE_DOMAIN=cabot.example.com
+DB_PASS=Swordfish
 ADMIN_EMAIL=admin@example.com
 CABOT_FROM_EMAIL=cabot@example.com
 EMAIL_HOST=smtp.example.com
 EMAIL_USER=noreply@example.com
 EMAIL_PASSWORD=Swordfish
-EMAIL_PORT=465
+EMAIL_PORT=587
 EMAIL_USE_TLS=1
 DJANGO_SECRET_KEY=your_secure_random_secret_key_here
 WWW_HTTP_HOST=cabot.example.com
@@ -69,7 +78,6 @@ POSTGRES_TAG=17-alpine
 RABBITMQ_TAG=3.13-alpine
 CABOT_PLUGINS_ENABLED=cabot_alert_twilio,cabot_alert_email,cabot_alert_slack
 DJANGO_SETTINGS_MODULE=cabot.settings
-DATABASE_URL=postgres://postgres@postgres:5432/postgres
 CELERY_BROKER_URL=amqp://guest:guest@rabbitmq:5672//
 LOG_FILE=/dev/null
 HTTP_USER_AGENT=Cabot
@@ -120,7 +128,7 @@ See [Service Dependency Graph](../../docs/DEPENDENCIES.md) for details.
 | `CABOT_FROM_EMAIL` | Alert sender email address | `cabot@example.com` |
 | `DJANGO_SECRET_KEY` | Django secret key (generate securely) | `your_random_key` |
 | `WWW_HTTP_HOST` | Public hostname | `cabot.example.com` |
-| `DATABASE_URL` | PostgreSQL connection string | `postgres://postgres@postgres:5432/postgres` |
+| `DATABASE_URL` | PostgreSQL connection string | `postgres://postgres:<DB_PASS>@postgres:5432/postgres` |
 | `CELERY_BROKER_URL` | RabbitMQ connection string | `amqp://guest:guest@rabbitmq:5672//` |
 
 ### Email Configuration
@@ -177,7 +185,7 @@ See [Service Dependency Graph](../../docs/DEPENDENCIES.md) for details.
 
 | Port | Protocol | Purpose |
 |------|----------|---------|
-| 5000 | HTTP | Web interface (also via Traefik) |
+| 5000 | HTTP | Internal only |
 
 ## Post-Deployment
 

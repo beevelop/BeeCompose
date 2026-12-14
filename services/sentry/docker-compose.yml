@@ -1,6 +1,3 @@
-x-depends_on-default: &depends_on-default
-  condition: service_started
-
 x-depends_on-healthy: &depends_on-healthy
   condition: service_healthy
 
@@ -26,19 +23,19 @@ x-sentry-defaults: &sentry_defaults
   image: "${SENTRY_IMAGE:-ghcr.io/getsentry/sentry:26.11.0}"
   depends_on:
     redis:
-      <<: *depends_on-healthy
+      condition: service_healthy
     kafka:
-      <<: *depends_on-healthy
+      condition: service_healthy
     pgbouncer:
-      <<: *depends_on-healthy
+      condition: service_healthy
     memcached:
-      <<: *depends_on-default
+      condition: service_started
     smtp:
-      <<: *depends_on-default
+      condition: service_started
     snuba-api:
-      <<: *depends_on-default
+      condition: service_started
     symbolicator:
-      <<: *depends_on-default
+      condition: service_started
   volumes:
     - sentry-data:/data
     - sentry-config:/etc/sentry
@@ -73,13 +70,13 @@ x-snuba-defaults: &snuba_defaults
   image: "${SNUBA_IMAGE:-ghcr.io/getsentry/snuba:26.11.0}"
   depends_on:
     clickhouse:
-      <<: *depends_on-healthy
+      condition: service_healthy
     kafka:
-      <<: *depends_on-healthy
+      condition: service_healthy
     kafka-init:
-      <<: *depends_on-healthy
+      condition: service_healthy
     redis:
-      <<: *depends_on-healthy
+      condition: service_healthy
   environment:
     SNUBA_SETTINGS: self_hosted
     CLICKHOUSE_HOST: clickhouse
@@ -218,7 +215,7 @@ services:
       - feature-complete
 
   kafka:
-    image: "confluentinc/cp-kafka:${KAFKA_TAG:-7.6.6}"
+    image: "confluentinc/cp-kafka:${KAFKA_TAG:-7.6.15}"
     container_name: sentry-kafka
     volumes:
       - sentry-kafka:/var/lib/kafka/data
@@ -291,7 +288,7 @@ services:
         max-file: "50"
 
   memcached:
-    image: "memcached:${MEMCACHED_TAG:-1.6.26-alpine}"
+    image: "memcached:${MEMCACHED_TAG:-1.6.46-alpine}"
     container_name: sentry-memcached
     networks:
       - sentry
@@ -534,6 +531,7 @@ services:
     command: [ "sh", "-c", "while true; do sentry cleanup --days ${SENTRY_EVENT_RETENTION_DAYS:-90}; sleep 86400; done" ]
     <<: *sentry_defaults
   smtp:
+    # SMTP follows the upstream rolling image. SMTP_TAG can select a tested build.
     image: "registry.gitlab.com/egos-tech/smtp:${SMTP_TAG:-latest}"
     container_name: sentry-smtp
     volumes:

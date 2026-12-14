@@ -1,237 +1,63 @@
-# Service Dependency Graph
+# Stack dependencies
 
-**Updated:** 2026-01-21
+Each row describes a separate Compose project. Names in the second column
+are Compose service names, including optional profiles. Identical names in
+different projects do not imply shared databases. The proxy column indicates
+membership in the shared `traefik_default` network.
 
-This document maps dependencies between BeeCompose services and their backing stores.
+| Stack | Components | Shared proxy network |
+|---|---|---|
+| [bitwarden](../services/bitwarden/README.md) | bitwarden | yes |
+| [cabot](../services/cabot/README.md) | beat, postgres, rabbitmq, web, worker | yes |
+| [claude-code](../services/claude-code/README.md) | claude-code | no |
+| [cloudflared](../services/cloudflared/README.md) | cloudflared | yes |
+| [confluence](../services/confluence/README.md) | confluence, postgresql | yes |
+| [crowd](../services/crowd/README.md) | crowd, postgresql | yes |
+| [dependency-track](../services/dependency-track/README.md) | dtrack | yes |
+| [directus](../services/directus/README.md) | directus, mysql | yes |
+| [duckling](../services/duckling/README.md) | duckling | yes |
+| [gitlab](../services/gitlab/README.md) | database, gitlab, redis | yes |
+| [graylog](../services/graylog/README.md) | elasticsearch, graylog, mongodb | yes |
+| [huginn](../services/huginn/README.md) | huginn, postgres | yes |
+| [jira](../services/jira/README.md) | jira, postgresql | yes |
+| [keycloak](../services/keycloak/README.md) | keycloak, postgres | yes |
+| [libredesk](../services/libredesk/README.md) | db, libredesk, redis | yes |
+| [metabase](../services/metabase/README.md) | database, metabase | yes |
+| [minio](../services/minio/README.md) | minio | yes |
+| [monica](../services/monica/README.md) | monica, mysql | yes |
+| [mysql](../services/mysql/README.md) | mysql | no |
+| [n8n](../services/n8n/README.md) | n8n, postgres | yes |
+| [nexus](../services/nexus/README.md) | nexus | yes |
+| [openvpn](../services/openvpn/README.md) | openvpn, openvpn-add-client, openvpn-init, openvpn-tcp, openvpn-tcp-init | no |
+| [phpmyadmin](../services/phpmyadmin/README.md) | phpmyadmin | yes |
+| [redash](../services/redash/README.md) | nginx, postgres, redis, server, worker | yes |
+| [registry](../services/registry/README.md) | registry | yes |
+| [rundeck](../services/rundeck/README.md) | rundeck | yes |
+| [sentry](../services/sentry/README.md) | web, relay, postgres, pgbouncer, kafka, redis, clickhouse, snuba-api, symbolicator, workers and optional consumers | yes |
+| [shields](../services/shields/README.md) | shields, varnish | yes |
+| [sonarqube](../services/sonarqube/README.md) | database, sonarqube | yes |
+| [statping](../services/statping/README.md) | postgres_statping, statping | yes |
+| [traefik](../services/traefik/README.md) | traefik, traefik-init | yes |
+| [traefik-tunnel](../services/traefik-tunnel/README.md) | traefik, traefik-init | yes |
+| [tus](../services/tus/README.md) | tus | yes |
+| [weblate](../services/weblate/README.md) | cache, postgres, redis, weblate | yes |
+| [zabbix](../services/zabbix/README.md) | database, server, web | yes |
 
-## Dependency Overview
+## Inspect a stack
 
-```
-                                    +------------+
-                                    |  traefik   | (Reverse Proxy)
-                                    +-----+------+
-                                          |
-              +---------------------------+---------------------------+
-              |           |           |           |           |       |
-          +---+---+   +---+---+   +---+---+   +---+---+   +---+---+   ...
-          | gitlab|   |sentry |   |keycloak|  |metabase|  |bitwarden|
-          +---+---+   +---+---+   +---+---+   +---+---+   +---------+
-              |           |           |           |
-         +----+----+  +---+---+  +----+----+  +---+---+
-         |postgres |  |postgres|  |postgres |  |postgres|
-         +---------+  |redis   |  +---------+  +---------+
-                      |memcached|
-                      +---------+
-```
-
-## Database Backend Matrix
-
-### PostgreSQL Services
-
-| Service | Container Name | Version |
-|---------|---------------|---------|
-| cabot | postgres | 17-alpine |
-| confluence | postgresql | 17-alpine |
-| crowd | postgresql | 17-alpine |
-| gitlab | database | kkimurak/sameersbn-postgresql:17 |
-| huginn | postgres | 17-alpine |
-| jira | postgresql | 17-alpine |
-| keycloak | postgres | 17 |
-| metabase | database | 15-alpine |
-| redash | postgres | 17-alpine |
-| sentry | postgres | 17-alpine |
-| sonarqube | database | 17-alpine |
-| statping | postgres_statping | 17-alpine |
-| weblate | postgres | 17-alpine |
-
-### MySQL/MariaDB Services
-
-| Service | Container Name | Version |
-|---------|---------------|---------|
-| directus | mysql | 8.4 |
-| monica | mysql | 8.4 |
-| mysql | mysql | 8.4 |
-| rundeck | (embedded) | - |
-| zabbix | database | mariadb:12.2 |
-
-### Redis Services
-
-| Service | Container Name | Version |
-|---------|---------------|---------|
-| cabot | (via rabbitmq) | - |
-| gitlab | redis | 7-alpine |
-| redash | redis | 7-alpine |
-| sentry | redis | 7-alpine |
-| weblate | redis | 7-alpine |
-
-### Other Databases
-
-| Service | Database | Container Name | Version |
-|---------|----------|---------------|---------|
-| graylog | MongoDB | mongodb | 8.0 |
-| graylog | Elasticsearch | elasticsearch | 7.17.29 |
-
-### Cache Services
-
-| Service | Cache Type | Container Name | Version |
-|---------|------------|---------------|---------|
-| sentry | Memcached | memcached | 1.6 |
-| weblate | Memcached | cache | 1.6-alpine |
-
-## Service Dependency Chains
-
-### Standalone Services (No Dependencies)
-
-These services have no internal service dependencies:
-
-- bitwarden
-- dependency-track
-- duckling
-- minio
-- nexus
-- phpmyadmin (requires external MySQL)
-- shields
-- traefik
-- tus
-
-### Simple Dependencies (Single Database)
-
-Services with a single database dependency:
-
-| Service | Depends On |
-|---------|-----------|
-| confluence | PostgreSQL |
-| crowd | PostgreSQL |
-| directus | MySQL |
-| huginn | PostgreSQL |
-| jira | PostgreSQL |
-| keycloak | PostgreSQL |
-| metabase | PostgreSQL |
-| monica | MySQL |
-| registry | (htpasswd auth only) |
-| sonarqube | PostgreSQL |
-| statping | PostgreSQL |
-
-### Complex Dependencies (Multiple Services)
-
-#### GitLab
-```
-gitlab
-├── database (PostgreSQL)
-└── redis
+```bash
+cd services/sentry
+docker compose --env-file .env.example --profile '*' config --services
+docker compose --env-file .env.example --profile '*' config --format json |
+  jq '.services | map_values(.depends_on // {})'
 ```
 
-#### Sentry
-```
-sentry
-├── postgres
-├── redis
-├── memcached
-├── server
-├── celery-worker
-└── celery-cron
-```
+Choose one Traefik mode. Both create the same network and share a project
+name. Start the proxy before applications that join its external network.
+Tunnel mode also needs a configured cloudflared connector. Private database
+networks remain separate. A standalone phpMyAdmin needs a reachable database
+address, since it does not join the standalone MySQL network automatically.
 
-#### Graylog
-```
-graylog
-├── mongodb
-└── elasticsearch
-```
-
-#### Redash
-```
-redash
-├── postgres
-├── redis
-├── server
-├── worker
-└── nginx
-```
-
-#### Cabot
-```
-cabot
-├── postgres
-├── rabbitmq
-├── web
-├── worker
-└── beat
-```
-
-#### Weblate
-```
-weblate
-├── postgres
-├── redis
-└── cache (memcached)
-```
-
-#### Zabbix
-```
-zabbix
-├── database (MariaDB)
-├── server
-└── web
-```
-
-## Network Dependencies
-
-### External Network: `traefik_default`
-
-All services except the following connect to the external `traefik_default` network:
-
-| Service | Network Configuration |
-|---------|----------------------|
-| traefik | Creates `traefik_default` (owns it) |
-| mysql | Internal only |
-| openvpn | Internal only |
-
-### Internal Networks
-
-Each service with multiple containers uses an internal network:
-
-| Service | Internal Network |
-|---------|-----------------|
-| cabot | cabot |
-| confluence | confluence |
-| crowd | crowd |
-| directus | directus |
-| gitlab | gitlab |
-| graylog | graylog |
-| huginn | huginn |
-| jira | jira |
-| keycloak | keycloak |
-| metabase | metabase |
-| monica | monica |
-| mysql | mysql |
-| openvpn | openvpn |
-| redash | redash |
-| rundeck | rundeck |
-| sentry | sentry |
-| shields | shields |
-| sonarqube | sonarqube |
-| statping | statping |
-| weblate | weblate |
-| zabbix | zabbix |
-
-## Initialization Order
-
-When deploying multiple services, use this order:
-
-1. **traefik** - Required by all HTTP services
-2. **Standalone services** - No dependencies
-3. **Database services** - If shared databases are used
-4. **Application services** - Depend on databases
-
-## Cross-Service Dependencies
-
-Some services can share databases (not default configuration):
-
-| Shared Database | Potential Consumers |
-|----------------|---------------------|
-| External PostgreSQL | gitlab, sentry, keycloak, metabase |
-| External MySQL | directus, monica, zabbix |
-| External Redis | gitlab, sentry, redash |
-
-To enable shared databases, modify environment variables to point to external hosts.
+A healthy dependency can gate startup. A started dependency only guarantees
+start order. Initialization, schema migrations and user creation can still
+require operator action. Follow each linked README before first use.

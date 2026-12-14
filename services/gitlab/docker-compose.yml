@@ -26,11 +26,13 @@ services:
         max-file: "50"
 
   gitlab:
-    image: sameersbn/gitlab:${GITLAB_VERSION:-19.1.0}
+    image: sameersbn/gitlab:${GITLAB_VERSION:-19.1.11}
     container_name: gitlab
     depends_on:
-      - database
-      - redis
+      database:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
     volumes:
       - gitlab_data:/home/git/data
     environment:

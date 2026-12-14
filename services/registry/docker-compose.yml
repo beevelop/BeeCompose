@@ -1,7 +1,7 @@
 name: registry
 services:
   registry:
-    image: registry:${REGISTRY_VERSION:-3.1.1}
+    image: registry:${REGISTRY_VERSION:-3.1.4}
     container_name: registry
     volumes:
       - registry_data:/var/lib/registry
@@ -10,12 +10,13 @@ services:
       REGISTRY_AUTH: htpasswd
       REGISTRY_AUTH_HTPASSWD_PATH: /auth/htpasswd
       REGISTRY_AUTH_HTPASSWD_REALM: Registry Realm
-      REGISTRY_STORAGE_DELETE_ENABLED: true
+      REGISTRY_STORAGE_DELETE_ENABLED: ${REGISTRY_STORAGE_DELETE_ENABLED:-true}
+      REGISTRY_HTTP_DEBUG_ADDR: 127.0.0.1:5001
     networks:
       - traefik
     restart: unless-stopped
     healthcheck:
-      test: [ "CMD", "wget", "-q", "--spider", "http://localhost:5000/v2/" ]
+      test: [ "CMD", "wget", "-Y", "off", "-q", "--spider", "http://127.0.0.1:5001/debug/health" ]
       interval: 30s
       timeout: 10s
       retries: 3

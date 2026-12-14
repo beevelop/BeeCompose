@@ -8,6 +8,18 @@ A private Docker registry for storing and distributing container images within y
 
 This is a **Docker Compose OCI artifact**, not a traditional Docker image. It contains a complete docker-compose.yml configuration that you can deploy directly using Docker 25.0+.
 
+## Configuration notes
+
+Before first start, create a user in the named volume. The following
+command prompts for a password and appends the user without truncating the
+file. Adjust the volume prefix if you change the project name.
+
+```bash
+docker run --rm -it -v registry_auth:/auth httpd:2.4-alpine sh -ec 'touch /auth/htpasswd && htpasswd -B /auth/htpasswd myuser'
+```
+
+Set `REGISTRY_STORAGE_DELETE_ENABLED=false` to disable API deletion.
+
 ## Quick Start
 
 ### Using bc CLI (Recommended)
@@ -17,7 +29,7 @@ This is a **Docker Compose OCI artifact**, not a traditional Docker image. It co
 cat > .env.registry << 'EOF'
 COMPOSE_PROJECT_NAME=registry
 SERVICE_DOMAIN=registry.example.com
-REGISTRY_VERSION=3.1.1
+REGISTRY_VERSION=3.1.4
 EOF
 
 # 2. Deploy
@@ -36,7 +48,7 @@ bc registry ps
 cat > .env.registry << 'EOF'
 COMPOSE_PROJECT_NAME=registry
 SERVICE_DOMAIN=registry.example.com
-REGISTRY_VERSION=3.1.1
+REGISTRY_VERSION=3.1.4
 EOF
 
 # 2. Deploy from GHCR
@@ -56,7 +68,7 @@ docker compose -f oci://ghcr.io/beevelop/registry:latest --env-file .env.registr
 
 | Container | Image | Purpose |
 |-----------|-------|---------|
-| registry | registry:3.1.1 | Docker Registry v2 API server |
+| registry | registry:3.1.4 | Docker Registry v2 API server |
 
 ## Environment Variables
 
@@ -71,7 +83,7 @@ docker compose -f oci://ghcr.io/beevelop/registry:latest --env-file .env.registr
 | Variable | Description | Default |
 |----------|-------------|---------|
 | `COMPOSE_PROJECT_NAME` | Docker Compose project name | `registry` |
-| `REGISTRY_VERSION` | Registry image version | `3.1.1` |
+| `REGISTRY_VERSION` | Registry image version | `3.1.4` |
 
 ## Volumes
 
@@ -82,20 +94,11 @@ docker compose -f oci://ghcr.io/beevelop/registry:latest --env-file .env.registr
 
 ## Post-Deployment
 
-### Create Authentication Credentials
+### Manage authentication
 
-The registry uses htpasswd authentication. Create credentials before pushing images:
-
-```bash
-# Install htpasswd (if not available)
-# apt-get install apache2-utils
-
-# Create htpasswd file
-docker exec -it registry sh -c "htpasswd -Bbn myuser Swordfish > /auth/htpasswd"
-
-# Or add additional users
-docker exec -it registry sh -c "htpasswd -Bb /auth/htpasswd anotheruser Swordfish"
-```
+Use bcrypt hashes. The registry loads the file on startup, so restart it
+after editing. The health probe uses a loopback-only debug endpoint. The
+public `/v2/` endpoint should return HTTP 401 without credentials.
 
 ### Test the Registry
 

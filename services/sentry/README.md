@@ -1,10 +1,10 @@
 # Sentry
 
-Self-hosted [Sentry](https://sentry. error and performance monitoring platform.io) 
+Self-hosted [Sentry](https://sentry.io) error and performance monitoring.
 
 ## Architecture
 
-Sentry 26.x is a multi-service stack. All images are pulled from GitHub Container Registry (`ghcr.io`).
+Sentry 26.x is a multi-service stack. Application images come from GHCR. Infrastructure images also use Docker Hub and GitLab.
 
 | Layer | Services |
 |---|---|
@@ -50,51 +50,53 @@ cp .env.example .env.local
 ### 3. Generate relay credentials
 
 ```bash
-docker compose run --rm relay credentials generate
+docker compose --env-file .env.local run --rm relay credentials generate
 ```
 
 Copy the `secret_key` and `public_key` output into `relay/config.yml` in the relay config volume. On first start, Relay auto-generates credentials in the `sentry-relay-config` named volume — run:
 
 ```bash
-docker compose run --rm relay credentials generate
+docker compose --env-file .env.local run --rm relay credentials generate
 ```
 
 Then inspect the volume to get the keys:
 
 ```bash
-docker compose run --rm relay credentials show
+docker compose --env-file .env.local run --rm relay credentials show
 ```
 
-### 4. Generate the Sentry secret key
+### 4. Configure the Sentry secret key
+
+For an upgrade, preserve the current key from `sentry.env`. Only generate a new key for a fresh installation.
 
 ```bash
-docker compose run --rm web config generate-secret-key
+openssl rand -hex 32
 ```
 
-Copy the output into `sentry.env` as `SENTRY_SECRET_KEY`.
+Copy the output into `.env.local` as `SENTRY_SECRET_KEY`.
 
 ### 5. Run database migrations
 
 On first deploy only:
 
 ```bash
-docker compose run --rm web upgrade --noinput
+docker compose --env-file .env.local run --rm web upgrade --noinput
 ```
 
 ### 6. Create an admin user
 
 ```bash
-docker compose run --rm web createuser --email admin@example.com --password Swordfish --superuser
+docker compose --env-file .env.local run --rm web createuser --email admin@example.com --superuser
 ```
 
 ### 7. Start the stack
 
 ```bash
 # Errors-only (default, ~26 containers)
-docker compose --env-file .env --env-file .env.local up -d
+docker compose --env-file .env.local up -d
 
 # Feature-complete (~70 containers)
-COMPOSE_PROFILES=feature-complete docker compose --env-file .env --env-file .env.local up -d
+COMPOSE_PROFILES=feature-complete docker compose --env-file .env.local up -d
 ```
 
 ### With bc CLI
@@ -106,7 +108,7 @@ bc sentry up
 ### Direct OCI deployment
 
 ```bash
-docker compose -f oci://ghcr.io/beevelop/sentry:latest --env-file .env --env-file .env.local up -d
+docker compose -f oci://ghcr.io/beevelop/sentry:latest --env-file .env.local up -d
 ```
 
 ## Directory Structure
@@ -114,9 +116,8 @@ docker compose -f oci://ghcr.io/beevelop/sentry:latest --env-file .env --env-fil
 ```
 services/sentry/
  docker-compose.yml
- .env                      # Image version pins (committed)
  .env.example              # Configuration template
- sentry.env                # Sentry runtime env vars (set SENTRY_SECRET_KEY!)
+ sentry.env                # Runtime template (keep secrets out of Git)
  sentry/                   # Reference config — customize via named volume after init
    sentry.conf.py          # Django settings reference
    config.yml              # Sentry YAML options reference
@@ -135,20 +136,20 @@ services/sentry/
 | `SENTRY_EVENT_RETENTION_DAYS` | `90` | Days to retain event data |
 | `SENTRY_MAIL_HOST` | — | FQDN for outbound mail (e.g. `sentry.example.com`) |
 | `SENTRY_TASKWORKER_CONCURRENCY` | `4` | Parallel task worker processes |
-| `SENTRY_SECRET_KEY` | — | **Required.** Django secret key (set in `sentry.env`) |
+| `SENTRY_SECRET_KEY` | — | **Required.** Django secret key (set in `.env.local`) |
 
 ## Upgrading from 25.x
 
 1. Back up Postgres: `docker compose exec postgres pg_dumpall -U postgres > backup.sql`
 2. Stop the stack
-3. Update images in `.env`
-4. Run migrations: `docker compose --env-file .env --env-file .env.local run --rm web upgrade --noinput`
+3. Review image defaults and remove stale local image overrides
+4. Run migrations: `docker compose --env-file .env.local run --rm web upgrade --noinput`
 5. Restart
 
 ## Upgrading from 24.x
 
 The internal architecture changed significantly in 25.x+:
- `SENTRY_SECRET_KEY`
- many specialized Kafka consumers
+- Keep the existing `SENTRY_SECRET_KEY`.
+- Plan capacity for specialized Kafka consumers.
 - PostgreSQL trust auth replaces password auth (pgbouncer handles connections)
 - Redis, ClickHouse, Kafka, Snuba, Relay, Symbolicator are now required
