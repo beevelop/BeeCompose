@@ -36,3 +36,4 @@ services/traefik/certs/
 services/registry/auth/
 services/registry/credentials
 *.ovpn
+services/gitlab/gitlab.env

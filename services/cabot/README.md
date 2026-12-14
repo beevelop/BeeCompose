@@ -138,7 +138,7 @@ See [Service Dependency Graph](../../docs/DEPENDENCIES.md) for details.
 | `EMAIL_HOST` | SMTP server hostname | `smtp.example.com` |
 | `EMAIL_USER` | SMTP username | `noreply@example.com` |
 | `EMAIL_PASSWORD` | SMTP password | `Swordfish` |
-| `EMAIL_PORT` | SMTP port | `465` |
+| `EMAIL_PORT` | SMTP port | `587` |
 | `EMAIL_USE_TLS` | Enable TLS (`1` or `0`) | `1` |
 
 ### Optional

@@ -12,6 +12,26 @@ fi
 
 dir=services/$service
 compose=(docker compose -p "test-$service-$GITHUB_RUN_ID" -f "$dir/docker-compose.yml" --env-file "$dir/.env.example")
+# No live credentials, public DNS or pre-existing PKI on hosted runners.
+if [[ -f $dir/.ci-skip ]]; then
+  case $service in
+    claude-code) binary=claude ;;
+    cloudflared|openvpn|traefik) binary=$service ;;
+    *) echo "Define an offline check for $service" >&2; exit 1 ;;
+  esac
+  arg=--version
+  if [[ $service == traefik ]]; then arg=version; fi
+  image=$("${compose[@]}" config --format json | jq -er --arg name "$service" '.services[$name].image')
+  timeout 300 docker pull --quiet "$image"
+  result=0
+  output=$(timeout 90 docker run --rm --network none --entrypoint "$binary" "$image" "$arg") || result=$?
+  printf '%s\n' "$output"
+  # OpenVPN 2.4 prints the version successfully but returns 1 for --version.
+  if [[ $service == openvpn && $result == 1 && $output == "OpenVPN "* ]]; then exit 0; fi
+  [[ $result == 0 && -n $output ]]
+  exit 0
+fi
+
 if [[ $service != traefik && $service != traefik-tunnel ]]; then
   docker network create traefik_default
 fi
@@ -24,13 +44,6 @@ sleep 15
 ids=$("${compose[@]}" ps --all -q)
 [[ -n $ids ]]
 mapfile -t containers <<< "$ids"
-docker inspect "${containers[@]}" | jq -e --argjson expected "$(jq '.services | map_values(.restart)' <<< "$model")" '
-  map({key: .Config.Labels["com.docker.compose.service"],
-       value: {state: .State.Status, exit: .State.ExitCode,
-               health: (.State.Health.Status // "none"), restarts: .RestartCount}})
-  | from_entries
-  | . as $actual
-  | (keys == ($expected | keys)) and all($expected | keys[];
-      . as $key | $actual[$key] |
-      if $expected[$key] == "no" then .state == "exited" and .exit == 0
-      else .state == "running" and .health != "unhealthy" and .restarts == 0 end)'
+expected=$(jq '.services | map_values(.restart)' <<< "$model")
+docker inspect "${containers[@]}" |
+  jq -e --argjson expected "$expected" -f .github/scripts/container-status.jq

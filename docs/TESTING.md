@@ -51,5 +51,9 @@ databases and encryption keys before testing an upgrade. Never publish logs or
 rendered configs containing secrets.
 
 The GitHub runner uses a short startup smoke test. Services marked
-`.ci-skip` still receive configuration, inventory and lint checks.
+`.ci-skip` run an offline image version check instead of starting the stack.
+Claude Code and cloudflared need credentials, OpenVPN needs PKI setup and
+exposed Traefik needs ACME credentials. The results distinguish binary checks
+from startup tests. Nexus uses a Docker-managed data volume and participates
+in the normal startup matrix.
 See [CI and publishing](../.github/CI-CD.md) for triggers and scope.

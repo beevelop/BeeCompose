@@ -1,2 +1,2 @@
 # Exposed mode requests real ACME certificates through Cloudflare DNS.
-# Exercise its generated configuration without contacting the public CA.
+# Verify the binary offline without contacting the public CA.

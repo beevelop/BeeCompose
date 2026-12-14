@@ -35,7 +35,7 @@ Click on a service name to view its detailed README with configuration options, 
 | [mysql](services/mysql/README.md) | MySQL database server | `ghcr.io/beevelop/mysql` |
 | [n8n](services/n8n/README.md) | Workflow automation platform | `ghcr.io/beevelop/n8n` |
 | [nexus](services/nexus/README.md) | Sonatype artifact repository manager | `ghcr.io/beevelop/nexus` |
-| [openvpn](services/openvpn/README.md) | VPN server (UDP and TCP) | `ghcr.io/beevelop/openvpn` |
+| [openvpn](services/openvpn/README.md) | Legacy VPN server (read migration warning before use) | `ghcr.io/beevelop/openvpn` |
 | [phpmyadmin](services/phpmyadmin/README.md) | MySQL web administration | `ghcr.io/beevelop/phpmyadmin` |
 | [redash](services/redash/README.md) | Data visualization and dashboards | `ghcr.io/beevelop/redash` |
 | [registry](services/registry/README.md) | Private Docker registry | `ghcr.io/beevelop/registry` |
@@ -51,6 +51,10 @@ Click on a service name to view its detailed README with configuration options, 
 | [zabbix](services/zabbix/README.md) | Enterprise monitoring solution | `ghcr.io/beevelop/zabbix` |
 
 ## Before deployment
+
+Review image scan results and upstream support status before exposing any
+service. The [OpenVPN image](services/openvpn/README.md) is legacy. Its
+`latest` tag still ships a 2020 build.
 
 1. Choose [public Traefik](services/traefik/README.md) or
    [tunnel mode](services/traefik-tunnel/README.md) for routed services.

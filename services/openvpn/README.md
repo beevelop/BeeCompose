@@ -1,6 +1,9 @@
 # OpenVPN
 
-> **OCI Artifact** - Deploy directly from GitHub Container Registry
+> **Legacy stack.** The upstream `latest` image inspected in December 2026
+> still contains OpenVPN 2.4.9 and OpenSSL 1.1.1g from 2020. Avoid new public
+> deployments. Plan migration to a maintained image and verify PKI, volume
+> layout and client compatibility before switching existing installations.
 
 OpenVPN is a robust open-source VPN solution. This stack provides both UDP (default, port 1194) and TCP (port 443, for restrictive networks) configurations with easy client management.
 

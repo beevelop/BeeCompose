@@ -12,7 +12,9 @@ Dependabot, release tooling, lint configuration and the root README.
   including those with a runtime exclusion. The image inventory includes
   optional profiles. Trivy results are informational. Review skipped scans
   as gaps in coverage.
-- Each eligible stack gets a fresh hosted runner. A failed pull, failed start,
+- Each stack gets a fresh hosted runner. Four credential-dependent stacks
+  run only an offline version check. For other stacks, use the following criteria.
+  A failed pull, failed start,
   missing container, unexpected exit, restart or unhealthy status fails its
   smoke test. Completed one-shot jobs must exit zero. The summary checks the
   number of results against discovery. Slow services can still be starting at

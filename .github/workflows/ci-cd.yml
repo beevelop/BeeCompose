@@ -221,6 +221,10 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The changelog plugin needs history beyond the synthetic PR merge.
+          fetch-depth: 0
+          persist-credentials: false
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -233,6 +237,9 @@ jobs:
       - name: Install shellcheck
         run: sudo apt-get install -y shellcheck
 
+      - name: Check startup assessment against failure fixtures
+        run: bash .github/scripts/test-container-status.sh
+
       - name: Run bc CLI tests
         run: ./.github/scripts/test-bc-cli.sh
 
@@ -242,7 +249,7 @@ jobs:
           {
             echo "## bc CLI Tests"
             echo ""
-            echo "CLI helper script validated successfully."
+            echo "CLI, startup fixtures and release tooling — ${{ job.status }}"
           } >> "$GITHUB_STEP_SUMMARY"
 
   # ============================================================================
@@ -352,7 +359,6 @@ jobs:
 
           # Extract service directories using proper line-by-line reading
           SERVICES=()
-          SKIPPED_SERVICES=()
           while IFS= read -r file; do
             SERVICE_DIR=$(dirname "$file")
             SERVICE_NAME=$(basename "$SERVICE_DIR")
@@ -361,21 +367,9 @@ jobs:
             # Skip nested services (like traefik/whoami) - only include depth=2 (services/name)
             DEPTH=$(echo "$SERVICE_DIR" | tr '/' '\n' | wc -l | tr -d ' ')
             if [[ "$DEPTH" -eq 2 ]]; then
-              # Skip services with .ci-skip marker file
-              if [[ -f "${SERVICE_DIR}/.ci-skip" ]]; then
-                echo "Skipping ${SERVICE_NAME} (has .ci-skip marker)"
-                SKIPPED_SERVICES+=("$SERVICE_NAME")
-              else
-                SERVICES+=("$SERVICE_NAME")
-              fi
+              SERVICES+=("$SERVICE_NAME")
             fi
           done < <(find services -name "docker-compose.yml" -type f | sort)
-
-          if [[ ${#SKIPPED_SERVICES[@]} -gt 0 ]]; then
-            echo ""
-            echo "=== Skipped ${#SKIPPED_SERVICES[@]} services with .ci-skip marker ==="
-            printf '%s\n' "${SKIPPED_SERVICES[@]}"
-          fi
 
           # Filter for specific service if requested
           if [[ -n "$SPECIFIC" ]]; then
@@ -565,9 +559,8 @@ jobs:
               continue
             fi
 
-            # Extract image name from filename
-            FILENAME=$(basename "$RESULT_FILE" .json)
-            IMAGE_NAME=$(echo "$FILENAME" | tr '__' ':/')
+            # The filename loses slashes, colons and underscores.
+            IMAGE_NAME=$(jq -er '.ArtifactName // .image' "$RESULT_FILE") || exit 1
 
             # Check if skipped
             if jq -e '.skipped' "$RESULT_FILE" > /dev/null 2>&1; then
@@ -677,9 +670,11 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p test-results
+          details="Startup smoke test"
+          if [[ -f services/$SERVICE/.ci-skip ]]; then details="Offline binary check only"; fi
           status=PASSED
           .github/scripts/test-service.sh "$SERVICE" || status=FAILED
-          echo "$SERVICE|$status|$SECONDS|Startup smoke test" > "test-results/$SERVICE-result.txt"
+          echo "$SERVICE|$status|$SECONDS|$details" > "test-results/$SERVICE-result.txt"
           [[ $status == PASSED ]]
 
       - name: Upload test result

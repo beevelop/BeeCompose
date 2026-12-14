@@ -10,7 +10,7 @@ Sentry 26.x is a multi-service stack. Application images come from GHCR. Infrast
 |---|---|
 | **Ingress** | Relay (Traefik-fronted) |
 | **Application** | web, events/attachments consumers, task workers, sentry-cleanup |
-| **Snuba** | snuba-api + 6 Kafka consumers + replacer + subscription consumer |
+| **Snuba** | snuba-api, Kafka consumers, replacer and subscription schedulers |
 | **Symbolicator** | symbolicator + symbolicator-cleanup |
 | **Message Queue** | Kafka (KRaft mode, no ZooKeeper) |
 | **Databases** | PostgreSQL 14 + pgbouncer, ClickHouse (Altinity) |
@@ -26,8 +26,8 @@ Sentry 26.x is a multi-service stack. Application images come from GHCR. Infrast
 
 | Profile | Containers | RAM |
 |---|---|---|
-| `errors-only` (default) | ~26 | ~8 GB |
-| `feature-complete` | ~70 | ~16 GB |
+| `errors-only` (default) | 27 | ~8 GB |
+| `feature-complete` | 53 | ~16 GB |
 
 ## Prerequisites
 
@@ -77,10 +77,14 @@ Copy the output into `.env.local` as `SENTRY_SECRET_KEY`.
 
 ### 5. Run database migrations
 
-On first deploy only:
+Follow the [26.11 self-hosted installer](https://github.com/getsentry/self-hosted/tree/26.11.0/install)
+for upgrades. This stack retains its existing storage layout. Review the
+upstream PostgreSQL migration separately. On a fresh database initialize
+Snuba and create Kafka topics before starting consumers.
 
 ```bash
-docker compose --env-file .env.local run --rm web upgrade --noinput
+docker compose --env-file .env.local run --rm snuba-api bootstrap --force
+docker compose --env-file .env.local run --rm web upgrade --noinput --create-kafka-topics
 ```
 
 ### 6. Create an admin user
@@ -92,10 +96,10 @@ docker compose --env-file .env.local run --rm web createuser --email admin@examp
 ### 7. Start the stack
 
 ```bash
-# Errors-only (default, ~26 containers)
+# Errors-only (default, 27 containers)
 docker compose --env-file .env.local up -d
 
-# Feature-complete (~70 containers)
+# Feature-complete (53 containers)
 COMPOSE_PROFILES=feature-complete docker compose --env-file .env.local up -d
 ```
 
@@ -137,6 +141,14 @@ services/sentry/
 | `SENTRY_MAIL_HOST` | — | FQDN for outbound mail (e.g. `sentry.example.com`) |
 | `SENTRY_TASKWORKER_CONCURRENCY` | `4` | Parallel task worker processes |
 | `SENTRY_SECRET_KEY` | — | **Required.** Django secret key (set in `.env.local`) |
+
+## Worker changes in 26.11
+
+The consumer list follows the [upstream stack](https://github.com/getsentry/self-hosted/blob/26.11.0/docker-compose.yml).
+It drops the standalone subscription result, generic metrics and other retired
+consumers. Review any orphaned containers before removing them. The optional
+accepted outcomes consumer runs in the feature-complete profile. Override
+`SENTRY_KAFKA_MAX_POLL_INTERVAL_MS` to change the 300000 ms consumer limit.
 
 ## Upgrading from 25.x
 
