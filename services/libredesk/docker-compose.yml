@@ -1,0 +1,100 @@
+name: libredesk
+services:
+  db:
+    image: postgres:${POSTGRES_TAG:-17-alpine}
+    container_name: libredesk-postgres
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    environment:
+      POSTGRES_USER: libredesk
+      POSTGRES_DB: libredesk
+      POSTGRES_PASSWORD: ${DB_PASS}
+    networks: [libredesk]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "libredesk", "-d", "libredesk"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "500k"
+        max-file: "50"
+
+  libredesk:
+    image: libredesk/libredesk:${LIBREDESK_VERSION:-v2.10.0}
+    container_name: libredesk
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - uploads:/libredesk/uploads
+    environment:
+      LIBREDESK_APP__ENV: prod
+      LIBREDESK_APP__LOG_LEVEL: info
+      LIBREDESK_APP__SERVER__CLIENT_IP_HEADER: X-Real-IP
+      LIBREDESK_APP__ENCRYPTION_KEY: ${LIBREDESK_ENCRYPTION_KEY}
+      LIBREDESK_DB__HOST: db
+      LIBREDESK_DB__PASSWORD: ${DB_PASS}
+      LIBREDESK_REDIS__ADDRESS: redis:6379
+      LIBREDESK_SYSTEM_USER_PASSWORD: ${LIBREDESK_SYSTEM_USER_PASSWORD:-}
+    networks: [libredesk, traefik]
+    command:
+      - sh
+      - -ec
+      - |
+        test "$${#LIBREDESK_APP__ENCRYPTION_KEY}" -eq 32 || { echo "LIBREDESK_ENCRYPTION_KEY must be 32 bytes" >&2; exit 1; }
+        ./libredesk --install --idempotent-install --yes
+        ./libredesk --upgrade --yes
+        exec ./libredesk
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-Y", "off", "-qO-", "http://127.0.0.1:9000/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "500k"
+        max-file: "50"
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.libredesk.rule=Host(`${SERVICE_DOMAIN:-libredesk.example.com}`)"
+      - "traefik.http.routers.libredesk.entrypoints=websecure"
+      - "traefik.http.services.libredesk.loadbalancer.server.port=9000"
+      - "traefik.docker.network=traefik_default"
+
+  redis:
+    image: redis:${REDIS_TAG:-7-alpine}
+    container_name: libredesk-redis
+    volumes:
+      - redis_data:/data
+    networks: [libredesk]
+    command: ["redis-server", "--appendonly", "yes", "--appendfsync", "always"]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "500k"
+        max-file: "50"
+
+networks:
+  libredesk:
+  traefik:
+    name: traefik_default
+    external: true
+
+volumes:
+  postgres_data:
+  redis_data:
+  uploads:
