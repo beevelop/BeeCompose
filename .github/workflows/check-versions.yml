@@ -83,6 +83,7 @@ jobs:
             ["huginn"]="huginn/huginn"
             ["jira"]="atlassian/jira-software"
             ["keycloak"]="quay.io/keycloak/keycloak"
+            ["libredesk"]="libredesk/libredesk"
             ["metabase"]="metabase/metabase"
             ["minio"]="minio/minio"
             ["monica"]="monica"

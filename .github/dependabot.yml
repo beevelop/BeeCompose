@@ -321,6 +321,21 @@ updates:
     open-pull-requests-limit: 3
 
   - package-ecosystem: "docker-compose"
+    directory: "/services/libredesk"
+    schedule:
+      interval: "weekly"
+      day: "friday"
+      time: "07:00"
+      timezone: "UTC"
+    commit-message:
+      prefix: "chore(LibreDesk)"
+    labels:
+      - "dependencies"
+      - "docker"
+      - "security"
+    open-pull-requests-limit: 3
+
+  - package-ecosystem: "docker-compose"
     directory: "/services/openvpn"
     schedule:
       interval: "weekly"

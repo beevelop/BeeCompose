@@ -451,6 +451,7 @@ cmd_list() {
   echo "  huginn            - Self-hosted IFTTT/Zapier alternative"
   echo "  jira              - Atlassian issue tracking and projects"
   echo "  keycloak          - Identity and access management"
+  echo "  libredesk         - Customer support and shared inbox"
   echo "  metabase          - Business intelligence and analytics"
   echo "  minio             - S3-compatible object storage"
   echo "  monica            - Personal relationship management"

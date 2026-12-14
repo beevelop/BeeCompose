@@ -28,6 +28,7 @@ Click on a service name to view its detailed README with configuration options, 
 | [huginn](services/huginn/README.md) | Self-hosted IFTTT/Zapier alternative | `ghcr.io/beevelop/huginn` |
 | [jira](services/jira/README.md) | Atlassian issue tracking and projects | `ghcr.io/beevelop/jira` |
 | [keycloak](services/keycloak/README.md) | Identity and access management | `ghcr.io/beevelop/keycloak` |
+| [libredesk](services/libredesk/README.md) | Customer support and shared inbox | `ghcr.io/beevelop/libredesk` |
 | [metabase](services/metabase/README.md) | Business intelligence and analytics | `ghcr.io/beevelop/metabase` |
 | [minio](services/minio/README.md) | S3-compatible object storage | `ghcr.io/beevelop/minio` |
 | [monica](services/monica/README.md) | Personal relationship management | `ghcr.io/beevelop/monica` |
