@@ -383,8 +383,9 @@ jobs:
             fi
           fi
 
-          # Convert to JSON array
-          SERVICES_JSON=$(printf '%s\n' "${SERVICES[@]}" | jq -R . | jq -s -c .)
+          # Start longer migrations first so they overlap the smaller stacks.
+          SERVICES_JSON=$(printf '%s\n' "${SERVICES[@]}" | jq -R . |
+            jq -sc 'sort_by(if . == "sentry" or . == "gitlab" or . == "weblate" then 0 else 1 end)')
           SERVICE_COUNT=${#SERVICES[@]}
 
           echo "services=$SERVICES_JSON" >> "$GITHUB_OUTPUT"

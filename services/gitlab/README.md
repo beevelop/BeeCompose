@@ -94,6 +94,7 @@ See [Service Dependency Graph](../../docs/DEPENDENCIES.md) for details.
 |----------|-------------|---------|
 | `SERVICE_DOMAIN` | Domain for Traefik routing | `gitlab.example.com` |
 | `DB_PASS` | PostgreSQL database password | `Swordfish` |
+| `PG_MAX_LOCKS_PER_TRANSACTION` | PostgreSQL lock allowance for GitLab schema imports | `128` |
 | `GITLAB_ROOT_PASSWORD` | Set a unique initial root password before starting | Unset |
 | `GITLAB_SECRETS_DB_KEY_BASE` | 64-char hex key for database encryption | Generate with `openssl rand -hex 64` |
 | `GITLAB_SECRETS_SECRET_KEY_BASE` | 64-char hex key for session secrets | Generate with `openssl rand -hex 64` |

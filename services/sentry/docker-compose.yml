@@ -111,11 +111,14 @@ services:
     <<: *sentry_defaults
 
   clickhouse:
-    image: "altinity/clickhouse-server:${CLICKHOUSE_TAG:-25.3.6.10034.altinitystable}"
+    image: "altinity/clickhouse-server:${CLICKHOUSE_TAG:-25.8.33.10003.altinitystable}"
     container_name: sentry-clickhouse
     volumes:
       - sentry-clickhouse:/var/lib/clickhouse
       - sentry-clickhouse-log:/var/log/clickhouse-server
+    configs:
+      - source: clickhouse-config
+        target: /etc/clickhouse-server/config.d/sentry.xml
     environment:
       CLICKHOUSE_PASSWORD: "${CLICKHOUSE_PASSWORD:-replace-with-a-private-password}"
     networks:
@@ -890,6 +893,14 @@ volumes:
 
 
 configs:
+  clickhouse-config:
+    content: |
+      <clickhouse>
+        <merge_tree>
+          <allow_nullable_key>1</allow_nullable_key>
+          <enable_mixed_granularity_parts>1</enable_mixed_granularity_parts>
+        </merge_tree>
+      </clickhouse>
   sentry-settings:
     content: |
       # Keep the image defaults and any operator edits in the existing volume.

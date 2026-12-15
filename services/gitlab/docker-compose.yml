@@ -10,6 +10,8 @@ services:
       DB_USER: ${DB_USER:-gitlab}
       DB_PASS: ${DB_PASS:-Swordfish}
       DB_EXTENSION: pg_trgm,btree_gist
+      # GitLab 19 loads its schema in a single transaction on first boot.
+      PG_PARAM_MAX_LOCKS_PER_TRANSACTION: "${PG_MAX_LOCKS_PER_TRANSACTION:-128}"
     networks:
       - gitlab
     restart: unless-stopped

@@ -49,6 +49,11 @@ cp .env.example .env.local
 
 ### 3. Configure ClickHouse and Relay
 
+Snuba 26.11 requires ClickHouse 25.8.16.10001 or later. This stack updates
+Altinity Stable from 25.3 to 25.8. Back up the data and test restoration
+before upgrading an existing deployment. Keep the old image and backup
+together for rollback.
+
 Set a unique `CLICKHOUSE_PASSWORD` in `.env.local` for ClickHouse and Snuba.
 For an existing installation, use the configured password and check any
 custom user configuration before migrating. Relay uses proxy mode with
