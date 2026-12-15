@@ -150,7 +150,7 @@ See [Service Dependency Graph](../../docs/DEPENDENCIES.md) for details.
 | `WEBLATE_DEBUG` | Enable debug mode | `0` |
 | `WEBLATE_LOCK_DOWN` | Lock down public access | `false` |
 | `REGISTRATION_OPEN` | Allow public registration | `True` |
-| `EMAIL_HOST` | SMTP server hostname | - |
+| `EMAIL_HOST` | SMTP server hostname | `localhost` |
 | `EMAIL_HOST_USER` | SMTP username | - |
 | `EMAIL_HOST_PASSWORD` | SMTP password | - |
 | `EMAIL_PORT` | SMTP port | `587` |

@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Run the pinned Sentry loader with read-only fixtures and no backing services.
+set -euo pipefail
+compose=("$@")
+fixtures=$(mktemp -d)
+trap 'rm -rf "$fixtures"' EXIT
+mkdir "$fixtures"/{python,yaml,both}
+echo 'EMAIL_HOST = "legacy.example.org"' > "$fixtures/python/sentry.conf.py"
+echo 'mail.host: smtp.example.org' > "$fixtures/yaml/config.yml"
+cp "$fixtures/python/sentry.conf.py" "$fixtures/yaml/config.yml" "$fixtures/both/"
+chmod -R a+rX "$fixtures"
+
+check() {
+  timeout 90 "${compose[@]}" run --rm --no-deps -T \
+    -v "$fixtures/$1:/etc/sentry:ro" -e "COMPOSE_PROFILES=$2" \
+    web python3 - "$3" "$4" <<'PY'
+import sys
+from sentry.runner.settings import configure_settings, discover_configs
+
+_, py, yaml = discover_configs()
+configure_settings(None, py, yaml)
+from django.conf import settings
+from sentry.runner.initializer import bootstrap_options
+
+bootstrap_options(settings, yaml)
+assert settings.EMAIL_HOST == sys.argv[1]
+assert settings.SENTRY_SELF_HOSTED_ERRORS_ONLY == (sys.argv[2] == "errors-only")
+assert settings.KAFKA_CLUSTERS["default"]["bootstrap.servers"] == "kafka:9092"
+PY
+}
+
+check python errors-only legacy.example.org errors-only
+check yaml feature-complete smtp.example.org full
+check both errors-only,feature-complete smtp.example.org full

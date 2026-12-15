@@ -41,6 +41,7 @@ case $service in
     timeout 180 "${compose[@]}" run --rm server create_db
     ;;
   sentry)
+    bash .github/scripts/test-sentry-settings.sh "${compose[@]}"
     timeout 300 "${compose[@]}" run --rm snuba-api bootstrap --force
     timeout 420 "${compose[@]}" run --rm web upgrade --noinput --create-kafka-topics
     ;;

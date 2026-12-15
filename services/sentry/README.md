@@ -59,8 +59,11 @@ For an existing installation, use the configured password and check any
 custom user configuration before migrating. Relay uses proxy mode with
 an inline configuration and needs no managed credentials.
 
-The Sentry settings wrapper loads the existing `/etc/sentry` Python and YAML
-settings, then selects the Compose Kafka broker and the requested profile.
+The stack reads `/etc/sentry/sentry.conf.py` when present. Sentry loads
+`/etc/sentry/config.yml` directly, so YAML options take precedence over
+legacy Python settings. Either file can be used alone. The wrapper selects
+the Compose Kafka broker and enables the full feature set whenever
+`COMPOSE_PROFILES` includes `feature-complete`.
 
 ### 4. Configure the Sentry secret key
 

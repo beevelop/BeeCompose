@@ -45,7 +45,7 @@ x-sentry-defaults: &sentry_defaults
       target: /etc/beecompose/sentry.conf.py
   environment:
     PYTHONUSERBASE: "/data/custom-packages"
-    SENTRY_CONF: "/etc/beecompose"
+    SENTRY_CONF: "/run/beecompose"
     SNUBA: "http://snuba-api:1218"
     VROOM: "http://vroom:8085"
     DATABASE_URL: "postgresql://${POSTGRES_USER:-postgres}:@pgbouncer/${POSTGRES_DB:-postgres}"
@@ -61,8 +61,21 @@ x-sentry-defaults: &sentry_defaults
     SENTRY_MAIL_HOST:
     SENTRY_MAX_EXTERNAL_SOURCEMAP_SIZE:
     SENTRY_STATSD_ADDR: "${STATSD_ADDR:-}"
+  # Give the native loader both paths without writing to the operator volume.
+  tmpfs:
+    - /run/beecompose:mode=1777
   networks:
     - sentry
+  entrypoint:
+    - python3
+    - -c
+    - |
+      import os, sys
+      from pathlib import Path
+      conf = Path(os.environ["SENTRY_CONF"])
+      (conf / "sentry.conf.py").symlink_to("/etc/beecompose/sentry.conf.py")
+      (conf / "config.yml").symlink_to("/etc/sentry/config.yml")
+      os.execv(sys.executable, [sys.executable, "/docker_entrypoint.py", *sys.argv[1:]])
   restart: unless-stopped
   logging:
     driver: "json-file"
@@ -861,6 +874,7 @@ services:
     container_name: sentry-web
     env_file:
       - sentry.env
+    command: ["run", "web"]
     healthcheck:
       <<: *healthcheck_defaults
       test:
@@ -910,14 +924,16 @@ configs:
       </clickhouse>
   sentry-settings:
     content: |
-      # Keep the image defaults and any operator edits in the existing volume.
+      import os
       from pathlib import Path
-      import yaml
-      with Path("/etc/sentry/sentry.conf.py").open() as settings:
-          exec(compile(settings.read(), settings.name, "exec"))
-      with Path("/etc/sentry/config.yml").open() as options:
-          SENTRY_OPTIONS.update(yaml.safe_load(options) or {})
-      SENTRY_SELF_HOSTED_ERRORS_ONLY = env("COMPOSE_PROFILES") != "feature-complete"
+      from sentry.conf.server import KAFKA_CLUSTERS
+
+      settings = Path("/etc/sentry/sentry.conf.py")
+      if settings.is_file():
+          exec(compile(settings.read_bytes(), str(settings), "exec"))
+
+      profiles = {name.strip() for name in os.getenv("COMPOSE_PROFILES", "").split(",")}
+      SENTRY_SELF_HOSTED_ERRORS_ONLY = "feature-complete" not in profiles
       KAFKA_CLUSTERS["default"] = {
           "bootstrap.servers": "kafka:9092",
           "message.max.bytes": 50000000,
