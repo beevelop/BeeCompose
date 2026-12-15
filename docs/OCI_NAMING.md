@@ -170,7 +170,6 @@ docker compose \
 | monica | `ghcr.io/beevelop/monica` |
 | mysql | `ghcr.io/beevelop/mysql` |
 | nexus | `ghcr.io/beevelop/nexus` |
-| openvpn | `ghcr.io/beevelop/openvpn` |
 | phpmyadmin | `ghcr.io/beevelop/phpmyadmin` |
 | redash | `ghcr.io/beevelop/redash` |
 | registry | `ghcr.io/beevelop/registry` |

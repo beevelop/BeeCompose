@@ -2,7 +2,7 @@
 
 **Production-ready Docker Compose stacks, published as OCI artifacts.**
 
-BeeCompose provides curated Docker Compose configurations for 35 self-hosted services. Each service is published as an OCI artifact to GitHub Container Registry, enabling one-command deployment without cloning repositories.
+BeeCompose provides curated Docker Compose configurations for 34 self-hosted services. Each service is published as an OCI artifact to GitHub Container Registry, enabling one-command deployment without cloning repositories.
 
 > **Note:** This README appears on all package pages because GitHub Container Registry
 > doesn't support per-package READMEs. For detailed documentation, see the service-specific
@@ -35,7 +35,6 @@ Click on a service name to view its detailed README with configuration options, 
 | [mysql](services/mysql/README.md) | MySQL database server | `ghcr.io/beevelop/mysql` |
 | [n8n](services/n8n/README.md) | Workflow automation platform | `ghcr.io/beevelop/n8n` |
 | [nexus](services/nexus/README.md) | Sonatype artifact repository manager | `ghcr.io/beevelop/nexus` |
-| [openvpn](services/openvpn/README.md) | Legacy VPN server (read migration warning before use) | `ghcr.io/beevelop/openvpn` |
 | [phpmyadmin](services/phpmyadmin/README.md) | MySQL web administration | `ghcr.io/beevelop/phpmyadmin` |
 | [redash](services/redash/README.md) | Data visualization and dashboards | `ghcr.io/beevelop/redash` |
 | [registry](services/registry/README.md) | Private Docker registry | `ghcr.io/beevelop/registry` |
@@ -52,9 +51,7 @@ Click on a service name to view its detailed README with configuration options, 
 
 ## Before deployment
 
-Review image scan results and upstream support status before exposing any
-service. The [OpenVPN image](services/openvpn/README.md) is legacy. Its
-`latest` tag still ships a 2020 build.
+Review image scan results and upstream support status before exposing any service.
 
 1. Choose [public Traefik](services/traefik/README.md) or
    [tunnel mode](services/traefik-tunnel/README.md) for routed services.

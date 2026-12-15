@@ -383,8 +383,9 @@ jobs:
             fi
           fi
 
-          # Convert to JSON array
-          SERVICES_JSON=$(printf '%s\n' "${SERVICES[@]}" | jq -R . | jq -s -c .)
+          # Start longer migrations first so they overlap the smaller stacks.
+          SERVICES_JSON=$(printf '%s\n' "${SERVICES[@]}" | jq -R . |
+            jq -sc 'sort_by(if . == "sentry" or . == "gitlab" or . == "weblate" then 0 else 1 end)')
           SERVICE_COUNT=${#SERVICES[@]}
 
           echo "services=$SERVICES_JSON" >> "$GITHUB_OUTPUT"
@@ -456,7 +457,7 @@ jobs:
 
           echo "=== Scan results for: $IMAGE ==="
 
-          if [[ -f trivy-results.json ]] && [[ -s trivy-results.json ]]; then
+          if jq -e '.ArtifactName and (.Results | type == "array")' trivy-results.json >/dev/null; then
             # Parse vulnerability counts
             CRITICAL=$(jq '[.Results[]?.Vulnerabilities[]? | select(.Severity=="CRITICAL")] | length' trivy-results.json 2>/dev/null || echo 0)
             HIGH=$(jq '[.Results[]?.Vulnerabilities[]? | select(.Severity=="HIGH")] | length' trivy-results.json 2>/dev/null || echo 0)
@@ -626,12 +627,18 @@ jobs:
             echo "::warning::Found $TOTAL_HIGH HIGH vulnerabilities - see CVE scan report for details"
           fi
 
-          # Always pass - CVE scan is for reporting only
+          # Severity is advisory. Missing reports must be visible.
+          if (( SCANNED != IMAGE_COUNT )); then
+            echo "::error::Only $SCANNED of $IMAGE_COUNT images were scanned"
+            echo "scan_passed=false" >> "$GITHUB_OUTPUT"
+            exit 1
+          fi
           echo "scan_passed=true" >> "$GITHUB_OUTPUT"
           echo ""
           echo "CVE scan completed - report generated (non-blocking)"
 
       - name: Upload aggregated results
+        if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: cve-scan-results
@@ -641,6 +648,7 @@ jobs:
           retention-days: 30
 
       - name: Add CVE summary to GitHub Actions
+        if: always()
         run: |
           cat summary.md >> "$GITHUB_STEP_SUMMARY"
 
@@ -653,7 +661,7 @@ jobs:
     name: Test - ${{ matrix.service }}
     runs-on: ubuntu-latest
     needs: discover
-    timeout-minutes: 18
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       max-parallel: 8
@@ -670,7 +678,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p test-results
-          details="Startup smoke test"
+          details="Readiness and stability"
           if [[ -f services/$SERVICE/.ci-skip ]]; then details="Offline binary check only"; fi
           status=PASSED
           .github/scripts/test-service.sh "$SERVICE" || status=FAILED
@@ -786,6 +794,7 @@ jobs:
           fi
 
       - name: Upload aggregated results
+        if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: docker-compose-test-results
@@ -806,6 +815,17 @@ jobs:
     runs-on: ubuntu-latest
     needs: [lint, test-cli, service-coverage, validate-oci, discover, extract-images, cve-scan-summary, test-services-summary]
     if: always()
+    env:
+      REQUIRED_PASSED: >-
+        ${{ needs.lint.result == 'success' &&
+            needs.test-cli.result == 'success' &&
+            needs.service-coverage.result == 'success' &&
+            needs.validate-oci.result == 'success' &&
+            needs.discover.result == 'success' &&
+            needs.extract-images.result == 'success' &&
+            (inputs.skip_cve_scan || needs.cve-scan-summary.result == 'success') &&
+            needs.test-services-summary.result == 'success' &&
+            needs.test-services-summary.outputs.all_passed == 'true' }}
     steps:
       - name: Generate summary
         env:
@@ -849,7 +869,7 @@ jobs:
           echo "" >> "$GITHUB_STEP_SUMMARY"
 
           # Determine overall status (CVE scan is informational, not blocking)
-          if [[ "${{ needs.lint.result }}" == "success" && "${{ needs.service-coverage.result }}" == "success" && "${{ needs.validate-oci.result }}" == "success" && "${{ needs.test-services-summary.outputs.all_passed }}" == "true" ]]; then
+          if [[ "$REQUIRED_PASSED" == true ]]; then
             echo "## Result: PASSED" >> "$GITHUB_STEP_SUMMARY"
             if (( critical > 0 )); then
               echo "" >> "$GITHUB_STEP_SUMMARY"
@@ -861,38 +881,18 @@ jobs:
 
       - name: Check overall result
         run: |
-          if [[ "${{ needs.extract-images.result }}" != success ]]; then
-            echo "Pipeline failed during image resolution"
+          if [[ "$REQUIRED_PASSED" != true ]]; then
+            echo "::error::One or more required checks did not pass. See the job summary."
             exit 1
-          fi
-          if [[ "${{ needs.lint.result }}" == "failure" ]]; then
-            echo "Pipeline failed: Docker Compose linting failed"
-            exit 1
-          fi
-
-          if [[ "${{ needs.test-cli.result }}" == "failure" ]]; then
-            echo "Pipeline failed: CLI helper tests failed"
-            exit 1
-          fi
-
-          if [[ "${{ needs.service-coverage.result }}" == "failure" ]]; then
-            echo "Pipeline failed: Service coverage check failed - ensure all services are in README.md and scripts/bc"
-            exit 1
-          fi
-
-          if [[ "${{ needs.validate-oci.result }}" == "failure" ]]; then
-            echo "Pipeline failed: OCI compatibility validation failed"
-            exit 1
-          fi
-
-          if [[ "${{ needs.test-services-summary.outputs.all_passed }}" != "true" ]]; then
-            echo "Pipeline failed: ${{ needs.test-services-summary.outputs.failed }} service test(s) failed"
-            exit 1
-          fi
-
-          # CVE scan is informational only - don't fail the pipeline
-          if [[ "${{ needs.cve-scan-summary.result }}" == "failure" ]]; then
-            echo "::warning::CVE scan job failed - check logs for details"
           fi
 
           echo "Pipeline completed successfully!"
+
+  publish-main:
+    name: Publish tested revision
+    needs: summary
+    if: ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.summary.result == 'success' }}
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/publish-oci.yml

@@ -2,7 +2,8 @@ x-depends_on-healthy: &depends_on-healthy
   condition: service_healthy
 
 x-file-healthcheck: &file_healthcheck_defaults
-  test: [ "CMD-SHELL", "rm /tmp/health.txt" ]
+  # Snuba has Python but no shell. Consume each heartbeat exactly once.
+  test: [ "CMD", "python3", "-c", "import os; os.remove('/tmp/health.txt')" ]
   interval: 60s
   timeout: 10s
   retries: 3
@@ -39,9 +40,12 @@ x-sentry-defaults: &sentry_defaults
   volumes:
     - sentry-data:/data
     - sentry-config:/etc/sentry
+  configs:
+    - source: sentry-settings
+      target: /etc/beecompose/sentry.conf.py
   environment:
     PYTHONUSERBASE: "/data/custom-packages"
-    SENTRY_CONF: "/etc/sentry"
+    SENTRY_CONF: "/run/beecompose"
     SNUBA: "http://snuba-api:1218"
     VROOM: "http://vroom:8085"
     DATABASE_URL: "postgresql://${POSTGRES_USER:-postgres}:@pgbouncer/${POSTGRES_DB:-postgres}"
@@ -51,14 +55,27 @@ x-sentry-defaults: &sentry_defaults
     SENTRY_DB_PASSWORD: ""
     SENTRY_REDIS_HOST: redis
     SENTRY_MEMCACHED_HOST: memcached
-    SENTRY_KAFKA_HOST: kafka
+    SENTRY_EMAIL_HOST: smtp
     COMPOSE_PROFILES:
     SENTRY_EVENT_RETENTION_DAYS:
     SENTRY_MAIL_HOST:
     SENTRY_MAX_EXTERNAL_SOURCEMAP_SIZE:
     SENTRY_STATSD_ADDR: "${STATSD_ADDR:-}"
+  # Give the native loader both paths without writing to the operator volume.
+  tmpfs:
+    - /run/beecompose:mode=1777
   networks:
     - sentry
+  entrypoint:
+    - python3
+    - -c
+    - |
+      import os, sys
+      from pathlib import Path
+      conf = Path(os.environ["SENTRY_CONF"])
+      (conf / "sentry.conf.py").symlink_to("/etc/beecompose/sentry.conf.py")
+      (conf / "config.yml").symlink_to("/etc/sentry/config.yml")
+      os.execv(sys.executable, [sys.executable, "/docker_entrypoint.py", *sys.argv[1:]])
   restart: unless-stopped
   logging:
     driver: "json-file"
@@ -80,6 +97,7 @@ x-snuba-defaults: &snuba_defaults
   environment:
     SNUBA_SETTINGS: self_hosted
     CLICKHOUSE_HOST: clickhouse
+    CLICKHOUSE_PASSWORD: "${CLICKHOUSE_PASSWORD:-replace-with-a-private-password}"
     DEFAULT_BROKERS: "kafka:9092"
     REDIS_HOST: redis
     UWSGI_MAX_REQUESTS: "10000"
@@ -107,13 +125,16 @@ services:
     <<: *sentry_defaults
 
   clickhouse:
-    image: "altinity/clickhouse-server:${CLICKHOUSE_TAG:-25.3.6.10034.altinitystable}"
+    image: "altinity/clickhouse-server:${CLICKHOUSE_TAG:-25.8.33.10003.altinitystable}"
     container_name: sentry-clickhouse
     volumes:
       - sentry-clickhouse:/var/lib/clickhouse
       - sentry-clickhouse-log:/var/log/clickhouse-server
+    configs:
+      - source: clickhouse-config
+        target: /etc/clickhouse-server/config.d/sentry.xml
     environment:
-      CLICKHOUSE_PASSWORD: ""
+      CLICKHOUSE_PASSWORD: "${CLICKHOUSE_PASSWORD:-replace-with-a-private-password}"
     networks:
       - sentry
     restart: unless-stopped
@@ -502,9 +523,15 @@ services:
       <<: *healthcheck_defaults
       test:
         - "CMD"
-        - "/bin/bash"
+        - "python3"
         - "-c"
-        - 'exec 3<>/dev/tcp/127.0.0.1/1218 && echo -e "GET /health HTTP/1.1\r\nhost: 127.0.0.1\r\n\r\n" >&3 && grep ok -s -m 1 <&3'
+        - |
+          import http.client
+          conn = http.client.HTTPConnection("127.0.0.1", 1218, timeout=5)
+          conn.request("GET", "/health")
+          response = conn.getresponse()
+          if response.status != 200 or b"ok" not in response.read():
+              raise SystemExit(1)
     <<: *snuba_defaults
 
   snuba-eap-items-consumer:
@@ -847,6 +874,7 @@ services:
     container_name: sentry-web
     env_file:
       - sentry.env
+    command: ["run", "web"]
     healthcheck:
       <<: *healthcheck_defaults
       test:
@@ -886,6 +914,32 @@ volumes:
 
 
 configs:
+  clickhouse-config:
+    content: |
+      <clickhouse>
+        <merge_tree>
+          <allow_nullable_key>1</allow_nullable_key>
+          <enable_mixed_granularity_parts>1</enable_mixed_granularity_parts>
+        </merge_tree>
+      </clickhouse>
+  sentry-settings:
+    content: |
+      import os
+      from pathlib import Path
+      from sentry.conf.server import KAFKA_CLUSTERS
+
+      settings = Path("/etc/sentry/sentry.conf.py")
+      if settings.is_file():
+          exec(compile(settings.read_bytes(), str(settings), "exec"))
+
+      profiles = {name.strip() for name in os.getenv("COMPOSE_PROFILES", "").split(",")}
+      SENTRY_SELF_HOSTED_ERRORS_ONLY = "feature-complete" not in profiles
+      KAFKA_CLUSTERS["default"] = {
+          "bootstrap.servers": "kafka:9092",
+          "message.max.bytes": 50000000,
+      }
+      SENTRY_EVENTSTREAM = "sentry.eventstream.kafka.KafkaEventStream"
+      SENTRY_EVENTSTREAM_OPTIONS = {"producer_configuration": KAFKA_CLUSTERS["default"]}
   relay-config:
     content: |
       relay:

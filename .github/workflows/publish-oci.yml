@@ -5,15 +5,14 @@
 #   docker compose -f oci://ghcr.io/beevelop/<service>:<version> up -d
 #
 # Triggers:
-# - Push to main: Publishes ALL services with 'latest' tag (ensures consistency)
+# - Successful main CI: Publishes ALL services with 'latest' tag (ensures consistency)
 # - Manual dispatch: Publish specific service with optional version override
 # - Release: Publishes all services with release tag (e.g., v1.0.0)
 
 name: Publish OCI Artifacts
 
 on:
-  push:
-    branches: [main]
+  workflow_call:
   release:
     types: [published]
   workflow_dispatch:
@@ -156,6 +155,16 @@ jobs:
           if [[ "${{ github.event_name }}" == "release" ]]; then
             yes | docker compose publish --with-env -y "${IMAGE}:latest"
             echo "✓ Published ${IMAGE}:latest"
+          fi
+
+      - name: Verify published stack against the checkout
+        env:
+          SERVICE: ${{ matrix.service }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          ./scripts/test-oci.sh "$SERVICE" "$VERSION" --compare
+          if [[ "$GITHUB_EVENT_NAME" == release ]]; then
+            ./scripts/test-oci.sh "$SERVICE" latest --compare
           fi
 
       - name: Generate summary

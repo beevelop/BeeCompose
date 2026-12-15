@@ -28,7 +28,6 @@ membership in the shared `traefik_default` network.
 | [mysql](../services/mysql/README.md) | mysql | no |
 | [n8n](../services/n8n/README.md) | n8n, postgres | yes |
 | [nexus](../services/nexus/README.md) | nexus | yes |
-| [openvpn](../services/openvpn/README.md) | openvpn, openvpn-add-client, openvpn-init, openvpn-tcp, openvpn-tcp-init | no |
 | [phpmyadmin](../services/phpmyadmin/README.md) | phpmyadmin | yes |
 | [redash](../services/redash/README.md) | nginx, postgres, redis, server, worker | yes |
 | [registry](../services/registry/README.md) | registry | yes |

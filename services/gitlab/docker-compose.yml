@@ -10,6 +10,8 @@ services:
       DB_USER: ${DB_USER:-gitlab}
       DB_PASS: ${DB_PASS:-Swordfish}
       DB_EXTENSION: pg_trgm,btree_gist
+      # GitLab 19 loads its schema in a single transaction on first boot.
+      PG_PARAM_MAX_LOCKS_PER_TRANSACTION: "${PG_MAX_LOCKS_PER_TRANSACTION:-128}"
     networks:
       - gitlab
     restart: unless-stopped
@@ -55,7 +57,7 @@ services:
       GITLAB_HTTPS: "true"
       GITLAB_HTTPS_HSTS_ENABLED: "false"
       # Secrets
-      GITLAB_ROOT_PASSWORD: ${GITLAB_ROOT_PASSWORD:-Swordfish}
+      GITLAB_ROOT_PASSWORD: ${GITLAB_ROOT_PASSWORD:-}
       GITLAB_SECRETS_DB_KEY_BASE: ${GITLAB_SECRETS_DB_KEY_BASE:-changeme64chars0000000000000000000000000000000000000000000000000}
       GITLAB_SECRETS_SECRET_KEY_BASE: ${GITLAB_SECRETS_SECRET_KEY_BASE:-changeme64chars0000000000000000000000000000000000000000000000000}
       GITLAB_SECRETS_OTP_KEY_BASE: ${GITLAB_SECRETS_OTP_KEY_BASE:-changeme64chars0000000000000000000000000000000000000000000000000}
@@ -103,7 +105,13 @@ services:
       - gitlab
     restart: unless-stopped
     healthcheck:
-      test: [ "CMD", "curl", "-f", "http://localhost/-/health" ]
+      # GitLab restricts monitoring endpoints by IP. Use IPv4 loopback
+      # and the configured virtual host behind Traefik.
+      test:
+        - CMD-SHELL
+        - >-
+          curl -sS -o /dev/null -w "%{http_code}" --resolve "$${GITLAB_HOST}:80:127.0.0.1" --noproxy '*'
+          "http://$${GITLAB_HOST}/-/readiness" | grep -qx 200
       interval: 60s
       timeout: 30s
       retries: 5

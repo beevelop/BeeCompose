@@ -38,7 +38,7 @@ Sentry 26.x is a multi-service stack. Application images come from GHCR. Infrast
 
 ### 1. Clone or download the service directory
 
-All config files are managed via named Docker volumes — no bind-mounted directories are needed in the working directory alongside `docker-compose.yml`.
+Settings use named volumes and inline Compose configs — no bind-mounted directories are needed in the working directory alongside `docker-compose.yml`.
 
 ### 2. Configure environment
 
@@ -47,23 +47,23 @@ cp .env.example .env.local
 # Edit .env.local with your domain and settings
 ```
 
-### 3. Generate relay credentials
+### 3. Configure ClickHouse and Relay
 
-```bash
-docker compose --env-file .env.local run --rm relay credentials generate
-```
+Snuba 26.11 requires ClickHouse 25.8.16.10001 or later. This stack updates
+Altinity Stable from 25.3 to 25.8. Back up the data and test restoration
+before upgrading an existing deployment. Keep the old image and backup
+together for rollback.
 
-Copy the `secret_key` and `public_key` output into `relay/config.yml` in the relay config volume. On first start, Relay auto-generates credentials in the `sentry-relay-config` named volume — run:
+Set a unique `CLICKHOUSE_PASSWORD` in `.env.local` for ClickHouse and Snuba.
+For an existing installation, use the configured password and check any
+custom user configuration before migrating. Relay uses proxy mode with
+an inline configuration and needs no managed credentials.
 
-```bash
-docker compose --env-file .env.local run --rm relay credentials generate
-```
-
-Then inspect the volume to get the keys:
-
-```bash
-docker compose --env-file .env.local run --rm relay credentials show
-```
+The stack reads `/etc/sentry/sentry.conf.py` when present. Sentry loads
+`/etc/sentry/config.yml` directly, so YAML options take precedence over
+legacy Python settings. Either file can be used alone. The wrapper selects
+the Compose Kafka broker and enables the full feature set whenever
+`COMPOSE_PROFILES` includes `feature-complete`.
 
 ### 4. Configure the Sentry secret key
 

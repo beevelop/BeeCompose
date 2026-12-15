@@ -10,15 +10,13 @@ Dependabot, release tooling, lint configuration and the root README.
 - The CLI job runs release-version tests and the shell test suite.
 - [OCI validation](../scripts/validate-all-oci.sh) renders every stack,
   including those with a runtime exclusion. The image inventory includes
-  optional profiles. Trivy results are informational. Review skipped scans
-  as gaps in coverage.
-- Each stack gets a fresh hosted runner. Four credential-dependent stacks
-  run only an offline version check. For other stacks, use the following criteria.
-  A failed pull, failed start,
-  missing container, unexpected exit, restart or unhealthy status fails its
-  smoke test. Completed one-shot jobs must exit zero. The summary checks the
-  number of results against discovery. Slow services can still be starting at
-  the snapshot. See [testing](../docs/TESTING.md) for readiness checks.
+  optional profiles. Vulnerability counts are advisory. A missing or
+  unreadable scan fails the job so an incomplete report cannot pass.
+- Each stack gets a fresh hosted runner. Three credential-dependent stacks
+  run only an offline version check. Other stacks must pass their health
+  checks and stay up for another 15 seconds. The runner also checks that
+  every expected service exists and no daemon restarted. One-shot jobs
+  must exit zero. See [testing](../docs/TESTING.md) for limits.
 
 Manual CI accepts a single runtime stack through `specific_service`.
 `skip_cve_scan` skips Trivy. Configuration checks always cover the catalog.
@@ -35,8 +33,9 @@ a failed request as a deleted image.
 
 ## Publication
 
-[Publication](workflows/publish-oci.yml) runs independently of CI. Protect
-main with required PR checks. A push to main publishes all stacks as `latest`.
+[Publication](workflows/publish-oci.yml) runs after the main CI summary
+passes. It publishes the tested commit as `latest` and compares each
+published stack with the checkout using the example configuration.
 A published GitHub release publishes its tag and `latest`. A manual dispatch
 can select one stack, leave the field blank for all, supply a tag override or
 choose validation only. Only the publish job has package write access.

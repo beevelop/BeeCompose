@@ -8,6 +8,13 @@ Web-based continuous localization platform with tight version control integratio
 
 This is a **Docker Compose OCI artifact**, not a traditional Docker image. It contains a complete docker-compose.yml configuration that you can deploy directly using Docker 25.0+.
 
+## Upgrade notes
+
+Earlier versions passed `ADMIN_PASSWORD` and `SECRET_KEY` to Weblate under
+unused names. Leave both new overrides unset on upgrade to preserve the admin
+password and the generated key in the data volume. Review mail settings and
+registration policy before restarting. These now reach Weblate.
+
 ## Quick Start
 
 ### Using bc CLI (Recommended)
@@ -24,8 +31,8 @@ EOF
 
 # 2. Create weblate.env for additional settings
 cat > weblate.env << 'EOF'
-SECRET_KEY=your_random_secret_key_here
-ADMIN_PASSWORD=Swordfish
+# For first boot only. Remove this setting after setup.
+WEBLATE_ADMIN_PASSWORD=replace_with_a_unique_password
 WEBLATE_ADMIN_NAME=admin
 WEBLATE_ADMIN_EMAIL=admin@example.com
 WEBLATE_EMAIL=noreply@example.com
@@ -61,8 +68,8 @@ EOF
 
 # 2. Create weblate.env for additional settings
 cat > weblate.env << 'EOF'
-SECRET_KEY=your_random_secret_key_here
-ADMIN_PASSWORD=Swordfish
+# For first boot only. Remove this setting after setup.
+WEBLATE_ADMIN_PASSWORD=replace_with_a_unique_password
 WEBLATE_ADMIN_NAME=admin
 WEBLATE_ADMIN_EMAIL=admin@example.com
 WEBLATE_EMAIL=noreply@example.com
@@ -130,8 +137,8 @@ See [Service Dependency Graph](../../docs/DEPENDENCIES.md) for details.
 
 | Variable | Description | Example |
 |----------|-------------|---------|
-| `SECRET_KEY` | Django secret key (random string) | `Ygv4nrBzLG9J7iFxp...` |
-| `ADMIN_PASSWORD` | Initial admin password | `Swordfish` |
+| `WEBLATE_SECRET_KEY` | Optional Django secret override | Generated in the data volume |
+| `WEBLATE_ADMIN_PASSWORD` | Resets the admin password on every start when set | Unset |
 | `WEBLATE_ADMIN_EMAIL` | Admin email address | `admin@example.com` |
 
 ### Optional (weblate.env)
@@ -143,10 +150,10 @@ See [Service Dependency Graph](../../docs/DEPENDENCIES.md) for details.
 | `WEBLATE_DEBUG` | Enable debug mode | `0` |
 | `WEBLATE_LOCK_DOWN` | Lock down public access | `false` |
 | `REGISTRATION_OPEN` | Allow public registration | `True` |
-| `EMAIL_HOST` | SMTP server hostname | - |
+| `EMAIL_HOST` | SMTP server hostname | `localhost` |
 | `EMAIL_HOST_USER` | SMTP username | - |
 | `EMAIL_HOST_PASSWORD` | SMTP password | - |
-| `EMAIL_PORT` | SMTP port | `25` |
+| `EMAIL_PORT` | SMTP port | `587` |
 
 ## Volumes
 

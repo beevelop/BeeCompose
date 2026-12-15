@@ -6,5 +6,5 @@ all(.[];
   if $expected[service] == "no" then
     .State.Status == "exited" and .State.ExitCode == 0
   else
-    .State.Status == "running" and .State.Health.Status != "unhealthy" and .RestartCount == 0
+    .State.Status == "running" and (.State.Health == null or .State.Health.Status == "healthy") and .RestartCount == 0
   end)
