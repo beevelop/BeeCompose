@@ -8,6 +8,10 @@ Keycloak is an open-source identity and access management solution providing sin
 
 This is a **Docker Compose OCI artifact**, not a traditional Docker image. It contains a complete docker-compose.yml configuration that you can deploy directly using Docker 25.0+.
 
+## Configuration notes
+
+The existing `KEYCLOAK_USER` and `KEYCLOAK_PASSWORD` variables now populate the bootstrap admin settings. They apply during initial setup. Readiness uses the internal management interface on port 9000.
+
 ## Quick Start
 
 ### Using bc CLI (Recommended)
@@ -91,7 +95,7 @@ See [Service Dependency Graph](../../docs/DEPENDENCIES.md) for details.
 | `COMPOSE_PROJECT_NAME` | Docker Compose project name | `keycloak` |
 | `POSTGRES_DB` | PostgreSQL database name | `keycloak` |
 | `POSTGRES_USER` | PostgreSQL username | `keycloak` |
-| `KEYCLOAK_VERSION` | Keycloak image tag | `26.6.3` |
+| `KEYCLOAK_VERSION` | Keycloak image tag | `26.8.2` |
 | `POSTGRES_VERSION` | PostgreSQL image tag | `17` |
 
 ## Volumes

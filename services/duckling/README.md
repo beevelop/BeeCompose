@@ -54,7 +54,7 @@ docker compose -f oci://ghcr.io/beevelop/duckling:latest --env-file .env.ducklin
 
 | Container | Image | Purpose |
 |-----------|-------|---------|
-| duckling | rasa/duckling:0.2.0.2-r3 | Natural language entity extraction API |
+| duckling | rasa/duckling:0.2.0.2-r4 | Natural language entity extraction API |
 
 ## Environment Variables
 

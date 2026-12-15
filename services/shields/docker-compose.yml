@@ -1,7 +1,7 @@
 name: shields
 services:
   shields:
-    image: beevelop/shields:${SHIELDS_TAG:-honey}
+    image: beevelop/shields:${SHIELDS_TAG:-v2026.12.1}
     container_name: shields
     environment:
       GH_CLIENT_ID: ${GH_CLIENT_ID:-}
@@ -13,7 +13,7 @@ services:
           - backend
     restart: unless-stopped
     healthcheck:
-      test: [ "CMD", "curl", "-f", "http://localhost:80/" ]
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1/badge/test-ok-green.svg').then(r => process.exit(r.ok ? 0 : 1))"]
       interval: 30s
       timeout: 10s
       retries: 3

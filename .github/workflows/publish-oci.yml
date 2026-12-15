@@ -19,7 +19,7 @@ on:
   workflow_dispatch:
     inputs:
       service:
-        description: 'Service to publish (empty for all changed)'
+        description: 'Service to publish (empty for all)'
         required: false
         type: string
       version_override:
@@ -57,43 +57,26 @@ jobs:
       service_count: ${{ steps.detect.outputs.service_count }}
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Detect changed services
         id: detect
+        env:
+          REQUESTED: ${{ inputs.service }}
         run: |
           set -euo pipefail
-          
-          echo "=== Detecting changed services ==="
-          
-          # If specific service provided via workflow dispatch
-          if [[ -n "${{ inputs.service }}" ]]; then
-            if [[ -d "services/${{ inputs.service }}" ]]; then
-              echo "Manual trigger for: ${{ inputs.service }}"
-              echo 'services=["${{ inputs.service }}"]' >> $GITHUB_OUTPUT
-              echo "service_count=1" >> $GITHUB_OUTPUT
-              exit 0
-            else
-              echo "::error::Service '${{ inputs.service }}' not found"
-              exit 1
+          services=()
+          for file in services/*/docker-compose.yml; do
+            dir=${file%/*}
+            name=${dir##*/}
+            [[ $name =~ ^[a-z0-9][a-z0-9-]*$ ]] || exit 1
+            if [[ -z "$REQUESTED" || "$name" == "$REQUESTED" ]]; then
+              services+=("$name")
             fi
-          fi
-          
-          # For push to main or release: publish ALL services
-          # This ensures consistency - all OCI artifacts are always in sync with main
-          # Change detection via HEAD~1 is unreliable when multiple commits are pushed
-          if [[ "${{ github.event_name }}" == "push" || "${{ github.event_name }}" == "release" ]]; then
-            echo "${{ github.event_name }} trigger - publishing all services"
-            SERVICES=$(find services -maxdepth 1 -mindepth 1 -type d -exec basename {} \; | sort | jq -R -s -c 'split("\n") | map(select(. != ""))')
-            COUNT=$(echo "$SERVICES" | jq 'length')
-            echo "services=$SERVICES" >> $GITHUB_OUTPUT
-            echo "service_count=$COUNT" >> $GITHUB_OUTPUT
-            exit 0
-          fi
-          
-          # Fallback for other event types (shouldn't reach here normally)
-          echo "::error::Unexpected event type: ${{ github.event_name }}"
-          exit 1
+          done
+          (( ${#services[@]} > 0 )) || { echo "::error::No matching stack"; exit 1; }
+          echo "services=$(jq -cn --args '$ARGS.positional' "${services[@]}")" >> "$GITHUB_OUTPUT"
+          echo "service_count=${#services[@]}" >> "$GITHUB_OUTPUT"
 
   # ============================================================================
   # Job 2: Validate OCI Compatibility
@@ -109,44 +92,12 @@ jobs:
         service: ${{ fromJson(needs.detect-changes.outputs.services) }}
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Validate Compose syntax
-        working-directory: services/${{ matrix.service }}
-        run: |
-          echo "=== Validating ${{ matrix.service }} ==="
-          
-          # Check compose syntax
-          docker compose config > /dev/null
-          echo "✓ Compose syntax valid"
-
-      - name: Check OCI compatibility
-        working-directory: services/${{ matrix.service }}
-        run: |
-          # Check for bind mounts (except docker.sock which is allowed for traefik)
-          # Use awk to detect bind mounts and check if source is docker.sock
-          CONFIG=$(docker compose config 2>/dev/null)
-          
-          # Find bind mounts that are NOT docker.sock
-          # The config format has 'type: bind' followed by 'source: <path>' on next lines
-          BINDS=$(echo "$CONFIG" | awk '
-            /type: bind/ { in_bind=1; bind_line=NR; next }
-            in_bind && /source:/ {
-              if ($2 !~ /docker\.sock/) {
-                print "Bind mount at line " bind_line ": " $0
-              }
-              in_bind=0
-            }
-            /^[^ ]/ { in_bind=0 }
-          ')
-          
-          if [[ -n "$BINDS" ]]; then
-            echo "::error::Service contains bind mounts (not OCI compatible):"
-            echo "$BINDS"
-            exit 1
-          fi
-          
-          echo "✓ No bind mounts (OCI compatible)"
+      - name: Validate Compose and OCI compatibility
+        env:
+          SERVICE: ${{ matrix.service }}
+        run: ./scripts/publish-dry-run.sh "$SERVICE"
 
   # ============================================================================
   # Job 3: Publish OCI Artifacts
@@ -165,10 +116,10 @@ jobs:
       packages: write
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Log in to GHCR
-        uses: docker/login-action@v4
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ${{ env.REGISTRY }}
           username: ${{ github.actor }}
@@ -176,23 +127,14 @@ jobs:
 
       - name: Determine version
         id: version
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          OVERRIDE: ${{ inputs.version_override }}
         run: |
-          # Version priority:
-          # 1. Release event: use git tag
-          # 2. Manual dispatch with override: use provided version
-          # 3. Push to main: use 'latest'
-          
-          if [[ "${{ github.event_name }}" == "release" ]]; then
-            VERSION="${{ github.event.release.tag_name }}"
-          elif [[ -n "${{ inputs.version_override }}" ]]; then
-            VERSION="${{ inputs.version_override }}"
-            # Normalize: add 'v' prefix if starts with number
-            [[ "$VERSION" =~ ^[0-9] ]] && VERSION="v$VERSION"
-          else
-            VERSION="latest"
-          fi
-          
-          echo "version=$VERSION" >> $GITHUB_OUTPUT
+          VERSION=${RELEASE_TAG:-${OVERRIDE:-latest}}
+          if [[ -z "$RELEASE_TAG" && "$VERSION" =~ ^[0-9] ]]; then VERSION="v$VERSION"; fi
+          [[ $VERSION =~ ^[a-zA-Z0-9_][a-zA-Z0-9_.-]{0,127}$ ]] || exit 1
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "Publishing version: $VERSION"
 
       - name: Publish OCI artifact
@@ -221,7 +163,7 @@ jobs:
           VERSION="${{ steps.version.outputs.version }}"
           IMAGE="${{ env.REGISTRY }}/${{ env.REGISTRY_NAMESPACE }}/${{ matrix.service }}"
           
-          cat >> $GITHUB_STEP_SUMMARY << EOF
+          cat >> "$GITHUB_STEP_SUMMARY" << EOF
           ### ✅ Published: ${{ matrix.service }}
           
           | Property | Value |
@@ -247,7 +189,7 @@ jobs:
     steps:
       - name: Generate pipeline summary
         run: |
-          cat >> $GITHUB_STEP_SUMMARY << 'EOF'
+          cat >> "$GITHUB_STEP_SUMMARY" << 'EOF'
           ## OCI Publishing Summary
           
           | Metric | Value |

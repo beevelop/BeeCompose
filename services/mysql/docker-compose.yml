@@ -9,13 +9,16 @@ services:
     environment:
       - MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD:-Swordfish}
     ports:
-      - "0.0.0.0:3306:3306"
+      - target: 3306
+        published: ${MYSQL_PORT:-3306}
+        protocol: tcp
+        host_ip: ${MYSQL_BIND_ADDRESS:-127.0.0.1}
     networks:
       - mysql
     command: "--character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci"
     restart: unless-stopped
     healthcheck:
-      test: [ "CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${MYSQL_ROOT_PASSWORD:-Swordfish}" ]
+      test: [ "CMD", "mysqladmin", "ping", "-h", "127.0.0.1" ]
       interval: 10s
       timeout: 5s
       retries: 5

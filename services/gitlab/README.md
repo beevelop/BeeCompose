@@ -82,7 +82,7 @@ See [Service Dependency Graph](../../docs/DEPENDENCIES.md) for details.
 
 | Container | Image | Purpose |
 |-----------|-------|---------|
-| gitlab | sameersbn/gitlab:19.1.0 | GitLab application server |
+| gitlab | sameersbn/gitlab:19.1.11 | GitLab application server |
 | gitlab-postgres | kkimurak/sameersbn-postgresql:17 | PostgreSQL database |
 | gitlab-redis | redis:7-alpine | Redis cache and session store |
 

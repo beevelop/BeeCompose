@@ -61,12 +61,15 @@ services:
         max-file: "50"
 
   weblate:
-    image: weblate/weblate:${WEBLATE_VERSION:-2026.6}
+    image: weblate/weblate:${WEBLATE_VERSION:-2026.12.2.0}
     container_name: weblate
     depends_on:
-      - cache
-      - postgres
-      - redis
+      cache:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
     volumes:
       - weblate_data:/app/data
     environment:

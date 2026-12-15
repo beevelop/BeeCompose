@@ -4,7 +4,8 @@ services:
     image: monica:${MONICA_VERSION:-5.0.0-beta.5-apache}
     container_name: monica
     depends_on:
-      - mysql
+      mysql:
+        condition: service_healthy
     environment:
       APP_URL: https://${SERVICE_DOMAIN:-example.com}
       DB_HOST: mysql
@@ -48,7 +49,7 @@ services:
       - monica
     restart: unless-stopped
     healthcheck:
-      test: [ "CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${DB_ROOT_PASS:-Swordfish}" ]
+      test: [ "CMD", "mysqladmin", "ping", "-h", "127.0.0.1" ]
       interval: 10s
       timeout: 5s
       retries: 5

@@ -1,10 +1,12 @@
 name: huginn
 services:
   huginn:
+    # Upstream publishes its rolling build on GHCR. Override with a tested tag when available.
     image: ghcr.io/huginn/huginn:${HUGINN_VERSION:-latest}
     container_name: huginn
     depends_on:
-      - postgres
+      postgres:
+        condition: service_healthy
     environment:
       DATABASE_ADAPTER: postgresql
       DATABASE_HOST: postgres

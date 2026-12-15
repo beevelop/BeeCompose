@@ -11,7 +11,7 @@ name: traefik
 services:
 
   traefik:
-    image: traefik:${TRAEFIK_VERSION:-v3.7}
+    image: traefik:${TRAEFIK_VERSION:-v3.7.22}
     container_name: traefik
     depends_on:
       traefik-init:
@@ -23,18 +23,19 @@ services:
       - logs_data:/var/log/traefik
     environment:
       - CF_API_EMAIL=${CLOUDFLARE_EMAIL:-}
+      - CF_DNS_API_TOKEN=${CF_DNS_API_TOKEN:-}
       - CF_API_KEY=${CLOUDFLARE_API_KEY:-}
     ports:
+      - target: 8080
+        published: ${TRAEFIK_DASHBOARD_PORT:-8080}
+        protocol: tcp
+        host_ip: ${TRAEFIK_DASHBOARD_BIND:-127.0.0.1}
       - target: 80
         published: ${TRAEFIK_HTTP_PORT:-80}
         protocol: tcp
         host_ip: 0.0.0.0
       - target: 443
         published: ${TRAEFIK_HTTPS_PORT:-443}
-        protocol: tcp
-        host_ip: 0.0.0.0
-      - target: 8080
-        published: ${TRAEFIK_DASHBOARD_PORT:-8080}
         protocol: tcp
         host_ip: 0.0.0.0
     networks:

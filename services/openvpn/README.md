@@ -1,6 +1,9 @@
 # OpenVPN
 
-> **OCI Artifact** - Deploy directly from GitHub Container Registry
+> **Legacy stack.** The upstream `latest` image inspected in December 2026
+> still contains OpenVPN 2.4.9 and OpenSSL 1.1.1g from 2020. Avoid new public
+> deployments. Plan migration to a maintained image and verify PKI, volume
+> layout and client compatibility before switching existing installations.
 
 OpenVPN is a robust open-source VPN solution. This stack provides both UDP (default, port 1194) and TCP (port 443, for restrictive networks) configurations with easy client management.
 
@@ -17,7 +20,7 @@ This is a **Docker Compose OCI artifact**, not a traditional Docker image. It co
 cat > .env.openvpn << 'EOF'
 COMPOSE_PROJECT_NAME=openvpn
 SERVICE_DOMAIN=vpn.example.com
-OPENVPN_VERSION=2.4
+OPENVPN_VERSION=latest
 EOF
 
 # 2. Deploy
@@ -36,7 +39,7 @@ bc openvpn ps
 cat > .env.openvpn << 'EOF'
 COMPOSE_PROJECT_NAME=openvpn
 SERVICE_DOMAIN=vpn.example.com
-OPENVPN_VERSION=2.4
+OPENVPN_VERSION=latest
 EOF
 
 # 2. Deploy from GHCR
@@ -56,11 +59,11 @@ docker compose -f oci://ghcr.io/beevelop/openvpn:latest --env-file .env.openvpn 
 
 | Container | Image | Purpose |
 |-----------|-------|---------|
-| openvpn | kylemanna/openvpn:2.4 | OpenVPN server (UDP) |
-| openvpn-tcp | kylemanna/openvpn:2.4 | OpenVPN server (TCP, profile: `tcp`) |
-| openvpn-init | kylemanna/openvpn:2.4 | PKI initialization (profile: `init`) |
-| openvpn-tcp-init | kylemanna/openvpn:2.4 | TCP PKI initialization (profile: `tcp-init`) |
-| openvpn-add-client | kylemanna/openvpn:2.4 | Client certificate generator (profile: `add-client`) |
+| openvpn | kylemanna/openvpn:latest | OpenVPN server (UDP) |
+| openvpn-tcp | kylemanna/openvpn:latest | OpenVPN server (TCP, profile: `tcp`) |
+| openvpn-init | kylemanna/openvpn:latest | PKI initialization (profile: `init`) |
+| openvpn-tcp-init | kylemanna/openvpn:latest | TCP PKI initialization (profile: `tcp-init`) |
+| openvpn-add-client | kylemanna/openvpn:latest | Client certificate generator (profile: `add-client`) |
 
 ## Environment Variables
 
@@ -75,7 +78,7 @@ docker compose -f oci://ghcr.io/beevelop/openvpn:latest --env-file .env.openvpn 
 | Variable | Description | Default |
 |----------|-------------|---------|
 | `COMPOSE_PROJECT_NAME` | Docker Compose project name | `openvpn` |
-| `OPENVPN_VERSION` | OpenVPN image version | `2.4` |
+| `OPENVPN_VERSION` | OpenVPN image version | `latest` |
 | `OPENVPN_SERVER_URL` | UDP server URL | `udp://${SERVICE_DOMAIN}` |
 | `OPENVPN_TCP_SERVER_URL` | TCP server URL | `tcp://${SERVICE_DOMAIN}:443` |
 | `CLIENT_NAME` | Client name for certificate generation | `client` |

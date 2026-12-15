@@ -25,8 +25,7 @@ exclude:
   - "data"
 
 # Rule Configuration
-# Note: This project uses version: "3" for all compose files (optional, deprecated)
-# and Traefik v3 labels
+# Use the current Compose specification and Traefik v3 labels.
 rules:
   # =============================================================================
   # Style Rules - Keep configurations consistent and maintainable

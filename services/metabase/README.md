@@ -67,7 +67,7 @@ See [Service Dependency Graph](../../docs/DEPENDENCIES.md) for details.
 | Container | Image | Purpose |
 |-----------|-------|---------|
 | metabase | metabase/metabase | Metabase BI application |
-| metabase-postgres | postgres:17-alpine | PostgreSQL database for Metabase metadata |
+| metabase-postgres | postgres:15-alpine | PostgreSQL database for Metabase metadata |
 
 ## Environment Variables
 
@@ -85,7 +85,7 @@ See [Service Dependency Graph](../../docs/DEPENDENCIES.md) for details.
 | `COMPOSE_PROJECT_NAME` | Docker Compose project name | `metabase` |
 | `DB_USER` | PostgreSQL username | `metabase` |
 | `DB_NAME` | PostgreSQL database name | `metabase` |
-| `METABASE_VERSION` | Metabase image tag | `v0.62.3.2` |
+| `METABASE_VERSION` | Metabase image tag | `v0.65.9.4` |
 | `POSTGRES_TAG` | PostgreSQL image tag | `15-alpine` |
 
 ## Volumes

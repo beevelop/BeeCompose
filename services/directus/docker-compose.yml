@@ -1,10 +1,11 @@
 name: directus
 services:
   directus:
-    image: directus/directus:${DIRECTUS_VERSION:-12.0.2}
+    image: directus/directus:${DIRECTUS_VERSION:-12.7.0}
     container_name: directus
     depends_on:
-      - mysql
+      mysql:
+        condition: service_healthy
     volumes:
       - directus_uploads:/directus/uploads
       - directus_extensions:/directus/extensions
@@ -12,7 +13,8 @@ services:
       ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@example.com}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-Swordfish}
       DB_CLIENT: mysql
-      DB_HOST: mysql
+      DB_HOST: ${DB_HOST:-mysql}
+      SECRET: ${DIRECTUS_SECRET:-}
       DB_PORT: 3306
       DB_DATABASE: ${DB_NAME:-directus}
       DB_USER: ${DB_USER:-directus}
@@ -25,7 +27,7 @@ services:
       - traefik
     restart: unless-stopped
     healthcheck:
-      test: [ "CMD", "wget", "-q", "--spider", "http://localhost:8055/server/ping" ]
+      test: [ "CMD", "wget", "-Y", "off", "-q", "--spider", "http://127.0.0.1:8055/server/ping" ]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -56,7 +58,7 @@ services:
       - directus
     restart: unless-stopped
     healthcheck:
-      test: [ "CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${DB_ROOT_PASS:-Swordfish}" ]
+      test: [ "CMD", "mysqladmin", "ping", "-h", "127.0.0.1" ]
       interval: 10s
       timeout: 5s
       retries: 5

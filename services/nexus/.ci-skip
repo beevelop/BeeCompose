@@ -1,3 +1,0 @@
-# Skip CI testing for this service
-# Reason: Requires data directory with proper permissions (chmod 777)
-# The nexus container runs as UID 200 and cannot write to root-owned directories

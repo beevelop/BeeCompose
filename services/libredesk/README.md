@@ -46,8 +46,8 @@ docker compose -f oci://ghcr.io/beevelop/libredesk:latest --env-file .env.libred
 From this checkout, including before the first release:
 
 ```sh
-docker compose --env-file .env --env-file .env.libredesk up -d --wait
-docker compose --env-file .env --env-file .env.libredesk ps
+docker compose --env-file .env.libredesk up -d --wait
+docker compose --env-file .env.libredesk ps
 ```
 
 ## First login

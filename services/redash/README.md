@@ -8,6 +8,14 @@ Redash is an open-source data visualization and dashboarding tool that connects 
 
 This is a **Docker Compose OCI artifact**, not a traditional Docker image. It contains a complete docker-compose.yml configuration that you can deploy directly using Docker 25.0+.
 
+## Database and access
+
+Use a URL-safe `DB_PASS` generated with `openssl rand -hex 32`. New database
+volumes use password authentication. On existing volumes set the PostgreSQL
+role password and review `pg_hba.conf` separately. Changing the environment
+alone does not remove existing trust rules. Use Traefik for HTTP access.
+Port 5000 is now internal to the stack.
+
 ## Quick Start
 
 ### Using bc CLI (Recommended)
@@ -17,6 +25,7 @@ This is a **Docker Compose OCI artifact**, not a traditional Docker image. It co
 cat > .env.redash << 'EOF'
 COMPOSE_PROJECT_NAME=redash
 SERVICE_DOMAIN=redash.example.com
+DB_PASS=Swordfish
 REDASH_COOKIE_SECRET=Swordfish32chars0000000000000000
 EOF
 
@@ -39,6 +48,7 @@ bc redash ps
 cat > .env.redash << 'EOF'
 COMPOSE_PROJECT_NAME=redash
 SERVICE_DOMAIN=redash.example.com
+DB_PASS=Swordfish
 REDASH_COOKIE_SECRET=Swordfish32chars0000000000000000
 EOF
 
@@ -106,7 +116,7 @@ These are set in the docker-compose.yml:
 | Variable | Value | Purpose |
 |----------|-------|---------|
 | `REDASH_REDIS_URL` | `redis://redis:6379/0` | Redis connection |
-| `REDASH_DATABASE_URL` | `postgresql://postgres@postgres/postgres` | PostgreSQL connection |
+| `REDASH_DATABASE_URL` | `postgresql://postgres:<DB_PASS>@postgres/postgres` | PostgreSQL connection |
 | `REDASH_WEB_WORKERS` | `4` | Number of web workers |
 | `WORKERS_COUNT` | `2` | Number of background workers |
 | `QUEUES` | `queries,scheduled_queries,celery` | Worker queues |
@@ -121,7 +131,7 @@ These are set in the docker-compose.yml:
 
 | Port | Protocol | Purpose |
 |------|----------|---------|
-| 5000 | TCP | Redash API server (internal, use Traefik) |
+| 5000 | HTTP | Internal only |
 
 ## Post-Deployment
 

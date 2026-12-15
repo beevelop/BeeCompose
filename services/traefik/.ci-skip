@@ -1,3 +1,2 @@
-# Skip CI testing for this service
-# Reason: Requires envsubst to generate traefik.yml from template before startup
-# The traefik.yml config file must be generated before the container can start
+# Exposed mode requests real ACME certificates through Cloudflare DNS.
+# Verify the binary offline without contacting the public CA.

@@ -8,6 +8,10 @@ n8n is a fair-code workflow automation platform that enables you to connect anyt
 
 This is a **Docker Compose OCI artifact**, not a traditional Docker image. It contains a complete docker-compose.yml configuration that you can deploy directly using Docker 25.0+.
 
+## Configuration notes
+
+Traefik counts as one trusted proxy. Set `N8N_PROXY_HOPS` to the actual number of trusted hops. The editor and webhook URLs use HTTPS at `SERVICE_DOMAIN`. `EXECUTIONS_DATA_MAX_AGE` controls retention in hours and defaults to 336.
+
 ## Quick Start
 
 ### Using bc CLI (Recommended)
@@ -96,7 +100,7 @@ See [Service Dependency Graph](../../docs/DEPENDENCIES.md) for details.
 | `COMPOSE_PROJECT_NAME` | Docker Compose project name | `n8n` |
 | `DB_USER` | PostgreSQL username | `n8n` |
 | `DB_NAME` | PostgreSQL database name | `n8n` |
-| `N8N_VERSION` | n8n image tag | `2.28.1` |
+| `N8N_VERSION` | n8n image tag | `2.50.11` |
 | `POSTGRES_VERSION` | PostgreSQL image tag | `16-alpine` |
 | `TZ` | Timezone for workflow scheduling (IANA format) | `UTC` |
 

@@ -4,7 +4,10 @@ services:
     image: phpmyadmin/phpmyadmin:${PMA_VERSION:-5.2.3}
     container_name: phpmyadmin
     environment:
-      PMA_ARBITRARY: 1
+      PMA_ARBITRARY: ${PMA_ARBITRARY:-1}
+      PMA_HOST: ${PMA_HOST:-db}
+      PMA_PORT: ${PMA_PORT:-3306}
+      UPLOAD_LIMIT: ${UPLOAD_LIMIT:-64M}
       PMA_ABSOLUTE_URI: https://${SERVICE_DOMAIN:-example.com}
     networks:
       - traefik

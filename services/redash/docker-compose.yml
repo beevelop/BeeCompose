@@ -1,6 +1,7 @@
 name: redash
 services:
   nginx:
+    # redash/nginx publishes only latest.
     image: redash/nginx:${REDASH_NGINX_VERSION:-latest}
     container_name: redash-nginx
     depends_on:
@@ -33,8 +34,7 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
     environment:
-      # trust auth is safe here - postgres is internal-only (no exposed ports)
-      POSTGRES_HOST_AUTH_METHOD: trust
+      POSTGRES_PASSWORD: ${DB_PASS:-Swordfish}
     networks:
       - redash
     restart: unless-stopped
@@ -72,17 +72,17 @@ services:
     image: redash/redash:${REDASH_VERSION:-26.3.0}
     container_name: redash-server
     depends_on:
-      - postgres
-      - redis
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
     environment:
       PYTHONUNBUFFERED: 0
       REDASH_LOG_LEVEL: "INFO"
       REDASH_REDIS_URL: "redis://redis:6379/0"
-      REDASH_DATABASE_URL: "postgresql://postgres@postgres/postgres"
+      REDASH_DATABASE_URL: "postgresql://postgres:${DB_PASS:-Swordfish}@postgres/postgres"
       REDASH_COOKIE_SECRET: ${REDASH_COOKIE_SECRET:-changeme32chars0000000000000000}
       REDASH_WEB_WORKERS: 4
-    ports:
-      - "0.0.0.0:5000:5000"
     networks:
       redash:
         aliases:
@@ -105,13 +105,15 @@ services:
     image: redash/redash:${REDASH_VERSION:-26.3.0}
     container_name: redash-worker
     depends_on:
-      - postgres
-      - redis
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
     environment:
       PYTHONUNBUFFERED: 0
       REDASH_LOG_LEVEL: "INFO"
       REDASH_REDIS_URL: "redis://redis:6379/0"
-      REDASH_DATABASE_URL: "postgresql://postgres@postgres/postgres"
+      REDASH_DATABASE_URL: "postgresql://postgres:${DB_PASS:-Swordfish}@postgres/postgres"
       REDASH_COOKIE_SECRET: ${REDASH_COOKIE_SECRET:-changeme32chars0000000000000000}
       QUEUES: "queries,scheduled_queries,celery"
       WORKERS_COUNT: 2

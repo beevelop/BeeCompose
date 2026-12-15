@@ -26,10 +26,11 @@ services:
         max-file: "50"
 
   server:
-    image: zabbix/zabbix-server-mysql:${ZABBIX_VERSION:-7.4.11-alpine}
+    image: zabbix/zabbix-server-mysql:${ZABBIX_VERSION:-7.4.16-alpine}
     container_name: zabbix-server
     depends_on:
-      - database
+      database:
+        condition: service_healthy
     volumes:
       - zabbix_alertscripts:/usr/lib/zabbix/alertscripts
       - zabbix_externalscripts:/usr/lib/zabbix/externalscripts
@@ -57,11 +58,13 @@ services:
         max-file: "50"
 
   web:
-    image: zabbix/zabbix-web-nginx-mysql:${ZABBIX_VERSION:-7.4.11-alpine}
+    image: zabbix/zabbix-web-nginx-mysql:${ZABBIX_VERSION:-7.4.16-alpine}
     container_name: zabbix-web
     depends_on:
-      - database
-      - server
+      database:
+        condition: service_healthy
+      server:
+        condition: service_started
     environment:
       - ZBX_SERVER_HOST=server
       - DB_SERVER_HOST=database

@@ -2,10 +2,10 @@ name: cloudflared
 services:
 
   cloudflared:
-    image: cloudflare/cloudflared:${CLOUDFLARED_VERSION:-2026.6.1}
+    image: cloudflare/cloudflared:${CLOUDFLARED_VERSION:-2026.12.0}
     container_name: cloudflared
     environment:
-      - TUNNEL_TOKEN=${CF_TUNNEL_TOKEN}
+      - TUNNEL_TOKEN=${CF_TUNNEL_TOKEN:-}
     networks:
       - traefik
     command: tunnel --no-autoupdate --metrics 127.0.0.1:20241 run

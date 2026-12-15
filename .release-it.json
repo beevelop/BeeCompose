@@ -1,5 +1,5 @@
 {
-  "$schema": "https://unpkg.com/release-it@19/schema/release-it.json",
+  "$schema": "https://unpkg.com/release-it@21/schema/release-it.json",
   "git": {
     "commitMessage": "chore: release v${version}",
     "tagName": "v${version}",
@@ -19,10 +19,7 @@
     "publish": false
   },
   "plugins": {
-    "release-it-calver-plugin": {
-      "format": "yy.mm.minor",
-      "increment": "calendar"
-    },
+    "./scripts/calver.mjs": {},
     "@release-it/conventional-changelog": {
       "ignoreRecommendedBump": true,
       "preset": {

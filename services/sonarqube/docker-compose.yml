@@ -25,10 +25,11 @@ services:
         max-file: "50"
 
   sonarqube:
-    image: sonarqube:${SONARQUBE_VERSION:-26.6.0.123539-community}
+    image: sonarqube:${SONARQUBE_VERSION:-26.12.0.136340-community}
     container_name: sonarqube
     depends_on:
-      - database
+      database:
+        condition: service_healthy
     volumes:
       - sonarqube_data:/opt/sonarqube/data
       - sonarqube_extensions:/opt/sonarqube/extensions

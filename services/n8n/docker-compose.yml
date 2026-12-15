@@ -1,7 +1,7 @@
 name: n8n
 services:
   n8n:
-    image: n8nio/n8n:${N8N_VERSION:-2.28.1}
+    image: n8nio/n8n:${N8N_VERSION:-2.50.11}
     container_name: n8n
     depends_on:
       postgres:
@@ -17,6 +17,8 @@ services:
       DB_POSTGRESDB_PASSWORD: ${DB_PASS:-Swordfish}
       N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY:-change_me_generate_with_openssl}
       N8N_HOST: ${SERVICE_DOMAIN:-n8n.example.com}
+      N8N_EDITOR_BASE_URL: https://${SERVICE_DOMAIN:-n8n.example.com}/
+      N8N_PROXY_HOPS: ${N8N_PROXY_HOPS:-1}
       N8N_PORT: 5678
       N8N_PROTOCOL: https
       N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS: "true"
@@ -26,13 +28,13 @@ services:
       GENERIC_TIMEZONE: ${TZ:-UTC}
       TZ: ${TZ:-UTC}
       EXECUTIONS_DATA_PRUNE: "true"
-      EXECUTIONS_DATA_MAX_AGE: 336
+      EXECUTIONS_DATA_MAX_AGE: ${EXECUTIONS_DATA_MAX_AGE:-336}
     networks:
       - n8n
       - traefik
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "wget", "-q", "--spider", "http://localhost:5678/healthz"]
+      test: ["CMD", "wget", "-Y", "off", "-q", "--spider", "http://127.0.0.1:5678/healthz"]
       interval: 30s
       timeout: 10s
       retries: 5

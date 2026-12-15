@@ -5,8 +5,7 @@
 # it is also added to:
 #   1. README.md - Services table (user-facing documentation)
 #   2. scripts/bc - cmd_list() function (CLI helper service list)
-#   3. .github/workflows/check-versions.yml - IMAGE_REGISTRIES array (version checking)
-#   4. .github/dependabot.yml - Per-service docker-compose monitoring
+#   3. .github/dependabot.yml - Per-service docker-compose monitoring
 #
 # Usage: ./scripts/check-service-coverage.sh [--fix-hints]
 #
@@ -23,7 +22,6 @@ REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 # Files to check
 README_FILE="${REPO_ROOT}/README.md"
 BC_CLI="${REPO_ROOT}/scripts/bc"
-CHECK_VERSIONS="${REPO_ROOT}/.github/workflows/check-versions.yml"
 DEPENDABOT="${REPO_ROOT}/.github/dependabot.yml"
 
 # Colors for output
@@ -58,10 +56,6 @@ pass() {
 fail() {
   echo -e "${RED}  ✗${NC} $*"
   TOTAL_MISSING=$((TOTAL_MISSING + 1))
-}
-
-warn() {
-  echo -e "${YELLOW}  ⚠${NC} $*"
 }
 
 header() {
@@ -143,50 +137,11 @@ check_bc_cli() {
   return 0
 }
 
-# Check .github/workflows/check-versions.yml IMAGE_REGISTRIES
-check_version_workflow() {
-  header "Checking check-versions.yml IMAGE_REGISTRIES"
-  
-  local missing=0
-  local documented=0
-  local services
-  services=$(get_all_services)
-  
-  for service in $services; do
-    # Look for service in the IMAGE_REGISTRIES array
-    # Pattern: ["service"]="registry/image"
-    if grep -qE "^\s*\[\"${service}\"\]=" "$CHECK_VERSIONS" 2>/dev/null; then
-      pass "$service"
-      documented=$((documented + 1))
-    else
-      warn "$service - not in IMAGE_REGISTRIES (version checking disabled)"
-      missing=$((missing + 1))
-      
-      if [[ "$SHOW_FIX_HINTS" == "true" ]]; then
-        echo -e "    ${YELLOW}Fix: Add to IMAGE_REGISTRIES in check-versions.yml:${NC}"
-        echo "    [\"$service\"]=\"registry/image-name\""
-      fi
-    fi
-  done
-  
-  # This is a warning, not an error - version checking is optional
-  if [[ $missing -eq 0 ]]; then
-    echo -e "\n${GREEN}check-versions.yml: All services have version checking configured${NC}"
-  else
-    echo -e "\n${YELLOW}check-versions.yml: $missing service(s) without version checking${NC}"
-    echo -e "  (This is optional - add registry mapping to enable automatic version updates)"
-  fi
-  
-  # Don't count these as failures - version checking is optional
-  return 0
-}
-
 # Check .github/dependabot.yml
 check_dependabot() {
   header "Checking dependabot.yml"
   
   local missing=0
-  local documented=0
   local services
   services=$(get_all_services)
   
@@ -195,9 +150,8 @@ check_dependabot() {
     # Pattern: directory: "/services/service"
     if grep -qE "directory:\s*\"/services/${service}\"" "$DEPENDABOT" 2>/dev/null; then
       pass "$service"
-      documented=$((documented + 1))
     else
-      warn "$service - not in dependabot.yml (automatic updates disabled)"
+      fail "$service - not in dependabot.yml (automatic updates disabled)"
       missing=$((missing + 1))
       
       if [[ "$SHOW_FIX_HINTS" == "true" ]]; then
@@ -220,16 +174,13 @@ EOF
       fi
     fi
   done
-  
-  # This is a warning, not an error - dependabot is optional
+
   if [[ $missing -eq 0 ]]; then
     echo -e "\n${GREEN}dependabot.yml: All services have dependabot configured${NC}"
   else
     echo -e "\n${YELLOW}dependabot.yml: $missing service(s) without dependabot monitoring${NC}"
-    echo -e "  (This is optional - add entry to enable automatic Dependabot PRs)"
   fi
-  
-  # Don't count these as failures - dependabot is optional
+
   return 0
 }
 
@@ -247,8 +198,6 @@ show_summary() {
   # Count echo statements in cmd_list() that look like service entries
   bc_count=$(grep -cE "^\s*echo \"\s+[a-z0-9-]+\s+-" "$BC_CLI" 2>/dev/null || echo 0)
   
-  local versions_count
-  versions_count=$(grep -cE "^\s*\[\"[a-z0-9-]+\"\]=" "$CHECK_VERSIONS" 2>/dev/null || echo 0)
   
   local dependabot_count
   dependabot_count=$(grep -cE "directory:\s*\"/services/[a-z0-9-]+\"" "$DEPENDABOT" 2>/dev/null || echo 0)
@@ -257,19 +206,16 @@ show_summary() {
   echo "Service Directories:         $service_count"
   echo "README.md Services Table:    $readme_count"
   echo "scripts/bc cmd_list():       $bc_count"
-  echo "check-versions.yml:          $versions_count (optional)"
-  echo "dependabot.yml:              $dependabot_count (optional)"
+  echo "dependabot.yml:              $dependabot_count"
   echo ""
   
-  if [[ "$readme_count" -ne "$service_count" ]] || [[ "$bc_count" -ne "$service_count" ]]; then
-    echo -e "${RED}${BOLD}CRITICAL: README.md and/or scripts/bc are out of sync!${NC}"
+  if (( TOTAL_MISSING || dependabot_count != service_count )) || [[ "$readme_count" -ne "$service_count" ]] || [[ "$bc_count" -ne "$service_count" ]]; then
+    echo -e "${RED}${BOLD}CRITICAL: Service registrations are out of sync!${NC}"
     echo ""
     echo "Required coverage (MUST match service count):"
     echo "  - README.md services table"
     echo "  - scripts/bc cmd_list() function"
     echo ""
-    echo "Optional coverage (for automation):"
-    echo "  - check-versions.yml IMAGE_REGISTRIES"
     echo "  - dependabot.yml docker-compose entries"
     return 1
   else
@@ -287,7 +233,6 @@ main() {
   
   check_readme
   check_bc_cli
-  check_version_workflow
   check_dependabot
   
   if ! show_summary; then

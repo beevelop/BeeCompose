@@ -35,8 +35,11 @@ Internet -> Cloudflare Edge (TLS) -> cloudflared -> traefik:80 -> Services
 ```bash
 # 1. Create environment file
 cat > .env.traefik-tunnel << 'EOF'
+TRAEFIK_DOMAIN=traefik.example.com
+TRAEFIK_AUTH='admin:replace-with-htpasswd-output'
+EOF
+cat > .env.cloudflared << 'EOF'
 CF_TUNNEL_TOKEN=your_tunnel_token_here
-SERVICE_DOMAIN=app.example.com
 EOF
 
 # 2. Deploy Traefik (tunnel mode)
@@ -56,15 +59,18 @@ bc metabase up
 ```bash
 # 1. Create environment file
 cat > .env.traefik-tunnel << 'EOF'
+TRAEFIK_DOMAIN=traefik.example.com
+TRAEFIK_AUTH='admin:replace-with-htpasswd-output'
+EOF
+cat > .env.cloudflared << 'EOF'
 CF_TUNNEL_TOKEN=your_tunnel_token_here
-SERVICE_DOMAIN=app.example.com
 EOF
 
 # 2. Deploy Traefik (tunnel mode)
 docker compose -f oci://ghcr.io/beevelop/traefik-tunnel:latest --env-file .env.traefik-tunnel up -d --pull always
 
 # 3. Deploy cloudflared
-docker compose -f oci://ghcr.io/beevelop/cloudflared:latest --env-file .env.traefik-tunnel up -d --pull always
+docker compose -f oci://ghcr.io/beevelop/cloudflared:latest --env-file .env.cloudflared up -d --pull always
 
 # 4. Deploy your service (e.g., Metabase)
 docker compose -f oci://ghcr.io/beevelop/metabase:latest --env-file .env.metabase up -d --pull always
@@ -81,15 +87,15 @@ docker compose -f oci://ghcr.io/beevelop/metabase:latest --env-file .env.metabas
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `COMPOSE_PROJECT_NAME` | `traefik` | Docker Compose project name |
-| `TRAEFIK_VERSION` | `v3.7` | Traefik image version |
+| `TRAEFIK_VERSION` | `v3.7.22` | Traefik image version |
 | `TRAEFIK_DOMAIN` | `traefik.example.com` | Domain for dashboard (via tunnel) |
 | `TRAEFIK_AUTH` | `admin:$$apr1$$changeme` | Basic auth for dashboard |
 
 ### Generating Dashboard Credentials
 
-```bash
-docker run --rm httpd:alpine htpasswd -nb admin your_password | sed 's/\$/\$\$/g'
-```
+Run `htpasswd -nB admin` and paste the full output between single quotes in
+the private env file, for example `TRAEFIK_AUTH='admin:...'`. Single quotes
+keep dollar signs literal.
 
 ## Volumes
 
@@ -174,7 +180,7 @@ Ensure services have `traefik.enable=true` label and are connected to `traefik_d
 ### Dashboard not accessible
 
 1. Add a public hostname in Cloudflare Tunnel for the dashboard domain
-2. Verify `TRAEFIK_AUTH` is properly escaped (double `$$`)
+2. Verify the htpasswd value is single-quoted in the env file.
 
 ## Comparison with traefik (exposed)
 

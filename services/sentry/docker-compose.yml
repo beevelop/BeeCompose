@@ -1,6 +1,3 @@
-x-depends_on-default: &depends_on-default
-  condition: service_started
-
 x-depends_on-healthy: &depends_on-healthy
   condition: service_healthy
 
@@ -26,19 +23,19 @@ x-sentry-defaults: &sentry_defaults
   image: "${SENTRY_IMAGE:-ghcr.io/getsentry/sentry:26.11.0}"
   depends_on:
     redis:
-      <<: *depends_on-healthy
+      condition: service_healthy
     kafka:
-      <<: *depends_on-healthy
+      condition: service_healthy
     pgbouncer:
-      <<: *depends_on-healthy
+      condition: service_healthy
     memcached:
-      <<: *depends_on-default
+      condition: service_started
     smtp:
-      <<: *depends_on-default
+      condition: service_started
     snuba-api:
-      <<: *depends_on-default
+      condition: service_started
     symbolicator:
-      <<: *depends_on-default
+      condition: service_started
   volumes:
     - sentry-data:/data
     - sentry-config:/etc/sentry
@@ -73,13 +70,13 @@ x-snuba-defaults: &snuba_defaults
   image: "${SNUBA_IMAGE:-ghcr.io/getsentry/snuba:26.11.0}"
   depends_on:
     clickhouse:
-      <<: *depends_on-healthy
+      condition: service_healthy
     kafka:
-      <<: *depends_on-healthy
+      condition: service_healthy
     kafka-init:
-      <<: *depends_on-healthy
+      condition: service_healthy
     redis:
-      <<: *depends_on-healthy
+      condition: service_healthy
   environment:
     SNUBA_SETTINGS: self_hosted
     CLICKHOUSE_HOST: clickhouse
@@ -104,21 +101,10 @@ services:
     container_name: sentry-attachments-consumer
     env_file:
       - sentry.env
-    command: run consumer ingest-attachments --consumer-group ingest-consumer --healthcheck-file-path /tmp/health.txt
+    command: run consumer ingest-attachments --consumer-group ingest-consumer --auto-offset-reset=earliest --no-strict-offset-reset --healthcheck-file-path /tmp/health.txt --max-poll-interval-ms ${SENTRY_KAFKA_MAX_POLL_INTERVAL_MS:-300000}
     healthcheck:
       <<: *file_healthcheck_defaults
     <<: *sentry_defaults
-
-  billing-metrics-consumer:
-    container_name: sentry-billing-metrics-consumer
-    env_file:
-      - sentry.env
-    command: run consumer billing-metrics-consumer --consumer-group billing-metrics-consumer --healthcheck-file-path /tmp/health.txt
-    healthcheck:
-      <<: *file_healthcheck_defaults
-    <<: *sentry_defaults
-    profiles:
-      - feature-complete
 
   clickhouse:
     image: "altinity/clickhouse-server:${CLICKHOUSE_TAG:-25.3.6.10034.altinitystable}"
@@ -146,27 +132,16 @@ services:
     container_name: sentry-events-consumer
     env_file:
       - sentry.env
-    command: run consumer ingest-events --consumer-group ingest-consumer --healthcheck-file-path /tmp/health.txt
+    command: run consumer ingest-events --consumer-group ingest-consumer --auto-offset-reset=earliest --no-strict-offset-reset --healthcheck-file-path /tmp/health.txt --max-poll-interval-ms ${SENTRY_KAFKA_MAX_POLL_INTERVAL_MS:-300000}
     healthcheck:
       <<: *file_healthcheck_defaults
     <<: *sentry_defaults
-
-  generic-metrics-consumer:
-    container_name: sentry-generic-metrics-consumer
-    env_file:
-      - sentry.env
-    command: run consumer ingest-generic-metrics --consumer-group generic-metrics-consumer --healthcheck-file-path /tmp/health.txt
-    healthcheck:
-      <<: *file_healthcheck_defaults
-    <<: *sentry_defaults
-    profiles:
-      - feature-complete
 
   ingest-feedback-events:
     container_name: sentry-ingest-feedback-events
     env_file:
       - sentry.env
-    command: run consumer ingest-feedback-events --consumer-group ingest-feedback --healthcheck-file-path /tmp/health.txt
+    command: run consumer ingest-feedback-events --consumer-group ingest-feedback --auto-offset-reset=earliest --no-strict-offset-reset --healthcheck-file-path /tmp/health.txt --max-poll-interval-ms ${SENTRY_KAFKA_MAX_POLL_INTERVAL_MS:-300000}
     healthcheck:
       <<: *file_healthcheck_defaults
     <<: *sentry_defaults
@@ -177,7 +152,7 @@ services:
     container_name: sentry-ingest-monitors
     env_file:
       - sentry.env
-    command: run consumer ingest-monitors --consumer-group ingest-monitors --healthcheck-file-path /tmp/health.txt
+    command: run consumer ingest-monitors --consumer-group ingest-monitors --auto-offset-reset=earliest --no-strict-offset-reset --healthcheck-file-path /tmp/health.txt --max-poll-interval-ms ${SENTRY_KAFKA_MAX_POLL_INTERVAL_MS:-300000}
     healthcheck:
       <<: *file_healthcheck_defaults
     <<: *sentry_defaults
@@ -188,29 +163,7 @@ services:
     container_name: sentry-ingest-occurrences
     env_file:
       - sentry.env
-    command: run consumer ingest-occurrences --consumer-group ingest-occurrences --healthcheck-file-path /tmp/health.txt
-    healthcheck:
-      <<: *file_healthcheck_defaults
-    <<: *sentry_defaults
-    profiles:
-      - feature-complete
-
-  ingest-profiles:
-    container_name: sentry-ingest-profiles
-    env_file:
-      - sentry.env
-    command: run consumer ingest-profiles --consumer-group ingest-profiles --healthcheck-file-path /tmp/health.txt
-    healthcheck:
-      <<: *file_healthcheck_defaults
-    <<: *sentry_defaults
-    profiles:
-      - feature-complete
-
-  ingest-replay-recordings:
-    container_name: sentry-ingest-replay-recordings
-    env_file:
-      - sentry.env
-    command: run consumer ingest-replay-recordings --consumer-group ingest-replay-recordings --healthcheck-file-path /tmp/health.txt
+    command: run consumer ingest-occurrences --consumer-group ingest-occurrences --auto-offset-reset=earliest --no-strict-offset-reset --healthcheck-file-path /tmp/health.txt --max-poll-interval-ms ${SENTRY_KAFKA_MAX_POLL_INTERVAL_MS:-300000}
     healthcheck:
       <<: *file_healthcheck_defaults
     <<: *sentry_defaults
@@ -218,7 +171,7 @@ services:
       - feature-complete
 
   kafka:
-    image: "confluentinc/cp-kafka:${KAFKA_TAG:-7.6.6}"
+    image: "confluentinc/cp-kafka:${KAFKA_TAG:-7.6.15}"
     container_name: sentry-kafka
     volumes:
       - sentry-kafka:/var/lib/kafka/data
@@ -291,7 +244,7 @@ services:
         max-file: "50"
 
   memcached:
-    image: "memcached:${MEMCACHED_TAG:-1.6.26-alpine}"
+    image: "memcached:${MEMCACHED_TAG:-1.6.46-alpine}"
     container_name: sentry-memcached
     networks:
       - sentry
@@ -310,7 +263,7 @@ services:
     container_name: sentry-metrics-consumer
     env_file:
       - sentry.env
-    command: run consumer ingest-metrics --consumer-group metrics-consumer --healthcheck-file-path /tmp/health.txt
+    command: run consumer ingest-metrics --consumer-group metrics-consumer --auto-offset-reset=earliest --no-strict-offset-reset --healthcheck-file-path /tmp/health.txt --max-poll-interval-ms ${SENTRY_KAFKA_MAX_POLL_INTERVAL_MS:-300000}
     healthcheck:
       <<: *file_healthcheck_defaults
     <<: *sentry_defaults
@@ -321,7 +274,7 @@ services:
     container_name: sentry-monitors-clock-tasks
     env_file:
       - sentry.env
-    command: run consumer monitors-clock-tasks --consumer-group monitors-clock-tasks --healthcheck-file-path /tmp/health.txt
+    command: run consumer monitors-clock-tasks --consumer-group monitors-clock-tasks --auto-offset-reset=earliest --no-strict-offset-reset --healthcheck-file-path /tmp/health.txt --max-poll-interval-ms ${SENTRY_KAFKA_MAX_POLL_INTERVAL_MS:-300000}
     healthcheck:
       <<: *file_healthcheck_defaults
     <<: *sentry_defaults
@@ -332,7 +285,7 @@ services:
     container_name: sentry-monitors-clock-tick
     env_file:
       - sentry.env
-    command: run consumer monitors-clock-tick --consumer-group monitors-clock-tick --healthcheck-file-path /tmp/health.txt
+    command: run consumer monitors-clock-tick --consumer-group monitors-clock-tick --auto-offset-reset=earliest --no-strict-offset-reset --healthcheck-file-path /tmp/health.txt --max-poll-interval-ms ${SENTRY_KAFKA_MAX_POLL_INTERVAL_MS:-300000}
     healthcheck:
       <<: *file_healthcheck_defaults
     <<: *sentry_defaults
@@ -369,7 +322,7 @@ services:
     container_name: sentry-post-process-forwarder-errors
     env_file:
       - sentry.env
-    command: run consumer --no-strict-offset-reset post-process-forwarder-errors --consumer-group post-process-forwarder --synchronize-commit-log-topic=snuba-commit-log --synchronize-commit-group=snuba-consumers --healthcheck-file-path /tmp/health.txt
+    command: run consumer post-process-forwarder-errors --auto-offset-reset=earliest --no-strict-offset-reset --consumer-group post-process-forwarder --synchronize-commit-log-topic=snuba-commit-log --synchronize-commit-group=snuba-consumers --healthcheck-file-path /tmp/health.txt --max-poll-interval-ms ${SENTRY_KAFKA_MAX_POLL_INTERVAL_MS:-300000}
     healthcheck:
       <<: *file_healthcheck_defaults
     <<: *sentry_defaults
@@ -378,7 +331,7 @@ services:
     container_name: sentry-post-process-forwarder-issue-platform
     env_file:
       - sentry.env
-    command: run consumer --no-strict-offset-reset post-process-forwarder-issue-platform --consumer-group post-process-forwarder --synchronize-commit-log-topic=snuba-generic-events-commit-log --synchronize-commit-group generic_events_group --healthcheck-file-path /tmp/health.txt
+    command: run consumer post-process-forwarder-issue-platform --consumer-group post-process-forwarder --auto-offset-reset=earliest --no-strict-offset-reset --synchronize-commit-log-topic=snuba-generic-events-commit-log --synchronize-commit-group generic_events_group --healthcheck-file-path /tmp/health.txt --max-poll-interval-ms ${SENTRY_KAFKA_MAX_POLL_INTERVAL_MS:-300000}
     healthcheck:
       <<: *file_healthcheck_defaults
     <<: *sentry_defaults
@@ -389,7 +342,7 @@ services:
     container_name: sentry-post-process-forwarder-transactions
     env_file:
       - sentry.env
-    command: run consumer --no-strict-offset-reset post-process-forwarder-transactions --consumer-group post-process-forwarder --synchronize-commit-log-topic=snuba-transactions-commit-log --synchronize-commit-group transactions_group --healthcheck-file-path /tmp/health.txt
+    command: run consumer post-process-forwarder-transactions --consumer-group post-process-forwarder --auto-offset-reset=earliest --no-strict-offset-reset --synchronize-commit-log-topic=snuba-transactions-commit-log --synchronize-commit-group transactions_group --healthcheck-file-path /tmp/health.txt --max-poll-interval-ms ${SENTRY_KAFKA_MAX_POLL_INTERVAL_MS:-300000}
     healthcheck:
       <<: *file_healthcheck_defaults
     <<: *sentry_defaults
@@ -418,22 +371,11 @@ services:
         max-size: "500k"
         max-file: "50"
 
-  process-segments:
-    container_name: sentry-process-segments
-    env_file:
-      - sentry.env
-    command: run consumer --no-strict-offset-reset process-segments --consumer-group process-segments --healthcheck-file-path /tmp/health.txt
-    healthcheck:
-      <<: *file_healthcheck_defaults
-    <<: *sentry_defaults
-    profiles:
-      - feature-complete
-
   process-spans:
     container_name: sentry-process-spans
     env_file:
       - sentry.env
-    command: run consumer --no-strict-offset-reset process-spans --consumer-group process-spans --healthcheck-file-path /tmp/health.txt
+    command: run consumer process-spans --consumer-group process-spans --auto-offset-reset=earliest --no-strict-offset-reset --healthcheck-file-path /tmp/health.txt --max-poll-interval-ms ${SENTRY_KAFKA_MAX_POLL_INTERVAL_MS:-300000}
     healthcheck:
       <<: *file_healthcheck_defaults
     <<: *sentry_defaults
@@ -534,6 +476,7 @@ services:
     command: [ "sh", "-c", "while true; do sentry cleanup --days ${SENTRY_EVENT_RETENTION_DAYS:-90}; sleep 86400; done" ]
     <<: *sentry_defaults
   smtp:
+    # SMTP follows the upstream rolling image. SMTP_TAG can select a tested build.
     image: "registry.gitlab.com/egos-tech/smtp:${SMTP_TAG:-latest}"
     container_name: sentry-smtp
     volumes:
@@ -566,7 +509,7 @@ services:
 
   snuba-eap-items-consumer:
     container_name: sentry-snuba-eap-items-consumer
-    command: rust-consumer --storage eap_items --consumer-group eap_items_group --auto-offset-reset=latest --max-batch-time-ms 1000 --no-strict-offset-reset --use-rust-processor --health-check-file /tmp/health.txt
+    command: rust-consumer --storage eap_items --consumer-group eap_items_group --auto-offset-reset=latest --max-batch-time-ms 1000 --no-strict-offset-reset --use-rust-processor --health-check-file /tmp/health.txt --max-poll-interval-ms ${SENTRY_KAFKA_MAX_POLL_INTERVAL_MS:-300000}
     healthcheck:
       <<: *file_healthcheck_defaults
     <<: *snuba_defaults
@@ -575,57 +518,21 @@ services:
 
   snuba-errors-consumer:
     container_name: sentry-snuba-errors-consumer
-    command: rust-consumer --storage errors --consumer-group snuba-consumers --auto-offset-reset=latest --max-batch-time-ms 750 --no-strict-offset-reset --health-check-file /tmp/health.txt
+    command: rust-consumer --storage errors --consumer-group snuba-consumers --auto-offset-reset=latest --max-batch-time-ms 750 --no-strict-offset-reset --health-check-file /tmp/health.txt --max-poll-interval-ms ${SENTRY_KAFKA_MAX_POLL_INTERVAL_MS:-300000}
     healthcheck:
       <<: *file_healthcheck_defaults
     <<: *snuba_defaults
-
-  snuba-generic-metrics-counters-consumer:
-    container_name: sentry-snuba-gm-counters-consumer
-    command: rust-consumer --storage generic_metrics_counters_raw --consumer-group snuba-gen-metrics-counters-consumers --auto-offset-reset=latest --max-batch-time-ms 750 --no-strict-offset-reset --health-check-file /tmp/health.txt
-    healthcheck:
-      <<: *file_healthcheck_defaults
-    <<: *snuba_defaults
-    profiles:
-      - feature-complete
-
-  snuba-generic-metrics-distributions-consumer:
-    container_name: sentry-snuba-gm-distributions-consumer
-    command: rust-consumer --storage generic_metrics_distributions_raw --consumer-group snuba-gen-metrics-distributions-consumers --auto-offset-reset=latest --max-batch-time-ms 750 --no-strict-offset-reset --health-check-file /tmp/health.txt
-    healthcheck:
-      <<: *file_healthcheck_defaults
-    <<: *snuba_defaults
-    profiles:
-      - feature-complete
-
-  snuba-generic-metrics-gauges-consumer:
-    container_name: sentry-snuba-gm-gauges-consumer
-    command: rust-consumer --storage generic_metrics_gauges_raw --consumer-group snuba-gen-metrics-gauges-consumers --auto-offset-reset=latest --max-batch-time-ms 750 --no-strict-offset-reset --health-check-file /tmp/health.txt
-    healthcheck:
-      <<: *file_healthcheck_defaults
-    <<: *snuba_defaults
-    profiles:
-      - feature-complete
-
-  snuba-generic-metrics-sets-consumer:
-    container_name: sentry-snuba-gm-sets-consumer
-    command: rust-consumer --storage generic_metrics_sets_raw --consumer-group snuba-gen-metrics-sets-consumers --auto-offset-reset=latest --max-batch-time-ms 750 --no-strict-offset-reset --health-check-file /tmp/health.txt
-    healthcheck:
-      <<: *file_healthcheck_defaults
-    <<: *snuba_defaults
-    profiles:
-      - feature-complete
 
   snuba-group-attributes-consumer:
     container_name: sentry-snuba-group-attributes-consumer
-    command: rust-consumer --storage group_attributes --consumer-group snuba-group-attributes-consumers --auto-offset-reset=latest --max-batch-time-ms 750 --no-strict-offset-reset --health-check-file /tmp/health.txt
+    command: rust-consumer --storage group_attributes --consumer-group snuba-group-attributes-consumers --auto-offset-reset=latest --max-batch-time-ms 750 --no-strict-offset-reset --health-check-file /tmp/health.txt --max-poll-interval-ms ${SENTRY_KAFKA_MAX_POLL_INTERVAL_MS:-300000}
     healthcheck:
       <<: *file_healthcheck_defaults
     <<: *snuba_defaults
 
   snuba-issue-occurrence-consumer:
     container_name: sentry-snuba-issue-occurrence-consumer
-    command: rust-consumer --storage search_issues --consumer-group generic_events_group --auto-offset-reset=latest --max-batch-time-ms 750 --no-strict-offset-reset --health-check-file /tmp/health.txt
+    command: rust-consumer --storage search_issues --consumer-group generic_events_group --auto-offset-reset=latest --max-batch-time-ms 750 --no-strict-offset-reset --health-check-file /tmp/health.txt --max-poll-interval-ms ${SENTRY_KAFKA_MAX_POLL_INTERVAL_MS:-300000}
     healthcheck:
       <<: *file_healthcheck_defaults
     <<: *snuba_defaults
@@ -634,30 +541,37 @@ services:
 
   snuba-metrics-consumer:
     container_name: sentry-snuba-metrics-consumer
-    command: rust-consumer --storage metrics_raw --consumer-group snuba-metrics-consumers --auto-offset-reset=latest --max-batch-time-ms 750 --no-strict-offset-reset --health-check-file /tmp/health.txt
+    command: rust-consumer --storage metrics_raw --consumer-group snuba-metrics-consumers --auto-offset-reset=latest --max-batch-time-ms 750 --no-strict-offset-reset --health-check-file /tmp/health.txt --max-poll-interval-ms ${SENTRY_KAFKA_MAX_POLL_INTERVAL_MS:-300000}
     healthcheck:
       <<: *file_healthcheck_defaults
     <<: *snuba_defaults
     profiles:
       - feature-complete
 
+  snuba-outcomes-accepted-consumer:
+    container_name: sentry-snuba-outcomes-accepted-consumer
+    command: accepted-outcomes-consumer --storage eap_items --consumer-group accepted_outcomes --auto-offset-reset=earliest --max-batch-time-ms 750 --no-strict-offset-reset --accepted-outcomes-topic outcomes-billing --max-poll-interval-ms ${SENTRY_KAFKA_MAX_POLL_INTERVAL_MS:-300000}
+    <<: *snuba_defaults
+    profiles:
+      - feature-complete
+
   snuba-outcomes-billing-consumer:
     container_name: sentry-snuba-outcomes-billing-consumer
-    command: rust-consumer --storage outcomes_raw --consumer-group snuba-consumers --auto-offset-reset=earliest --max-batch-time-ms 750 --no-strict-offset-reset --raw-events-topic outcomes-billing --health-check-file /tmp/health.txt
+    command: rust-consumer --storage outcomes_raw --consumer-group snuba-consumers --auto-offset-reset=earliest --max-batch-time-ms 750 --no-strict-offset-reset --raw-events-topic outcomes-billing --health-check-file /tmp/health.txt --max-poll-interval-ms ${SENTRY_KAFKA_MAX_POLL_INTERVAL_MS:-300000}
     healthcheck:
       <<: *file_healthcheck_defaults
     <<: *snuba_defaults
 
   snuba-outcomes-consumer:
     container_name: sentry-snuba-outcomes-consumer
-    command: rust-consumer --storage outcomes_raw --consumer-group snuba-consumers --auto-offset-reset=earliest --max-batch-time-ms 750 --no-strict-offset-reset --health-check-file /tmp/health.txt
+    command: rust-consumer --storage outcomes_raw --consumer-group snuba-consumers --auto-offset-reset=earliest --max-batch-time-ms 750 --no-strict-offset-reset --health-check-file /tmp/health.txt --max-poll-interval-ms ${SENTRY_KAFKA_MAX_POLL_INTERVAL_MS:-300000}
     healthcheck:
       <<: *file_healthcheck_defaults
     <<: *snuba_defaults
 
   snuba-profiling-functions-consumer:
     container_name: sentry-snuba-profiling-functions-consumer
-    command: rust-consumer --storage functions_raw --consumer-group snuba-consumers --auto-offset-reset=latest --max-batch-time-ms 1000 --no-strict-offset-reset --health-check-file /tmp/health.txt
+    command: rust-consumer --storage functions_raw --consumer-group snuba-consumers --auto-offset-reset=latest --max-batch-time-ms 1000 --no-strict-offset-reset --health-check-file /tmp/health.txt --max-poll-interval-ms ${SENTRY_KAFKA_MAX_POLL_INTERVAL_MS:-300000}
     healthcheck:
       <<: *file_healthcheck_defaults
     <<: *snuba_defaults
@@ -666,7 +580,7 @@ services:
 
   snuba-profiling-profile-chunks-consumer:
     container_name: sentry-snuba-profiling-profile-chunks-consumer
-    command: rust-consumer --storage profile_chunks --consumer-group snuba-consumers --auto-offset-reset=latest --max-batch-time-ms 1000 --no-strict-offset-reset --health-check-file /tmp/health.txt
+    command: rust-consumer --storage profile_chunks --consumer-group snuba-consumers --auto-offset-reset=latest --max-batch-time-ms 1000 --no-strict-offset-reset --health-check-file /tmp/health.txt --max-poll-interval-ms ${SENTRY_KAFKA_MAX_POLL_INTERVAL_MS:-300000}
     healthcheck:
       <<: *file_healthcheck_defaults
     <<: *snuba_defaults
@@ -675,7 +589,7 @@ services:
 
   snuba-profiling-profiles-consumer:
     container_name: sentry-snuba-profiling-profiles-consumer
-    command: rust-consumer --storage profiles --consumer-group snuba-consumers --auto-offset-reset=latest --max-batch-time-ms 1000 --no-strict-offset-reset --health-check-file /tmp/health.txt
+    command: rust-consumer --storage profiles --consumer-group snuba-consumers --auto-offset-reset=latest --max-batch-time-ms 1000 --no-strict-offset-reset --health-check-file /tmp/health.txt --max-poll-interval-ms ${SENTRY_KAFKA_MAX_POLL_INTERVAL_MS:-300000}
     healthcheck:
       <<: *file_healthcheck_defaults
     <<: *snuba_defaults
@@ -689,7 +603,7 @@ services:
 
   snuba-replays-consumer:
     container_name: sentry-snuba-replays-consumer
-    command: rust-consumer --storage replays --consumer-group snuba-consumers --auto-offset-reset=latest --max-batch-time-ms 750 --no-strict-offset-reset --health-check-file /tmp/health.txt
+    command: rust-consumer --storage replays --consumer-group snuba-consumers --auto-offset-reset=latest --max-batch-time-ms 750 --no-strict-offset-reset --health-check-file /tmp/health.txt --max-poll-interval-ms ${SENTRY_KAFKA_MAX_POLL_INTERVAL_MS:-300000}
     healthcheck:
       <<: *file_healthcheck_defaults
     <<: *snuba_defaults
@@ -709,42 +623,6 @@ services:
     healthcheck:
       <<: *file_healthcheck_defaults
     <<: *snuba_defaults
-
-  snuba-subscription-consumer-generic-metrics-counters:
-    container_name: sentry-snuba-subscription-consumer-gm-counters
-    command: subscriptions-scheduler-executor --dataset generic_metrics --entity=generic_metrics_counters --auto-offset-reset=latest --no-strict-offset-reset --consumer-group=snuba-generic-metrics-counters-subscriptions-schedulers --followed-consumer-group=snuba-gen-metrics-counters-consumers --schedule-ttl=60 --stale-threshold-seconds=900 --health-check-file /tmp/health.txt
-    healthcheck:
-      <<: *file_healthcheck_defaults
-    <<: *snuba_defaults
-    profiles:
-      - feature-complete
-
-  snuba-subscription-consumer-generic-metrics-distributions:
-    container_name: sentry-snuba-subscription-consumer-gm-distributions
-    command: subscriptions-scheduler-executor --dataset generic_metrics --entity=generic_metrics_distributions --auto-offset-reset=latest --no-strict-offset-reset --consumer-group=snuba-generic-metrics-distributions-subscriptions-schedulers --followed-consumer-group=snuba-gen-metrics-distributions-consumers --schedule-ttl=60 --stale-threshold-seconds=900 --health-check-file /tmp/health.txt
-    healthcheck:
-      <<: *file_healthcheck_defaults
-    <<: *snuba_defaults
-    profiles:
-      - feature-complete
-
-  snuba-subscription-consumer-generic-metrics-gauges:
-    container_name: sentry-snuba-subscription-consumer-gm-gauges
-    command: subscriptions-scheduler-executor --dataset generic_metrics --entity=generic_metrics_gauges --auto-offset-reset=latest --no-strict-offset-reset --consumer-group=snuba-generic-metrics-gauges-subscriptions-schedulers --followed-consumer-group=snuba-gen-metrics-gauges-consumers --schedule-ttl=60 --stale-threshold-seconds=900 --health-check-file /tmp/health.txt
-    healthcheck:
-      <<: *file_healthcheck_defaults
-    <<: *snuba_defaults
-    profiles:
-      - feature-complete
-
-  snuba-subscription-consumer-generic-metrics-sets:
-    container_name: sentry-snuba-subscription-consumer-gm-sets
-    command: subscriptions-scheduler-executor --dataset generic_metrics --entity=generic_metrics_sets --auto-offset-reset=latest --no-strict-offset-reset --consumer-group=snuba-generic-metrics-sets-subscriptions-schedulers --followed-consumer-group=snuba-gen-metrics-sets-consumers --schedule-ttl=60 --stale-threshold-seconds=900 --health-check-file /tmp/health.txt
-    healthcheck:
-      <<: *file_healthcheck_defaults
-    <<: *snuba_defaults
-    profiles:
-      - feature-complete
 
   snuba-subscription-consumer-metrics:
     container_name: sentry-snuba-subscription-consumer-metrics
@@ -770,63 +648,10 @@ services:
 
   snuba-transactions-consumer:
     container_name: sentry-snuba-transactions-consumer
-    command: rust-consumer --storage transactions --consumer-group transactions_group --auto-offset-reset=latest --max-batch-time-ms 750 --no-strict-offset-reset --health-check-file /tmp/health.txt
+    command: rust-consumer --storage transactions --consumer-group transactions_group --auto-offset-reset=latest --max-batch-time-ms 750 --no-strict-offset-reset --health-check-file /tmp/health.txt --max-poll-interval-ms ${SENTRY_KAFKA_MAX_POLL_INTERVAL_MS:-300000}
     healthcheck:
       <<: *file_healthcheck_defaults
     <<: *snuba_defaults
-    profiles:
-      - feature-complete
-
-  subscription-consumer-eap-items:
-    container_name: sentry-subscription-consumer-eap-items
-    env_file:
-      - sentry.env
-    command: run consumer subscription-results-eap-items --consumer-group subscription-results-eap-items --healthcheck-file-path /tmp/health.txt
-    healthcheck:
-      <<: *file_healthcheck_defaults
-    <<: *sentry_defaults
-    profiles:
-      - feature-complete
-
-  subscription-consumer-events:
-    container_name: sentry-subscription-consumer-events
-    env_file:
-      - sentry.env
-    command: run consumer events-subscription-results --consumer-group query-subscription-consumer --healthcheck-file-path /tmp/health.txt
-    healthcheck:
-      <<: *file_healthcheck_defaults
-    <<: *sentry_defaults
-
-  subscription-consumer-generic-metrics:
-    container_name: sentry-subscription-consumer-generic-metrics
-    env_file:
-      - sentry.env
-    command: run consumer generic-metrics-subscription-results --consumer-group query-subscription-consumer --healthcheck-file-path /tmp/health.txt
-    healthcheck:
-      <<: *file_healthcheck_defaults
-    <<: *sentry_defaults
-    profiles:
-      - feature-complete
-
-  subscription-consumer-metrics:
-    container_name: sentry-subscription-consumer-metrics
-    env_file:
-      - sentry.env
-    command: run consumer metrics-subscription-results --consumer-group query-subscription-consumer --healthcheck-file-path /tmp/health.txt
-    healthcheck:
-      <<: *file_healthcheck_defaults
-    <<: *sentry_defaults
-    profiles:
-      - feature-complete
-
-  subscription-consumer-transactions:
-    container_name: sentry-subscription-consumer-transactions
-    env_file:
-      - sentry.env
-    command: run consumer transactions-subscription-results --consumer-group query-subscription-consumer --healthcheck-file-path /tmp/health.txt
-    healthcheck:
-      <<: *file_healthcheck_defaults
-    <<: *sentry_defaults
     profiles:
       - feature-complete
 
@@ -904,7 +729,7 @@ services:
     container_name: sentry-taskworker
     env_file:
       - sentry.env
-    command: run taskworker --concurrency=${SENTRY_TASKWORKER_CONCURRENCY:-4} --rpc-host=taskbroker:50051 --health-check-file-path=/tmp/health.txt
+    command: run taskworker --concurrency=${SENTRY_TASKWORKER_CONCURRENCY:-4} --rpc-host=taskbroker:50051 --health-check-file-path=/tmp/health.txt --max-child-task-count=10000
     healthcheck:
       <<: *file_healthcheck_defaults
     <<: *sentry_defaults
@@ -917,7 +742,7 @@ services:
     container_name: sentry-transactions-consumer
     env_file:
       - sentry.env
-    command: run consumer ingest-transactions --consumer-group ingest-consumer --healthcheck-file-path /tmp/health.txt
+    command: run consumer ingest-transactions --consumer-group ingest-consumer --auto-offset-reset=earliest --no-strict-offset-reset --healthcheck-file-path /tmp/health.txt --max-poll-interval-ms ${SENTRY_KAFKA_MAX_POLL_INTERVAL_MS:-300000}
     healthcheck:
       <<: *file_healthcheck_defaults
     <<: *sentry_defaults
@@ -954,7 +779,7 @@ services:
     container_name: sentry-uptime-results
     env_file:
       - sentry.env
-    command: run consumer uptime-results --consumer-group uptime-results --healthcheck-file-path /tmp/health.txt
+    command: run consumer uptime-results --consumer-group uptime-results --auto-offset-reset=earliest --no-strict-offset-reset --healthcheck-file-path /tmp/health.txt --max-poll-interval-ms ${SENTRY_KAFKA_MAX_POLL_INTERVAL_MS:-300000}
     healthcheck:
       <<: *file_healthcheck_defaults
     <<: *sentry_defaults

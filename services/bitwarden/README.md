@@ -91,11 +91,11 @@ docker compose -f oci://ghcr.io/beevelop/bitwarden:latest --env-file .env.bitwar
 | `SMTP_USERNAME` | SMTP authentication username | _(empty)_ |
 | `SMTP_PASSWORD` | SMTP authentication password | _(empty)_ |
 
-### Hardcoded Settings
+### Registration and password hints
 
 | Setting | Value | Description |
 |---------|-------|-------------|
-| `SIGNUPS_ALLOWED` | `false` | New user registrations disabled |
+| `SIGNUPS_ALLOWED` | `false` | Set to true only when intentionally accepting public registrations |
 | `SHOW_PASSWORD_HINT` | `false` | Password hints hidden |
 
 ## Volumes
