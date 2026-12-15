@@ -15,7 +15,16 @@ export function nextRelease(latestVersion, now = new Date()) {
 }
 
 export default class CalendarRelease extends Plugin {
+  // release-it builds the changelog before asking for the final version.
+  // Provide CalVer here so an empty history or a breaking commit cannot
+  // produce a null version or a SemVer heading for a calendar release.
+  getChangelog(latestVersion) {
+    if (!this.config.isIncrement) return
+    this.releaseVersion = nextRelease(latestVersion)
+    this.config.setContext({ version: { increment: this.releaseVersion } })
+  }
+
   getIncrementedVersionCI({ latestVersion }) {
-    return nextRelease(latestVersion)
+    return this.releaseVersion ?? nextRelease(latestVersion)
   }
 }
