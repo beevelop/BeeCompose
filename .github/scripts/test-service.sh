@@ -55,8 +55,16 @@ if ! timeout 540 "${compose[@]}" up -d --quiet-pull --wait --wait-timeout 480; t
     docker inspect "${containers[@]}" | jq -c '
       .[] | select(.State.Health.Status != "healthy") |
       {name: .Name, status: .State.Status, restarts: .RestartCount,
-       health: .State.Health.Status, probe: .State.Health.Log[-1].Output[:300]}'
+       health: .State.Health.Status, probe: .State.Health.Log[-1].Output[-400:]}'
   fi
+  # Only example data on hosted runners. Limit logs to startup failures.
+  for id in "${containers[@]}"; do
+    if docker inspect "$id" | jq -e '.[0] | .RestartCount > 0 or .State.Health.Status == "unhealthy"' >/dev/null; then
+      docker logs --tail 120 "$id" 2>&1 |
+        grep -Ei 'error|exception|fatal|invalid|failed|denied|missing|aborted' |
+        grep -Eiv 'password|secret|token|key|://[^/ ]+@' | cut -c1-300 | tail -15 || true
+    fi
+  done
   exit 1
 fi
 sleep 15

@@ -38,7 +38,7 @@ Sentry 26.x is a multi-service stack. Application images come from GHCR. Infrast
 
 ### 1. Clone or download the service directory
 
-All config files are managed via named Docker volumes — no bind-mounted directories are needed in the working directory alongside `docker-compose.yml`.
+Settings use named volumes and inline Compose configs — no bind-mounted directories are needed in the working directory alongside `docker-compose.yml`.
 
 ### 2. Configure environment
 
@@ -47,23 +47,15 @@ cp .env.example .env.local
 # Edit .env.local with your domain and settings
 ```
 
-### 3. Generate relay credentials
+### 3. Configure ClickHouse and Relay
 
-```bash
-docker compose --env-file .env.local run --rm relay credentials generate
-```
+Set a unique `CLICKHOUSE_PASSWORD` in `.env.local` for ClickHouse and Snuba.
+For an existing installation, use the configured password and check any
+custom user configuration before migrating. Relay uses proxy mode with
+an inline configuration and needs no managed credentials.
 
-Copy the `secret_key` and `public_key` output into `relay/config.yml` in the relay config volume. On first start, Relay auto-generates credentials in the `sentry-relay-config` named volume — run:
-
-```bash
-docker compose --env-file .env.local run --rm relay credentials generate
-```
-
-Then inspect the volume to get the keys:
-
-```bash
-docker compose --env-file .env.local run --rm relay credentials show
-```
+The Sentry settings wrapper loads the existing `/etc/sentry` Python and YAML
+settings, then selects the Compose Kafka broker and the requested profile.
 
 ### 4. Configure the Sentry secret key
 

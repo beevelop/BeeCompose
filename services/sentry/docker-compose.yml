@@ -39,9 +39,12 @@ x-sentry-defaults: &sentry_defaults
   volumes:
     - sentry-data:/data
     - sentry-config:/etc/sentry
+  configs:
+    - source: sentry-settings
+      target: /etc/beecompose/sentry.conf.py
   environment:
     PYTHONUSERBASE: "/data/custom-packages"
-    SENTRY_CONF: "/etc/sentry"
+    SENTRY_CONF: "/etc/beecompose"
     SNUBA: "http://snuba-api:1218"
     VROOM: "http://vroom:8085"
     DATABASE_URL: "postgresql://${POSTGRES_USER:-postgres}:@pgbouncer/${POSTGRES_DB:-postgres}"
@@ -51,7 +54,7 @@ x-sentry-defaults: &sentry_defaults
     SENTRY_DB_PASSWORD: ""
     SENTRY_REDIS_HOST: redis
     SENTRY_MEMCACHED_HOST: memcached
-    SENTRY_KAFKA_HOST: kafka
+    SENTRY_EMAIL_HOST: smtp
     COMPOSE_PROFILES:
     SENTRY_EVENT_RETENTION_DAYS:
     SENTRY_MAIL_HOST:
@@ -80,6 +83,7 @@ x-snuba-defaults: &snuba_defaults
   environment:
     SNUBA_SETTINGS: self_hosted
     CLICKHOUSE_HOST: clickhouse
+    CLICKHOUSE_PASSWORD: "${CLICKHOUSE_PASSWORD:-replace-with-a-private-password}"
     DEFAULT_BROKERS: "kafka:9092"
     REDIS_HOST: redis
     UWSGI_MAX_REQUESTS: "10000"
@@ -113,7 +117,7 @@ services:
       - sentry-clickhouse:/var/lib/clickhouse
       - sentry-clickhouse-log:/var/log/clickhouse-server
     environment:
-      CLICKHOUSE_PASSWORD: ""
+      CLICKHOUSE_PASSWORD: "${CLICKHOUSE_PASSWORD:-replace-with-a-private-password}"
     networks:
       - sentry
     restart: unless-stopped
@@ -886,6 +890,22 @@ volumes:
 
 
 configs:
+  sentry-settings:
+    content: |
+      # Keep the image defaults and any operator edits in the existing volume.
+      from pathlib import Path
+      import yaml
+      with Path("/etc/sentry/sentry.conf.py").open() as settings:
+          exec(compile(settings.read(), settings.name, "exec"))
+      with Path("/etc/sentry/config.yml").open() as options:
+          SENTRY_OPTIONS.update(yaml.safe_load(options) or {})
+      SENTRY_SELF_HOSTED_ERRORS_ONLY = env("COMPOSE_PROFILES") != "feature-complete"
+      KAFKA_CLUSTERS["default"] = {
+          "bootstrap.servers": "kafka:9092",
+          "message.max.bytes": 50000000,
+      }
+      SENTRY_EVENTSTREAM = "sentry.eventstream.kafka.KafkaEventStream"
+      SENTRY_EVENTSTREAM_OPTIONS = {"producer_configuration": KAFKA_CLUSTERS["default"]}
   relay-config:
     content: |
       relay:
