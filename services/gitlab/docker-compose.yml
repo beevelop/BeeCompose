@@ -105,7 +105,13 @@ services:
       - gitlab
     restart: unless-stopped
     healthcheck:
-      test: [ "CMD", "curl", "-f", "http://localhost/-/health" ]
+      # GitLab restricts monitoring endpoints by IP. Use IPv4 loopback
+      # and the configured virtual host behind Traefik.
+      test:
+        - CMD-SHELL
+        - >-
+          curl -sS -o /dev/null -w "%{http_code}" --resolve "$${GITLAB_HOST}:80:127.0.0.1" --noproxy '*'
+          "http://$${GITLAB_HOST}/-/readiness" | grep -qx 200
       interval: 60s
       timeout: 30s
       retries: 5
