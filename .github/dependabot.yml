@@ -347,21 +347,6 @@ updates:
     open-pull-requests-limit: 3
 
   - package-ecosystem: "docker-compose"
-    directory: "/services/openvpn"
-    schedule:
-      interval: "weekly"
-      day: "friday"
-      time: "08:00"
-      timezone: "UTC"
-    commit-message:
-      prefix: "chore(OpenVPN)"
-    labels:
-      - "dependencies"
-      - "docker"
-      - "security"
-    open-pull-requests-limit: 3
-
-  - package-ecosystem: "docker-compose"
     directory: "/services/dependency-track"
     schedule:
       interval: "weekly"

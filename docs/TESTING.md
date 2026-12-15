@@ -25,6 +25,8 @@ artifacts. Avoid exporting real deployment variables in the testing shell.
 Shell variables can override an explicit env file.
 
 To check a published tag, run `./scripts/test-oci.sh metabase latest`.
+Add `--compare` after the tag to compare service names, images, environment,
+labels, health checks, dependencies, commands and ports with the checkout.
 This requires network access to GHCR.
 
 ## Runtime verification
@@ -46,13 +48,16 @@ docker compose --env-file .env.test down
 
 Check the actual domain and TLS through Traefik separately. Verify persistence
 by restarting and reading test data. Follow the service's setup procedure for
-migrations, PKI, OAuth, mail, licenses and first-user creation. Back up
+migrations, OAuth, mail, licenses and first-user creation. Back up
 databases and encryption keys before testing an upgrade. Never publish logs or
 rendered configs containing secrets.
 
-The GitHub runner uses a short startup smoke test. Services marked
+The GitHub runner initializes fresh Redash and Sentry databases, then waits
+up to eight minutes for Compose readiness. It checks every container again
+after 15 seconds. Services without a probe must be running. This does not
+test external routing, logins, long-running workloads or recovery. Services marked
 `.ci-skip` run an offline image version check instead of starting the stack.
-Claude Code and cloudflared need credentials, OpenVPN needs PKI setup and
+Claude Code and cloudflared need credentials and
 exposed Traefik needs ACME credentials. The results distinguish binary checks
 from startup tests. Nexus uses a Docker-managed data volume and participates
 in the normal startup matrix.

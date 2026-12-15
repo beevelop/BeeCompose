@@ -15,7 +15,7 @@ check() {
 
 check '.' true
 check '.[0].State.Health.Status = "healthy"' true
-check '.[0].State.Health.Status = "starting"' true
+check '.[0].State.Health.Status = "starting"' false
 check '.[0].State.Health.Status = "unhealthy"' false
 check '.[0].RestartCount = 1' false
 check '.[0].State.Status = "exited"' false

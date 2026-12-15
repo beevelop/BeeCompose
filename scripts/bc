@@ -458,7 +458,6 @@ cmd_list() {
   echo "  mysql             - MySQL database server"
   echo "  n8n               - Workflow automation platform"
   echo "  nexus             - Sonatype artifact repository manager"
-  echo "  openvpn           - VPN server (UDP and TCP)"
   echo "  phpmyadmin        - MySQL web administration"
   echo "  redash            - Data visualization and dashboards"
   echo "  registry          - Private Docker registry"
