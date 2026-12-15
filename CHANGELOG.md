@@ -3,6 +3,18 @@
 All notable changes to BeeCompose will be documented in this file.
 
 
+## [26.12.1](https://github.com/beevelop/BeeCompose/compare/v26.12.0...v26.12.1) (2026-12-15)
+
+### ⚠ BREAKING CHANGES
+
+* modernize BeeCompose stacks and verify every service configuration ([#100](https://github.com/beevelop/BeeCompose/issues/100))
+* retire OpenVPN and require service readiness before publishing ([#101](https://github.com/beevelop/BeeCompose/issues/101))
+
+### Features
+
+* modernize BeeCompose stacks and verify every service configuration ([#100](https://github.com/beevelop/BeeCompose/issues/100)) ([66c544a](https://github.com/beevelop/BeeCompose/commit/66c544a9cf492e647fc71a9e529e5a04eff766d1))
+* retire OpenVPN and require service readiness before publishing ([#101](https://github.com/beevelop/BeeCompose/issues/101)) ([b10ae8e](https://github.com/beevelop/BeeCompose/commit/b10ae8e7906f3bd4a78ae2befa0e2cdc9a7514b5))
+
 ## [26.12.0](https://github.com/beevelop/BeeCompose/compare/v26.7.0...v26.12.0) (2026-12-14)
 
 ### Features

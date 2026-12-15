@@ -1,6 +1,6 @@
 {
   "name": "beecompose",
-  "version": "26.12.0",
+  "version": "26.12.1",
   "private": true,
   "description": "Production-ready Docker Compose stacks. Curated.",
   "repository": {
