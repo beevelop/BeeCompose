@@ -683,7 +683,7 @@ services:
       - feature-complete
 
   symbolicator:
-    image: "${SYMBOLICATOR_IMAGE:-ghcr.io/getsentry/symbolicator:26.11.0}"
+    image: "${SYMBOLICATOR_IMAGE:-ghcr.io/getsentry/symbolicator:26.12.0}"
     container_name: sentry-symbolicator
     volumes:
       - sentry-symbolicator:/data
@@ -704,7 +704,7 @@ services:
         max-file: "50"
 
   symbolicator-cleanup:
-    image: "${SYMBOLICATOR_IMAGE:-ghcr.io/getsentry/symbolicator:26.11.0}"
+    image: "${SYMBOLICATOR_IMAGE:-ghcr.io/getsentry/symbolicator:26.12.0}"
     container_name: sentry-symbolicator-cleanup
     volumes:
       - sentry-symbolicator:/data
