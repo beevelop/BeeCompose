@@ -43,6 +43,7 @@ Click on a service name to view its detailed README with configuration options, 
 | [shields](services/shields/README.md) | Self-hosted badge generation | `ghcr.io/beevelop/shields` |
 | [sonarqube](services/sonarqube/README.md) | Code quality inspection | `ghcr.io/beevelop/sonarqube` |
 | [statping](services/statping/README.md) | Status page and uptime monitoring | `ghcr.io/beevelop/statping` |
+| [traceway](services/traceway/README.md) | OpenTelemetry traces, metrics, logs and error tracking | `ghcr.io/beevelop/traceway` |
 | [traefik](services/traefik/README.md) | Reverse proxy with automatic HTTPS | `ghcr.io/beevelop/traefik` |
 | [traefik-tunnel](services/traefik-tunnel/README.md) | Traefik for Cloudflare Tunnel (no exposed ports) | `ghcr.io/beevelop/traefik-tunnel` |
 | [tus](services/tus/README.md) | Resumable file upload server | `ghcr.io/beevelop/tus` |

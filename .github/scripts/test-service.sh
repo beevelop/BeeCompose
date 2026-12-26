@@ -32,6 +32,18 @@ fi
 if [[ $service != traefik && $service != traefik-tunnel ]]; then
   docker network create traefik_default
 fi
+if [[ $service == traceway ]]; then
+  # The template deliberately has no usable credentials. The bcrypt fixture
+  # below is for Swordfish on this disposable runner only.
+  for name in POSTGRES_PASSWORD CLICKHOUSE_PASSWORD JWT_SECRET TRACEWAY_PROJECT_TOKEN; do
+    value=$(openssl rand -hex 32)
+    export "$name=$value"
+  done
+  # Exercise a valid address that would break a single-quoted YAML scalar.
+  export TRACEWAY_OWNER_EMAIL="o'connor@example.com"
+  # shellcheck disable=SC2016 # Literal bcrypt delimiters.
+  export TRACEWAY_OWNER_HASH='$2y$12$EXAMPLEHASHFORTESTONLOv/7KJOeXwr9GP7E/goW8k4.NCjRdOi2'
+fi
 model=$("${compose[@]}" config --format json)
 timeout 300 "${compose[@]}" pull --quiet
 
@@ -77,3 +89,18 @@ mapfile -t containers <<< "$ids"
 expected=$(jq '.services | map_values(.restart)' <<< "$model")
 docker inspect "${containers[@]}" |
   jq -e --argjson expected "$expected" -f .github/scripts/container-status.jq
+
+if [[ $service == traceway ]]; then
+  # Exercise the seeded account and verify an OTLP write reached ClickHouse.
+  http=("${compose[@]}" exec -T traceway wget -Y off -qO- --header "Content-Type: application/json")
+  login=$(jq -cn --arg email "$TRACEWAY_OWNER_EMAIL" '{email: $email, password: "Swordfish"}')
+  "${http[@]}" --post-data="$login" http://127.0.0.1:8082/api/login |
+    jq -e --arg email "$TRACEWAY_OWNER_EMAIL" '
+      .user.email == $email and .organizations[0].role == "owner" and (.projects | length == 1)'
+  payload='{"resourceLogs":[{"scopeLogs":[{"logRecords":[{"timeUnixNano":"'$(date +%s%N)'","body":{"stringValue":"beecompose-ci"}}]}]}]}'
+  "${http[@]}" --header "Authorization: Bearer $TRACEWAY_PROJECT_TOKEN" --post-data="$payload" \
+    http://127.0.0.1:8082/api/otel/v1/logs
+  count=$("${compose[@]}" exec -T clickhouse clickhouse-client --user traceway \
+    --query "SELECT count() FROM log_records WHERE body = 'beecompose-ci'")
+  [[ $count == 1 ]]
+fi

@@ -466,6 +466,7 @@ cmd_list() {
   echo "  shields           - Self-hosted badge generation"
   echo "  sonarqube         - Code quality inspection"
   echo "  statping          - Status page and uptime monitoring"
+  echo "  traceway          - OpenTelemetry traces, metrics, logs and error tracking"
   echo "  traefik           - Reverse proxy with automatic HTTPS"
   echo "  traefik-tunnel    - Traefik for Cloudflare Tunnel"
   echo "  tus               - Resumable file upload server"

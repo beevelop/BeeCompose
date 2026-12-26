@@ -1,0 +1,171 @@
+name: traceway
+services:
+  clickhouse:
+    image: clickhouse/clickhouse-server:${CLICKHOUSE_TAG:-26.8-alpine}
+    container_name: traceway-clickhouse
+    volumes:
+      - clickhouse_data:/var/lib/clickhouse
+    configs:
+      - source: clickhouse-logs
+        target: /etc/clickhouse-server/config.d/logging.xml
+    environment:
+      CLICKHOUSE_USER: traceway
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-}
+    networks: [ traceway ]
+    restart: unless-stopped
+    healthcheck:
+      test: [ "CMD-SHELL", "test -n \"$$CLICKHOUSE_PASSWORD\" && clickhouse-client --user traceway --query 'SELECT 1'" ]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "500k"
+        max-file: "50"
+    stop_grace_period: 1m
+
+  postgres:
+    image: postgres:${POSTGRES_TAG:-17-alpine}
+    container_name: traceway-postgres
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    environment:
+      POSTGRES_DB: traceway
+      POSTGRES_USER: traceway
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
+    networks: [ traceway ]
+    restart: unless-stopped
+    healthcheck:
+      test: [ "CMD", "pg_isready", "-h", "127.0.0.1", "-U", "traceway", "-d", "traceway" ]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "500k"
+        max-file: "50"
+    stop_grace_period: 1m
+
+  traceway:
+    image: ghcr.io/tracewayapp/traceway:${TRACEWAY_VERSION:-v2.2.1-minimal}
+    container_name: traceway
+    depends_on:
+      clickhouse:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    volumes:
+      - storage:/app/storage
+    configs:
+      - source: bootstrap
+        target: /app/bootstrap.yaml
+        mode: 0400
+    environment:
+      PORTS: "8082"
+      APP_BASE_URL: https://${SERVICE_DOMAIN:-traceway.example.com}
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
+      JWT_SECRET: ${JWT_SECRET:-}
+      BOOTSTRAP_FILE: /app/bootstrap.yaml
+      CLICKHOUSE_SERVER: clickhouse:9000
+      # Dedicated server. Use its built-in database to avoid a temporary init listener.
+      CLICKHOUSE_DATABASE: default
+      CLICKHOUSE_USERNAME: traceway
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-}
+      CLICKHOUSE_TLS: "false"
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      POSTGRES_DATABASE: traceway
+      POSTGRES_USERNAME: traceway
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
+      POSTGRES_SSLMODE: disable
+      STORAGE_TYPE: ${STORAGE_TYPE:-local}
+      STORAGE_PATH: /app/storage
+      S3_BUCKET: ${S3_BUCKET:-}
+      S3_REGION: ${S3_REGION:-}
+      S3_ENDPOINT: ${S3_ENDPOINT:-}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:-}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:-}
+      SESSION_RECORDING_RETENTION_DAYS: ${SESSION_RECORDING_RETENTION_DAYS:-30}
+      CH_ASYNC_INSERT: ${CH_ASYNC_INSERT:-1}
+      INGEST_MAX_CONCURRENT: ${INGEST_MAX_CONCURRENT:-8}
+      REPORT_MAX_BODY_MB: ${REPORT_MAX_BODY_MB:-64}
+      HEALTH_DEEP_TOKEN: ${HEALTH_DEEP_TOKEN:-}
+      OIDC_DISCOVERY_URL: ${OIDC_DISCOVERY_URL:-}
+      OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:-}
+      OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:-}
+      OIDC_DISPLAY_NAME: ${OIDC_DISPLAY_NAME:-}
+      OAUTH_SESSION_SECRET: ${OAUTH_SESSION_SECRET:-}
+      DISABLE_PASSWORD_LOGIN: ${DISABLE_PASSWORD_LOGIN:-false}
+      SMTP_ENABLED: ${SMTP_ENABLED:-false}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+    networks: [ traceway, traefik ]
+    restart: unless-stopped
+    healthcheck:
+      test: [ "CMD", "wget", "-Y", "off", "-qO-", "http://127.0.0.1:8082/health" ]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "500k"
+        max-file: "50"
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.traceway.rule=Host(`${SERVICE_DOMAIN:-traceway.example.com}`)"
+      - "traefik.http.routers.traceway.entrypoints=websecure"
+      - "traefik.http.services.traceway.loadbalancer.server.port=8082"
+      - "traefik.docker.network=traefik_default"
+    cap_drop: [ ALL ]
+    security_opt: [ no-new-privileges:true ]
+
+networks:
+  traceway:
+    internal: true
+  traefik:
+    name: traefik_default
+    external: true
+
+volumes:
+  clickhouse_data:
+  postgres_data:
+  storage:
+
+configs:
+  # Seed the owner before the HTTP listener opens on a new installation.
+  bootstrap:
+    content: |
+      organization:
+        name: '${TRACEWAY_ORGANIZATION:-Traceway}'
+      users:
+        - email: |-
+            ${TRACEWAY_OWNER_EMAIL:-}
+          role: owner
+          passwordHash: '${TRACEWAY_OWNER_HASH:-}'
+      projects:
+        - name: '${TRACEWAY_PROJECT:-Production}'
+          framework: opentelemetry
+          token: '${TRACEWAY_PROJECT_TOKEN:-}'
+
+  clickhouse-logs:
+    content: |
+      <clickhouse>
+        <logger replace="1">
+          <level>information</level>
+          <console>1</console>
+        </logger>
+        <query_log><ttl>event_date + INTERVAL 7 DAY</ttl></query_log>
+        <part_log><ttl>event_date + INTERVAL 7 DAY</ttl></part_log>
+        <trace_log><ttl>event_date + INTERVAL 7 DAY</ttl></trace_log>
+        <text_log><ttl>event_date + INTERVAL 7 DAY</ttl></text_log>
+        <metric_log><ttl>event_date + INTERVAL 7 DAY</ttl></metric_log>
+        <asynchronous_metric_log><ttl>event_date + INTERVAL 7 DAY</ttl></asynchronous_metric_log>
+      </clickhouse>
