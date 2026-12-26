@@ -84,7 +84,7 @@ x-sentry-defaults: &sentry_defaults
       max-file: "50"
 
 x-snuba-defaults: &snuba_defaults
-  image: "${SNUBA_IMAGE:-ghcr.io/getsentry/snuba:26.11.0}"
+  image: "${SNUBA_IMAGE:-ghcr.io/getsentry/snuba:26.12.2}"
   depends_on:
     clickhouse:
       condition: service_healthy
