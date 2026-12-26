@@ -15,9 +15,14 @@ engines and cannot be interchanged by changing a tag.
 ## Prepare a private environment file
 
 Start [Traefik](../traefik/README.md) or [Traefik Tunnel](../traefik-tunnel/README.md)
-and point your DNS record at it. Only the application joins `traefik_default`.
-The `websecure` entrypoint handles TLS and forwards to port 8082. No host ports
-are published. Database connections stay on an internal Docker network without TLS.
+and point your DNS record at it. In exposed mode, Traefik terminates TLS on
+`websecure` (port 443). In tunnel mode, Cloudflare terminates TLS and
+`cloudflared` sends plain HTTP to Traefik's `websecure` entrypoint on port 80.
+Keep that hop on a trusted network.
+
+In both modes, Traefik forwards HTTP to Traceway on port 8082. Only the
+application joins `traefik_default`. This stack publishes no host ports.
+Database connections stay on an internal Docker network without TLS.
 
 ```sh
 cd services/traceway
@@ -36,14 +41,18 @@ Compose output. The example deliberately leaves credentials blank.
 | `TRUSTED_PROXIES` | Comma-separated IPs or CIDRs of the actual proxy hops. Include Traefik. Empty trusts loopback only, so clients share the proxy's rate limit. Avoid `*` and shared network ranges containing untrusted containers. |
 | `POSTGRES_PASSWORD`, `CLICKHOUSE_PASSWORD` | Two distinct random hex strings. Both databases use the user `traceway`. |
 | `JWT_SECRET` | Separate random signing key, at least 32 characters. Keep stable across restarts. Rotation invalidates sessions. |
-| `TRACEWAY_OWNER_EMAIL`, `TRACEWAY_OWNER_HASH` | Your email and the complete bcrypt hash after `owner:` from htpasswd. Enclose the hash in single quotes in the env file to preserve every `$`. |
+| `TRACEWAY_OWNER_EMAIL` | Enter your address as written, for example `TRACEWAY_OWNER_EMAIL=o'connor@example.com`. |
+| `TRACEWAY_OWNER_HASH` | Use the complete bcrypt hash after `owner:` from htpasswd. Enclose the hash in single quotes in the env file to preserve every `$`. |
 | `TRACEWAY_ORGANIZATION`, `TRACEWAY_PROJECT` | First organization and OpenTelemetry project names. Use letters, numbers, spaces, underscores or hyphens. The timezone defaults to UTC. |
 | `TRACEWAY_PROJECT_TOKEN` | A fourth independent random hex string for OTLP clients. Supplying it prevents Traceway from generating a token and printing it in the startup log. |
 
 Find Traefik's current address with
 `docker inspect -f '{{(index .NetworkSettings.Networks "traefik_default").IPAddress}}' traefik`.
-Check it again when the proxy is recreated. Traceway ignores forwarded IPs
-from untrusted peers and logs a warning.
+Check it again whenever Traefik is recreated. If its address changes, replace
+the old address in `TRUSTED_PROXIES` in `.env.traceway`, keeping any other
+trusted hops. Rerun the startup command below to recreate Traceway with the
+new setting. Until then, Traceway ignores forwarded IPs from the new address
+and logs a warning.
 
 ## Start and verify
 

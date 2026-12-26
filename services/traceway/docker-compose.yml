@@ -146,7 +146,8 @@ configs:
       organization:
         name: '${TRACEWAY_ORGANIZATION:-Traceway}'
       users:
-        - email: '${TRACEWAY_OWNER_EMAIL:-}'
+        - email: |-
+            ${TRACEWAY_OWNER_EMAIL:-}
           role: owner
           passwordHash: '${TRACEWAY_OWNER_HASH:-}'
       projects:
