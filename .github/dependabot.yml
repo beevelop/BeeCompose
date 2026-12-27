@@ -44,6 +44,9 @@ updates:
   # Core Infrastructure
   - package-ecosystem: "docker-compose"
     directory: "/services/traefik"
+    groups:
+      traefik-images:
+        patterns: ["*"]
     schedule:
       interval: "weekly"
       day: "tuesday"
@@ -59,6 +62,9 @@ updates:
 
   - package-ecosystem: "docker-compose"
     directory: "/services/traefik-tunnel"
+    groups:
+      traefik-tunnel-images:
+        patterns: ["*"]
     schedule:
       interval: "weekly"
       day: "tuesday"
@@ -74,6 +80,9 @@ updates:
 
   - package-ecosystem: "docker-compose"
     directory: "/services/cloudflared"
+    groups:
+      cloudflared-images:
+        patterns: ["*"]
     schedule:
       interval: "weekly"
       day: "tuesday"
@@ -90,6 +99,9 @@ updates:
   # Atlassian Suite
   - package-ecosystem: "docker-compose"
     directory: "/services/jira"
+    groups:
+      jira-images:
+        patterns: ["*"]
     schedule:
       interval: "weekly"
       day: "tuesday"
@@ -105,6 +117,9 @@ updates:
 
   - package-ecosystem: "docker-compose"
     directory: "/services/confluence"
+    groups:
+      confluence-images:
+        patterns: ["*"]
     schedule:
       interval: "weekly"
       day: "tuesday"
@@ -120,6 +135,9 @@ updates:
 
   - package-ecosystem: "docker-compose"
     directory: "/services/crowd"
+    groups:
+      crowd-images:
+        patterns: ["*"]
     schedule:
       interval: "weekly"
       day: "tuesday"
@@ -136,6 +154,9 @@ updates:
   # DevOps Tools
   - package-ecosystem: "docker-compose"
     directory: "/services/claude-code"
+    groups:
+      claude-code-images:
+        patterns: ["*"]
     schedule:
       interval: "weekly"
       day: "wednesday"
@@ -151,6 +172,9 @@ updates:
 
   - package-ecosystem: "docker-compose"
     directory: "/services/gitlab"
+    groups:
+      gitlab-images:
+        patterns: ["*"]
     schedule:
       interval: "weekly"
       day: "wednesday"
@@ -166,6 +190,9 @@ updates:
 
   - package-ecosystem: "docker-compose"
     directory: "/services/sonarqube"
+    groups:
+      sonarqube-images:
+        patterns: ["*"]
     schedule:
       interval: "weekly"
       day: "wednesday"
@@ -181,6 +208,9 @@ updates:
 
   - package-ecosystem: "docker-compose"
     directory: "/services/nexus"
+    groups:
+      nexus-images:
+        patterns: ["*"]
     schedule:
       interval: "weekly"
       day: "wednesday"
@@ -196,6 +226,9 @@ updates:
 
   - package-ecosystem: "docker-compose"
     directory: "/services/registry"
+    groups:
+      registry-images:
+        patterns: ["*"]
     schedule:
       interval: "weekly"
       day: "wednesday"
@@ -211,6 +244,9 @@ updates:
 
   - package-ecosystem: "docker-compose"
     directory: "/services/rundeck"
+    groups:
+      rundeck-images:
+        patterns: ["*"]
     schedule:
       interval: "weekly"
       day: "wednesday"
@@ -227,6 +263,9 @@ updates:
   # Monitoring & Observability
   - package-ecosystem: "docker-compose"
     directory: "/services/sentry"
+    groups:
+      sentry-images:
+        patterns: ["*"]
     schedule:
       interval: "weekly"
       day: "thursday"
@@ -242,6 +281,9 @@ updates:
 
   - package-ecosystem: "docker-compose"
     directory: "/services/graylog"
+    groups:
+      graylog-images:
+        patterns: ["*"]
     schedule:
       interval: "weekly"
       day: "thursday"
@@ -257,6 +299,9 @@ updates:
 
   - package-ecosystem: "docker-compose"
     directory: "/services/zabbix"
+    groups:
+      zabbix-images:
+        patterns: ["*"]
     schedule:
       interval: "weekly"
       day: "thursday"
@@ -272,6 +317,9 @@ updates:
 
   - package-ecosystem: "docker-compose"
     directory: "/services/statping"
+    groups:
+      statping-images:
+        patterns: ["*"]
     schedule:
       interval: "weekly"
       day: "thursday"
@@ -287,6 +335,9 @@ updates:
 
   - package-ecosystem: "docker-compose"
     directory: "/services/traceway"
+    groups:
+      traceway-images:
+        patterns: ["*"]
     schedule:
       interval: "weekly"
       day: "thursday"
@@ -302,6 +353,9 @@ updates:
 
   - package-ecosystem: "docker-compose"
     directory: "/services/cabot"
+    groups:
+      cabot-images:
+        patterns: ["*"]
     schedule:
       interval: "weekly"
       day: "thursday"
@@ -318,6 +372,9 @@ updates:
   # Security
   - package-ecosystem: "docker-compose"
     directory: "/services/bitwarden"
+    groups:
+      bitwarden-images:
+        patterns: ["*"]
     schedule:
       interval: "weekly"
       day: "friday"
@@ -333,6 +390,9 @@ updates:
 
   - package-ecosystem: "docker-compose"
     directory: "/services/keycloak"
+    groups:
+      keycloak-images:
+        patterns: ["*"]
     schedule:
       interval: "weekly"
       day: "friday"
@@ -348,6 +408,9 @@ updates:
 
   - package-ecosystem: "docker-compose"
     directory: "/services/libredesk"
+    groups:
+      libredesk-images:
+        patterns: ["*"]
     schedule:
       interval: "weekly"
       day: "friday"
@@ -363,6 +426,9 @@ updates:
 
   - package-ecosystem: "docker-compose"
     directory: "/services/dependency-track"
+    groups:
+      dependency-track-images:
+        patterns: ["*"]
     schedule:
       interval: "weekly"
       day: "friday"
@@ -379,6 +445,9 @@ updates:
   # Analytics & BI
   - package-ecosystem: "docker-compose"
     directory: "/services/metabase"
+    groups:
+      metabase-images:
+        patterns: ["*"]
     schedule:
       interval: "weekly"
       day: "saturday"
@@ -394,6 +463,9 @@ updates:
 
   - package-ecosystem: "docker-compose"
     directory: "/services/redash"
+    groups:
+      redash-images:
+        patterns: ["*"]
     schedule:
       interval: "weekly"
       day: "saturday"
@@ -410,6 +482,9 @@ updates:
   # Productivity & CMS
   - package-ecosystem: "docker-compose"
     directory: "/services/n8n"
+    groups:
+      n8n-images:
+        patterns: ["*"]
     schedule:
       interval: "weekly"
       day: "saturday"
@@ -425,6 +500,9 @@ updates:
 
   - package-ecosystem: "docker-compose"
     directory: "/services/directus"
+    groups:
+      directus-images:
+        patterns: ["*"]
     schedule:
       interval: "weekly"
       day: "saturday"
@@ -440,6 +518,9 @@ updates:
 
   - package-ecosystem: "docker-compose"
     directory: "/services/huginn"
+    groups:
+      huginn-images:
+        patterns: ["*"]
     schedule:
       interval: "weekly"
       day: "saturday"
@@ -455,6 +536,9 @@ updates:
 
   - package-ecosystem: "docker-compose"
     directory: "/services/monica"
+    groups:
+      monica-images:
+        patterns: ["*"]
     schedule:
       interval: "weekly"
       day: "saturday"
@@ -470,6 +554,9 @@ updates:
 
   - package-ecosystem: "docker-compose"
     directory: "/services/weblate"
+    groups:
+      weblate-images:
+        patterns: ["*"]
     schedule:
       interval: "weekly"
       day: "saturday"
@@ -486,6 +573,9 @@ updates:
   # Storage & Data
   - package-ecosystem: "docker-compose"
     directory: "/services/minio"
+    groups:
+      minio-images:
+        patterns: ["*"]
     schedule:
       interval: "weekly"
       day: "sunday"
@@ -501,6 +591,9 @@ updates:
 
   - package-ecosystem: "docker-compose"
     directory: "/services/mysql"
+    groups:
+      mysql-images:
+        patterns: ["*"]
     schedule:
       interval: "weekly"
       day: "sunday"
@@ -516,6 +609,9 @@ updates:
 
   - package-ecosystem: "docker-compose"
     directory: "/services/phpmyadmin"
+    groups:
+      phpmyadmin-images:
+        patterns: ["*"]
     schedule:
       interval: "weekly"
       day: "sunday"
@@ -531,6 +627,9 @@ updates:
 
   - package-ecosystem: "docker-compose"
     directory: "/services/tus"
+    groups:
+      tus-images:
+        patterns: ["*"]
     schedule:
       interval: "weekly"
       day: "sunday"
@@ -547,6 +646,9 @@ updates:
   # Miscellaneous
   - package-ecosystem: "docker-compose"
     directory: "/services/duckling"
+    groups:
+      duckling-images:
+        patterns: ["*"]
     schedule:
       interval: "weekly"
       day: "sunday"
@@ -561,6 +663,9 @@ updates:
 
   - package-ecosystem: "docker-compose"
     directory: "/services/shields"
+    groups:
+      shields-images:
+        patterns: ["*"]
     schedule:
       interval: "weekly"
       day: "sunday"
