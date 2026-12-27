@@ -125,7 +125,7 @@ services:
     <<: *sentry_defaults
 
   clickhouse:
-    image: "altinity/clickhouse-server:${CLICKHOUSE_TAG:-25.8.33.10003.altinitystable}"
+    image: "clickhouse/clickhouse-server:${CLICKHOUSE_TAG:-26.8.36.3}"
     container_name: sentry-clickhouse
     volumes:
       - sentry-clickhouse:/var/lib/clickhouse

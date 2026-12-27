@@ -13,7 +13,7 @@ Sentry 26.x is a multi-service stack. Application images come from GHCR. Infrast
 | **Snuba** | snuba-api, Kafka consumers, replacer and subscription schedulers |
 | **Symbolicator** | symbolicator + symbolicator-cleanup |
 | **Message Queue** | Kafka (KRaft mode, no ZooKeeper) |
-| **Databases** | PostgreSQL 14 + pgbouncer, ClickHouse (Altinity) |
+| **Databases** | PostgreSQL 14 + pgbouncer, ClickHouse |
 | **Cache** | Redis, Memcached |
 | **Mail** | SMTP (exim4) |
 | **Task Queue** | taskbroker + taskscheduler + taskworker |
@@ -49,10 +49,16 @@ cp .env.example .env.local
 
 ### 3. Configure ClickHouse and Relay
 
-Snuba 26.11 requires ClickHouse 25.8.16.10001 or later. This stack updates
-Altinity Stable from 25.3 to 25.8. Back up the data and test restoration
-before upgrading an existing deployment. Keep the old image and backup
-together for rollback.
+Snuba 26.12.2 requires ClickHouse 26.8.36.3 or later. This stack switches
+from Altinity Stable 25.8 to the official ClickHouse 26.8.36.3 image.
+
+Before upgrading, stop writes, back up the data and test restoration.
+If still on 25.3, upgrade to 25.8 on the previous stack first, following
+[upstream's upgrade sequence](https://github.com/getsentry/self-hosted/blob/26.12.2/install/upgrade-clickhouse.sh).
+Remove any Altinity `CLICKHOUSE_TAG` override before starting the new image.
+Verify the version with `docker compose --env-file .env.local exec clickhouse clickhouse-client -q 'SELECT version()'`
+after starting ClickHouse. For rollback, restore the backup with the previous
+stack instead of starting the old image on upgraded data.
 
 Set a unique `CLICKHOUSE_PASSWORD` in `.env.local` for ClickHouse and Snuba.
 For an existing installation, use the configured password and check any
@@ -77,7 +83,7 @@ Copy the output into `.env.local` as `SENTRY_SECRET_KEY`.
 
 ### 5. Run database migrations
 
-Follow the [26.11 self-hosted installer](https://github.com/getsentry/self-hosted/tree/26.11.0/install)
+Follow the [26.12.2 self-hosted installer](https://github.com/getsentry/self-hosted/tree/26.12.2/install)
 for upgrades. This stack retains its existing storage layout. Review the
 upstream PostgreSQL migration separately. On a fresh database initialize
 Snuba and create Kafka topics before starting consumers.
