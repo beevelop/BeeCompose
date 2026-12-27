@@ -84,7 +84,7 @@ x-sentry-defaults: &sentry_defaults
       max-file: "50"
 
 x-snuba-defaults: &snuba_defaults
-  image: "${SNUBA_IMAGE:-ghcr.io/getsentry/snuba:26.11.0}"
+  image: "${SNUBA_IMAGE:-ghcr.io/getsentry/snuba:26.12.2}"
   depends_on:
     clickhouse:
       condition: service_healthy
@@ -125,7 +125,7 @@ services:
     <<: *sentry_defaults
 
   clickhouse:
-    image: "altinity/clickhouse-server:${CLICKHOUSE_TAG:-25.8.33.10003.altinitystable}"
+    image: "clickhouse/clickhouse-server:${CLICKHOUSE_TAG:-26.8.36.3}"
     container_name: sentry-clickhouse
     volumes:
       - sentry-clickhouse:/var/lib/clickhouse
