@@ -95,8 +95,8 @@ See [Service Dependency Graph](../../docs/DEPENDENCIES.md) for details.
 | `COMPOSE_PROJECT_NAME` | Docker Compose project name | `keycloak` |
 | `POSTGRES_DB` | PostgreSQL database name | `keycloak` |
 | `POSTGRES_USER` | PostgreSQL username | `keycloak` |
-| `KEYCLOAK_VERSION` | Keycloak image tag | `26.8.2` |
-| `POSTGRES_VERSION` | PostgreSQL image tag | `17` |
+| `KEYCLOAK_IMAGE` | Keycloak image reference | `quay.io/keycloak/keycloak:26.8.2` |
+| `POSTGRES_IMAGE` | PostgreSQL image reference | `postgres:17` |
 
 ## Volumes
 

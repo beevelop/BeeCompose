@@ -72,7 +72,7 @@ docker compose -f oci://ghcr.io/beevelop/rundeck:latest --env-file .env.rundeck 
 | Variable | Description | Default |
 |----------|-------------|---------|
 | `COMPOSE_PROJECT_NAME` | Docker Compose project name | `rundeck` |
-| `RUNDECK_VERSION` | Rundeck image version | `5.20.1` |
+| `RUNDECK_IMAGE` | Rundeck image reference | `jordan/rundeck:5.20.1` |
 
 ## Volumes
 

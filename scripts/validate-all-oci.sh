@@ -16,6 +16,14 @@ validate() {
   "${compose[@]}" --env-file /dev/null config --quiet || return 1
   compose+=(--env-file "${dir}.env.example")
   "${compose[@]}" config --quiet || return 1
+  # Dependabot skips repo:${TAG:-version}. Inspect declarations before interpolation.
+  local tagged='[a-z0-9._/-]+:[a-zA-Z0-9_][a-zA-Z0-9_.-]*'
+  local image="($tagged|[$][{][A-Z_][A-Z0-9_]*_IMAGE:-$tagged[}])"
+  if grep -En '^[[:space:]]*image:' "${dir}docker-compose.yml" |
+    grep -Ev "image:[[:space:]]+['\"]?$image['\"]?([[:space:]]+#.*)?[[:space:]]*$" >&2; then
+    echo 'Use repo:tag or ${NAME_IMAGE:-repo:tag} for Dependabot discovery.' >&2
+    return 1
+  fi
   "${compose[@]}" --profile '*' config --format json | jq -e '
     (.services | length > 0) and all(.services[];
       (.image | test(":[^/]+$")) and (.build == null) and

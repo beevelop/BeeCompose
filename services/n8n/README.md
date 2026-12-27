@@ -100,8 +100,8 @@ See [Service Dependency Graph](../../docs/DEPENDENCIES.md) for details.
 | `COMPOSE_PROJECT_NAME` | Docker Compose project name | `n8n` |
 | `DB_USER` | PostgreSQL username | `n8n` |
 | `DB_NAME` | PostgreSQL database name | `n8n` |
-| `N8N_VERSION` | n8n image tag | `2.50.11` |
-| `POSTGRES_VERSION` | PostgreSQL image tag | `16-alpine` |
+| `N8N_IMAGE` | n8n image reference | `n8nio/n8n:2.50.11` |
+| `POSTGRES_IMAGE` | PostgreSQL image reference | `postgres:16-alpine` |
 | `TZ` | Timezone for workflow scheduling (IANA format) | `UTC` |
 
 ## Volumes

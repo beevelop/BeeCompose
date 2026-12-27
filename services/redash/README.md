@@ -104,10 +104,10 @@ See [Service Dependency Graph](../../docs/DEPENDENCIES.md) for details.
 | Variable | Description | Default |
 |----------|-------------|---------|
 | `COMPOSE_PROJECT_NAME` | Docker Compose project name | `redash` |
-| `REDASH_VERSION` | Redash image version | `26.3.0` |
-| `REDASH_NGINX_VERSION` | Nginx image version | `latest` |
-| `REDIS_TAG` | Redis image tag | `7-alpine` |
-| `POSTGRES_TAG` | PostgreSQL image tag | `17-alpine` |
+| `REDASH_IMAGE` | Redash image reference | `redash/redash:26.3.0` |
+| `REDASH_NGINX_IMAGE` | Nginx image reference | `redash/nginx:latest` |
+| `REDIS_IMAGE` | Redis image reference | `redis:7-alpine` |
+| `POSTGRES_IMAGE` | PostgreSQL image reference | `postgres:17-alpine` |
 
 ### Pre-configured
 

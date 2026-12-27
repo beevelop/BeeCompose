@@ -21,7 +21,7 @@ To restrict the login screen to a trusted server, set `PMA_ARBITRARY=0`, `PMA_HO
 cat > .env.phpmyadmin << 'EOF'
 COMPOSE_PROJECT_NAME=phpmyadmin
 SERVICE_DOMAIN=pma.example.com
-PMA_VERSION=5.2.3
+PMA_IMAGE=phpmyadmin/phpmyadmin:5.2.3
 EOF
 
 # 2. Deploy
@@ -40,7 +40,7 @@ bc phpmyadmin ps
 cat > .env.phpmyadmin << 'EOF'
 COMPOSE_PROJECT_NAME=phpmyadmin
 SERVICE_DOMAIN=pma.example.com
-PMA_VERSION=5.2.3
+PMA_IMAGE=phpmyadmin/phpmyadmin:5.2.3
 EOF
 
 # 2. Deploy from GHCR
@@ -76,7 +76,7 @@ docker compose -f oci://ghcr.io/beevelop/phpmyadmin:latest --env-file .env.phpmy
 | Variable | Description | Default |
 |----------|-------------|---------|
 | `COMPOSE_PROJECT_NAME` | Docker Compose project name | `phpmyadmin` |
-| `PMA_VERSION` | phpMyAdmin image version | `5.2.3` |
+| `PMA_IMAGE` | phpMyAdmin image reference | `phpmyadmin/phpmyadmin:5.2.3` |
 
 ### Pre-configured
 

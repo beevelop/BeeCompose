@@ -1,7 +1,7 @@
 name: statping
 services:
   postgres_statping:
-    image: postgres:${POSTGRES_TAG:-17-alpine}
+    image: ${POSTGRES_IMAGE:-postgres:17-alpine}
     container_name: statping-postgres
     volumes:
       - postgres_data:/var/lib/postgresql/data
@@ -25,7 +25,7 @@ services:
         max-file: "50"
 
   statping:
-    image: adamboutcher/statping-ng:${STATPING_VERSION:-v0.90.78}
+    image: ${STATPING_IMAGE:-adamboutcher/statping-ng:v0.90.78}
     container_name: statping
     depends_on:
       - postgres_statping

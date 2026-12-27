@@ -66,6 +66,11 @@ Review image scan results and upstream support status before exposing any servic
 
 ### Upgrade notes
 
+- **Image overrides have changed.** Before upgrading, [migrate tag-only
+  overrides](docs/IMAGE_OVERRIDES.md) in deployment files and shell variables.
+  For example, replace `POSTGRES_TAG=17-alpine` with
+  `POSTGRES_IMAGE=postgres:17-alpine`. Old keys are ignored, which can
+  silently change the version of a database. Default images are unchanged.
 - **MySQL and the exposed Traefik dashboard now bind to loopback.** To retain
   remote access set `MYSQL_BIND_ADDRESS` or `TRAEFIK_DASHBOARD_BIND` to a
   trusted host interface and review firewall rules.

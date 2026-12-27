@@ -1,7 +1,7 @@
 name: phpmyadmin
 services:
   phpmyadmin:
-    image: phpmyadmin/phpmyadmin:${PMA_VERSION:-5.2.3}
+    image: ${PMA_IMAGE:-phpmyadmin/phpmyadmin:5.2.3}
     container_name: phpmyadmin
     environment:
       PMA_ARBITRARY: ${PMA_ARBITRARY:-1}

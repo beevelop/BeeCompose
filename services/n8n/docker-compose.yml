@@ -1,7 +1,7 @@
 name: n8n
 services:
   n8n:
-    image: n8nio/n8n:${N8N_VERSION:-2.50.11}
+    image: ${N8N_IMAGE:-n8nio/n8n:2.50.11}
     container_name: n8n
     depends_on:
       postgres:
@@ -52,7 +52,7 @@ services:
       - "traefik.docker.network=traefik_default"
 
   postgres:
-    image: postgres:${POSTGRES_VERSION:-16-alpine}
+    image: ${POSTGRES_IMAGE:-postgres:16-alpine}
     container_name: n8n-postgres
     volumes:
       - postgres_data:/var/lib/postgresql/data
