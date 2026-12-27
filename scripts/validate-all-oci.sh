@@ -20,7 +20,7 @@ validate() {
   local tagged='[a-z0-9._/-]+:[a-zA-Z0-9_][a-zA-Z0-9_.-]*'
   local image="($tagged|[$][{][A-Z_][A-Z0-9_]*_IMAGE:-$tagged[}])"
   if grep -En '^[[:space:]]*image:' "${dir}docker-compose.yml" |
-    grep -Ev "image:[[:space:]]+['\"]?$image['\"]?([[:space:]]+#.*)?[[:space:]]*$" >&2; then
+    grep -Ev "^[0-9]+:[[:space:]]*image:[[:space:]]+['\"]?$image['\"]?([[:space:]]+#.*)?[[:space:]]*$" >&2; then
     echo 'Use repo:tag or ${NAME_IMAGE:-repo:tag} for Dependabot discovery.' >&2
     return 1
   fi
