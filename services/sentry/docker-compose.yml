@@ -722,7 +722,7 @@ services:
         max-file: "50"
 
   taskbroker:
-    image: "${TASKBROKER_IMAGE:-ghcr.io/getsentry/taskbroker:26.11.0}"
+    image: "${TASKBROKER_IMAGE:-ghcr.io/getsentry/taskbroker:26.12.2}"
     container_name: sentry-taskbroker
     depends_on:
       kafka:
