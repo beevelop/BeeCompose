@@ -143,8 +143,8 @@ Restore all three together with the original keys and image versions on an
 isolated host. Verify login and historical data before reconnecting senders.
 Changing `POSTGRES_PASSWORD` in the file alone cannot rotate an initialized role.
 
-The image overrides are `TRACEWAY_VERSION` (`v2.2.1-minimal`), `POSTGRES_TAG`
-(`17-alpine`) and `CLICKHOUSE_TAG` (`26.8-alpine`). Review migrations and
+The image overrides are `TRACEWAY_IMAGE`, `POSTGRES_IMAGE` and
+`CLICKHOUSE_IMAGE`. Use complete references such as `postgres:17-alpine`. Review migrations and
 database upgrade paths before changing them. After backing up, use
 `bc traceway update` or pull and rerun your Compose startup command.
 Migrations run at startup. Roll back using the matching pre-upgrade backups.

@@ -97,8 +97,8 @@ See [Service Dependency Graph](../../docs/DEPENDENCIES.md) for details.
 | Variable | Description | Default |
 |----------|-------------|---------|
 | `COMPOSE_PROJECT_NAME` | Docker Compose project name | `sonarqube` |
-| `SONARQUBE_VERSION` | SonarQube image version | `26.12.0.136340-community` |
-| `POSTGRES_TAG` | PostgreSQL image tag | `17-alpine` |
+| `SONARQUBE_IMAGE` | SonarQube image reference | `sonarqube:26.12.0.136340-community` |
+| `POSTGRES_IMAGE` | PostgreSQL image reference | `postgres:17-alpine` |
 
 ### Internal (Pre-configured)
 

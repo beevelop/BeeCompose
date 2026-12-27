@@ -1,7 +1,7 @@
 name: crowd
 services:
   crowd:
-    image: atlassian/crowd:${CROWD_VERSION:-7.2.7-ubi9-jdk21}
+    image: ${CROWD_IMAGE:-atlassian/crowd:7.2.7-ubi9-jdk21}
     container_name: crowd
     depends_on:
       - postgresql
@@ -35,7 +35,7 @@ services:
       - "traefik.docker.network=traefik_default"
 
   postgresql:
-    image: postgres:${POSTGRES_TAG:-17-alpine}
+    image: ${POSTGRES_IMAGE:-postgres:17-alpine}
     container_name: crowd-postgres
     volumes:
       - postgres_data:/var/lib/postgresql/data

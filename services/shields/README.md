@@ -17,8 +17,8 @@ This is a **Docker Compose OCI artifact**, not a traditional Docker image. It co
 cat > .env.shields << 'EOF'
 COMPOSE_PROJECT_NAME=shields
 SERVICE_DOMAIN=shields.example.com
-SHIELDS_TAG=v2026.12.1
-VARNISH_TAG=v2021.06.1
+SHIELDS_IMAGE=beevelop/shields:v2026.12.1
+VARNISH_IMAGE=beevelop/varnish:v2021.06.1
 GH_CLIENT_ID=
 GH_CLIENT_SECRET=
 EOF
@@ -39,8 +39,8 @@ bc shields ps
 cat > .env.shields << 'EOF'
 COMPOSE_PROJECT_NAME=shields
 SERVICE_DOMAIN=shields.example.com
-SHIELDS_TAG=v2026.12.1
-VARNISH_TAG=v2021.06.1
+SHIELDS_IMAGE=beevelop/shields:v2026.12.1
+VARNISH_IMAGE=beevelop/varnish:v2021.06.1
 GH_CLIENT_ID=
 GH_CLIENT_SECRET=
 EOF
@@ -79,8 +79,8 @@ docker compose -f oci://ghcr.io/beevelop/shields:latest --env-file .env.shields 
 | Variable | Description | Default |
 |----------|-------------|---------|
 | `COMPOSE_PROJECT_NAME` | Docker Compose project name | `shields` |
-| `SHIELDS_TAG` | Shields image tag | `v2026.12.1` |
-| `VARNISH_TAG` | Varnish image tag | `v2021.06.1` |
+| `SHIELDS_IMAGE` | Shields image reference | `beevelop/shields:v2026.12.1` |
+| `VARNISH_IMAGE` | Varnish image reference | `beevelop/varnish:v2021.06.1` |
 | `GH_CLIENT_ID` | GitHub OAuth App client ID | (empty) |
 | `GH_CLIENT_SECRET` | GitHub OAuth App client secret | (empty) |
 

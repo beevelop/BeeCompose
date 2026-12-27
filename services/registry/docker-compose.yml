@@ -1,7 +1,7 @@
 name: registry
 services:
   registry:
-    image: registry:${REGISTRY_VERSION:-3.1.4}
+    image: ${REGISTRY_IMAGE:-registry:3.1.4}
     container_name: registry
     volumes:
       - registry_data:/var/lib/registry

@@ -18,7 +18,8 @@ release unless the user already requested that action.
 ## Stack conventions
 
 - Keep image defaults in `docker-compose.yml`, with overrides such as
-  `postgres:${POSTGRES_TAG:-17-alpine}`. Prefer stable version tags. Explain
+  `${POSTGRES_IMAGE:-postgres:17-alpine}`. Dependabot skips tag-only
+  variables. Prefer stable version tags. Explain
   rolling tags and review upstream migration notes before changing data stores.
 - Use a project `name`, named volumes, explicit port bindings, bounded JSON
   logs and `restart: unless-stopped` for daemons. One-shot jobs use `"no"`.

@@ -75,7 +75,7 @@ docker compose -f oci://ghcr.io/beevelop/minio:latest --env-file .env.minio ps
 | Variable | Description | Default |
 |----------|-------------|---------|
 | `COMPOSE_PROJECT_NAME` | Docker Compose project name | `minio` |
-| `MINIO_VERSION` | MinIO image tag | `RELEASE.2025-01-20T14-49-07Z` |
+| `MINIO_IMAGE` | MinIO image reference | `bigbeartechworld/big-bear-minio:RELEASE.2025-10-15T17-29-55Z` |
 
 ## Volumes
 

@@ -2,7 +2,7 @@ name: huginn
 services:
   huginn:
     # Upstream publishes its rolling build on GHCR. Override with a tested tag when available.
-    image: ghcr.io/huginn/huginn:${HUGINN_VERSION:-latest}
+    image: ${HUGINN_IMAGE:-ghcr.io/huginn/huginn:latest}
     container_name: huginn
     depends_on:
       postgres:
@@ -39,7 +39,7 @@ services:
       - "traefik.docker.network=traefik_default"
 
   postgres:
-    image: postgres:${POSTGRES_TAG:-17-alpine}
+    image: ${POSTGRES_IMAGE:-postgres:17-alpine}
     container_name: huginn-postgres
     volumes:
       - postgres_data:/var/lib/postgresql/data

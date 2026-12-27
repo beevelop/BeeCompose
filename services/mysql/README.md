@@ -20,7 +20,7 @@ The host mapping defaults to `127.0.0.1:3306`. Set `MYSQL_BIND_ADDRESS` and `MYS
 # 1. Create environment file
 cat > .env.mysql << 'EOF'
 COMPOSE_PROJECT_NAME=mysql
-MYSQL_VERSION=8.4
+MYSQL_IMAGE=mysql:8.4
 MYSQL_ROOT_PASSWORD=Swordfish
 EOF
 
@@ -39,7 +39,7 @@ bc mysql ps
 # 1. Create environment file
 cat > .env.mysql << 'EOF'
 COMPOSE_PROJECT_NAME=mysql
-MYSQL_VERSION=8.4
+MYSQL_IMAGE=mysql:8.4
 MYSQL_ROOT_PASSWORD=Swordfish
 EOF
 
@@ -74,7 +74,7 @@ docker compose -f oci://ghcr.io/beevelop/mysql:latest --env-file .env.mysql ps
 | Variable | Description | Default |
 |----------|-------------|---------|
 | `COMPOSE_PROJECT_NAME` | Docker Compose project name | `mysql` |
-| `MYSQL_VERSION` | MySQL image version | `8.4` |
+| `MYSQL_IMAGE` | MySQL image reference | `mysql:8.4` |
 
 ## Volumes
 

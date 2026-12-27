@@ -55,7 +55,8 @@ from Altinity Stable 25.8 to the official ClickHouse 26.8.36.3 image.
 Before upgrading, stop writes, back up the data and test restoration.
 If still on 25.3, upgrade to 25.8 on the previous stack first, following
 [upstream's upgrade sequence](https://github.com/getsentry/self-hosted/blob/26.12.2/install/upgrade-clickhouse.sh).
-Remove any Altinity `CLICKHOUSE_TAG` override before starting the new image.
+Remove any Altinity override before starting the new image. To override the
+default, set `CLICKHOUSE_IMAGE` to a complete official image reference.
 Verify the version with `docker compose --env-file .env.local exec clickhouse clickhouse-client -q 'SELECT version()'`
 after starting ClickHouse. For rollback, restore the backup with the previous
 stack instead of starting the old image on upgraded data.

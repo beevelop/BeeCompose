@@ -1,7 +1,7 @@
 name: keycloak
 services:
   keycloak:
-    image: quay.io/keycloak/keycloak:${KEYCLOAK_VERSION:-26.8.2}
+    image: ${KEYCLOAK_IMAGE:-quay.io/keycloak/keycloak:26.8.2}
     container_name: keycloak
     depends_on:
       postgres:
@@ -49,7 +49,7 @@ services:
       - "traefik.docker.network=traefik_default"
 
   postgres:
-    image: postgres:${POSTGRES_VERSION:-17}
+    image: ${POSTGRES_IMAGE:-postgres:17}
     container_name: keycloak-postgres
     volumes:
       - postgres_data:/var/lib/postgresql/data

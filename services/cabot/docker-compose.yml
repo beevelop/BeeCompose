@@ -13,7 +13,7 @@ x-cabot-settings: &cabot-settings
 name: cabot
 services:
   beat:
-    image: cabotapp/cabot:${CABOT_VERSION:-0.11.16}
+    image: ${CABOT_IMAGE:-cabotapp/cabot:0.11.16}
     container_name: cabot-beat
     depends_on:
       postgres:
@@ -41,7 +41,7 @@ services:
         max-file: "50"
 
   postgres:
-    image: postgres:${POSTGRES_TAG:-17-alpine}
+    image: ${POSTGRES_IMAGE:-postgres:17-alpine}
     container_name: cabot-postgres
     volumes:
       - postgres_data:/var/lib/postgresql/data
@@ -63,7 +63,7 @@ services:
         max-file: "50"
 
   rabbitmq:
-    image: rabbitmq:${RABBITMQ_TAG:-3.13-alpine}
+    image: ${RABBITMQ_IMAGE:-rabbitmq:3.13-alpine}
     container_name: cabot-rabbitmq
     networks:
       - cabot
@@ -81,7 +81,7 @@ services:
         max-file: "50"
 
   web:
-    image: cabotapp/cabot:${CABOT_VERSION:-0.11.16}
+    image: ${CABOT_IMAGE:-cabotapp/cabot:0.11.16}
     container_name: cabot-web
     depends_on:
       postgres:
@@ -120,7 +120,7 @@ services:
       - "traefik.docker.network=traefik_default"
 
   worker:
-    image: cabotapp/cabot:${CABOT_VERSION:-0.11.16}
+    image: ${CABOT_IMAGE:-cabotapp/cabot:0.11.16}
     container_name: cabot-worker
     depends_on:
       postgres:

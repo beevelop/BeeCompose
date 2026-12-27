@@ -1,7 +1,7 @@
 name: confluence
 services:
   confluence:
-    image: atlassian/confluence:${CONFLUENCE_VERSION:-10.2.23-ubi9-jdk21}
+    image: ${CONFLUENCE_IMAGE:-atlassian/confluence:10.2.23-ubi9-jdk21}
     container_name: confluence
     depends_on:
       - postgresql
@@ -43,7 +43,7 @@ services:
       - "traefik.docker.network=traefik_default"
 
   postgresql:
-    image: postgres:${POSTGRES_TAG:-17-alpine}
+    image: ${POSTGRES_IMAGE:-postgres:17-alpine}
     container_name: confluence-postgres
     volumes:
       - postgres_data:/var/lib/postgresql/data

@@ -75,7 +75,7 @@ can use `CLOUDFLARE_EMAIL` and `CLOUDFLARE_API_KEY` instead.
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `COMPOSE_PROJECT_NAME` | `traefik` | Docker Compose project name |
-| `TRAEFIK_VERSION` | `v3.7.22` | Traefik image version |
+| `TRAEFIK_IMAGE` | `traefik:v3.7.22` | Traefik image reference |
 | `TRAEFIK_DOMAIN` | `traefik.example.com` | Domain for Traefik dashboard |
 | `TRAEFIK_EMAIL` | Uses `CLOUDFLARE_EMAIL` | Email for Let's Encrypt notifications |
 | `TRAEFIK_AUTH` | `admin:$$apr1$$changeme` | Basic auth for dashboard (htpasswd format) |

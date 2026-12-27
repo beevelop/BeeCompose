@@ -1,7 +1,7 @@
 name: tus
 services:
   tus:
-    image: tusproject/tusd:${TUS_VERSION:-v2.10.4}
+    image: ${TUS_IMAGE:-tusproject/tusd:v2.10.4}
     container_name: tus
     volumes:
       - tus_data:/srv/tusd-data

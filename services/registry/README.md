@@ -29,7 +29,7 @@ Set `REGISTRY_STORAGE_DELETE_ENABLED=false` to disable API deletion.
 cat > .env.registry << 'EOF'
 COMPOSE_PROJECT_NAME=registry
 SERVICE_DOMAIN=registry.example.com
-REGISTRY_VERSION=3.1.4
+REGISTRY_IMAGE=registry:3.1.4
 EOF
 
 # 2. Deploy
@@ -48,7 +48,7 @@ bc registry ps
 cat > .env.registry << 'EOF'
 COMPOSE_PROJECT_NAME=registry
 SERVICE_DOMAIN=registry.example.com
-REGISTRY_VERSION=3.1.4
+REGISTRY_IMAGE=registry:3.1.4
 EOF
 
 # 2. Deploy from GHCR
@@ -83,7 +83,7 @@ docker compose -f oci://ghcr.io/beevelop/registry:latest --env-file .env.registr
 | Variable | Description | Default |
 |----------|-------------|---------|
 | `COMPOSE_PROJECT_NAME` | Docker Compose project name | `registry` |
-| `REGISTRY_VERSION` | Registry image version | `3.1.4` |
+| `REGISTRY_IMAGE` | Registry image reference | `registry:3.1.4` |
 
 ## Volumes
 

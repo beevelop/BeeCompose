@@ -96,8 +96,8 @@ See [Service Dependency Graph](../../docs/DEPENDENCIES.md) for details.
 | `COMPOSE_PROJECT_NAME` | Docker Compose project name | `monica` |
 | `DB_USER` | MySQL username | `monica` |
 | `DB_NAME` | MySQL database name | `monica` |
-| `MONICA_VERSION` | Monica image tag | `5.0.0-beta.5-apache` |
-| `MYSQL_TAG` | MySQL image tag | `8.4` |
+| `MONICA_IMAGE` | Monica image reference | `monica:5.0.0-beta.5-apache` |
+| `MYSQL_IMAGE` | MySQL image reference | `mysql:8.4` |
 
 ### Application Settings (.env.monica)
 

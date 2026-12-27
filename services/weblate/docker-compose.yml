@@ -1,7 +1,7 @@
 name: weblate
 services:
   cache:
-    image: memcached:${MEMCACHED_TAG:-1.6-alpine}
+    image: ${MEMCACHED_IMAGE:-memcached:1.6-alpine}
     container_name: weblate-memcached
     networks:
       - weblate
@@ -19,7 +19,7 @@ services:
         max-file: "50"
 
   postgres:
-    image: postgres:${POSTGRES_TAG:-17-alpine}
+    image: ${POSTGRES_IMAGE:-postgres:17-alpine}
     container_name: weblate-postgres
     volumes:
       - postgres_data:/var/lib/postgresql/data
@@ -43,7 +43,7 @@ services:
         max-file: "50"
 
   redis:
-    image: redis:${REDIS_TAG:-7-alpine}
+    image: ${REDIS_IMAGE:-redis:7-alpine}
     container_name: weblate-redis
     networks:
       - weblate
@@ -61,7 +61,7 @@ services:
         max-file: "50"
 
   weblate:
-    image: weblate/weblate:${WEBLATE_VERSION:-2026.12.2.0}
+    image: ${WEBLATE_IMAGE:-weblate/weblate:2026.12.2.0}
     container_name: weblate
     depends_on:
       cache:

@@ -1,7 +1,7 @@
 name: jira
 services:
   jira:
-    image: atlassian/jira-software:${JIRA_VERSION:-11.3.14-ubi9-jdk21}
+    image: ${JIRA_IMAGE:-atlassian/jira-software:11.3.14-ubi9-jdk21}
     container_name: jira
     depends_on:
       - postgresql
@@ -42,7 +42,7 @@ services:
       - "traefik.docker.network=traefik_default"
 
   postgresql:
-    image: postgres:${POSTGRES_TAG:-17-alpine}
+    image: ${POSTGRES_IMAGE:-postgres:17-alpine}
     container_name: jira-postgres
     volumes:
       - postgres_data:/var/lib/postgresql/data

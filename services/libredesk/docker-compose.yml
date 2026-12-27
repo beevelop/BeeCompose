@@ -1,7 +1,7 @@
 name: libredesk
 services:
   db:
-    image: postgres:${POSTGRES_TAG:-17-alpine}
+    image: ${POSTGRES_IMAGE:-postgres:17-alpine}
     container_name: libredesk-postgres
     volumes:
       - postgres_data:/var/lib/postgresql/data
@@ -23,7 +23,7 @@ services:
         max-file: "50"
 
   libredesk:
-    image: libredesk/libredesk:${LIBREDESK_VERSION:-v2.10.0}
+    image: ${LIBREDESK_IMAGE:-libredesk/libredesk:v2.10.0}
     container_name: libredesk
     depends_on:
       db:
@@ -70,7 +70,7 @@ services:
       - "traefik.docker.network=traefik_default"
 
   redis:
-    image: redis:${REDIS_TAG:-7-alpine}
+    image: ${REDIS_IMAGE:-redis:7-alpine}
     container_name: libredesk-redis
     volumes:
       - redis_data:/data
