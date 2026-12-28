@@ -100,6 +100,10 @@ See [Service Dependency Graph](../../docs/DEPENDENCIES.md) for details.
 | monica-mysql | mysql:26.10 | MySQL database |
 | monica-web | nginx:1.30.9-alpine-slim | Receive HTTP on port 80 from Traefik's HTTPS entrypoint |
 
+Dependabot tracks nginx 1.30.x security and bug fixes for Monica. When adopting a
+new [stable nginx series](https://nginx.org/en/download.html), update both the
+image pin and Monica's [Dependabot rule](../../.github/dependabot.yml).
+
 ## Environment Variables
 
 ### Required (.env.monica)

@@ -576,6 +576,10 @@ updates:
 
   - package-ecosystem: "docker-compose"
     directory: "/services/monica"
+    # Keep nginx on stable 1.30.x. Raise the limit when adopting the next stable series.
+    ignore:
+      - dependency-name: "nginx"
+        versions: [">= 1.31"]
     groups:
       monica-images:
         patterns: ["*"]
