@@ -12,6 +12,15 @@ manages both databases inside one container. SQLite and DuckDB are lighter
 alternatives for smaller installations. These builds use different storage
 engines and cannot be interchanged by changing a tag.
 
+## Upgrade notes
+
+Follow the [PostgreSQL major upgrade guide](../../docs/POSTGRES_UPGRADE.md)
+before switching an existing database to PostgreSQL 19.
+Back up ClickHouse independently. [ClickHouse 26.9](https://github.com/ClickHouse/ClickHouse/blob/master/docs/changelogs/v26.9.1.1629-stable.md)
+changes default compression and removes experimental window views. Review
+custom views and check CPU, disk use and ingestion latency after upgrading.
+Send a test OTLP event and verify it appears in the expected project.
+
 ## Prepare a private environment file
 
 Start [Traefik](../traefik/README.md) or [Traefik Tunnel](../traefik-tunnel/README.md)

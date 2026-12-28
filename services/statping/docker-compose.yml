@@ -13,7 +13,7 @@ services:
       - statping
     restart: unless-stopped
     healthcheck:
-      test: [ "CMD-SHELL", "pg_isready -U ${DB_USER:-statping}" ]
+      test: [ "CMD", "pg_isready", "-h", "127.0.0.1", "-U", "${DB_USER:-statping}", "-d", "${DB_NAME:-statping}" ]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -28,7 +28,8 @@ services:
     image: ${STATPING_IMAGE:-adamboutcher/statping-ng:v0.90.78}
     container_name: statping
     depends_on:
-      - postgres_statping
+      postgres_statping:
+        condition: service_healthy
     volumes:
       - statping_data:/app
     environment:

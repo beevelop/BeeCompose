@@ -4,6 +4,15 @@
 Traefik routes HTTPS to port 9000. PostgreSQL and Redis are only on the private
 service network. No host ports or local configuration mounts are needed.
 
+## Upgrade notes
+
+Follow the [PostgreSQL major upgrade guide](../../docs/POSTGRES_UPGRADE.md)
+before switching an existing database to PostgreSQL 19.
+Drain queued work before Redis 8. Snapshot the stopped `redis_data`
+volume including the complete append-only directory and manifest. Leave
+append-only persistence and per-write sync enabled. After startup verify a
+test message is processed. Use the pre-upgrade snapshot if reverting Redis.
+
 ## Configure
 
 Start [Traefik](../traefik/README.md) or [Traefik Tunnel](../traefik-tunnel/README.md)
