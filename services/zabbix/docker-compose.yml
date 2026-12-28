@@ -1,7 +1,7 @@
 name: zabbix
 services:
   database:
-    image: ${MARIADB_IMAGE:-mariadb:12.2}
+    image: ${MARIADB_IMAGE:-mariadb:13.0}
     container_name: zabbix-mariadb
     volumes:
       - mariadb_data:/var/lib/mysql
@@ -28,7 +28,7 @@ services:
         max-file: "50"
 
   server:
-    image: ${ZABBIX_SERVER_IMAGE:-zabbix/zabbix-server-mysql:7.4.16-alpine}
+    image: ${ZABBIX_SERVER_IMAGE:-zabbix/zabbix-server-mysql:8.0.1-alpine}
     container_name: zabbix-server
     depends_on:
       database:
@@ -60,7 +60,7 @@ services:
         max-file: "50"
 
   web:
-    image: ${ZABBIX_WEB_IMAGE:-zabbix/zabbix-web-nginx-mysql:7.4.16-alpine}
+    image: ${ZABBIX_WEB_IMAGE:-zabbix/zabbix-web-nginx-mysql:8.0.1-alpine}
     container_name: zabbix-web
     depends_on:
       database:
