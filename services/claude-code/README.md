@@ -4,7 +4,7 @@ Remote [Claude Code](https://code.claude.com/) instance with remote control supp
 
 ## Prerequisites
 
-1. Copy `.env.example` to `.env.production` and fill in your values.
+1. Copy `.env.example` to `.env.claude-code` and fill in your values.
 
 2. **For git access (optional):** Generate an SSH deploy key, add it to your repo, and set `DEPLOY_KEY_B64` in your env file. See [Git Repository](#git-repository) below.
 
@@ -27,13 +27,13 @@ bc claude-code down
 
 ```bash
 # Deploy directly from GHCR
-docker compose -f oci://ghcr.io/beevelop/claude-code:latest --env-file .env up -d
+docker compose -f oci://ghcr.io/beevelop/claude-code:latest --env-file .env.claude-code up -d
 
 # View logs
-docker compose -f oci://ghcr.io/beevelop/claude-code:latest --env-file .env logs -f
+docker compose -f oci://ghcr.io/beevelop/claude-code:latest --env-file .env.claude-code logs -f
 
 # Stop
-docker compose -f oci://ghcr.io/beevelop/claude-code:latest --env-file .env down
+docker compose -f oci://ghcr.io/beevelop/claude-code:latest --env-file .env.claude-code down
 ```
 
 ### Local Development
@@ -42,13 +42,13 @@ docker compose -f oci://ghcr.io/beevelop/claude-code:latest --env-file .env down
 cd services/claude-code
 
 # Deploy locally
-docker compose --env-file .env.example up -d
+docker compose --env-file .env.claude-code up -d
 
 # View logs
-docker compose logs -f
+docker compose --env-file .env.claude-code logs -f
 
 # Stop
-docker compose down
+docker compose --env-file .env.claude-code down
 ```
 
 ## First Launch -- Interactive Login
@@ -68,7 +68,7 @@ Remote control mode requires an OAuth login (API keys are **not** supported). On
 
 5. **Detach from the container** with `Ctrl+P` then `Ctrl+Q` (Docker's detach sequence). The container continues running in the background.
 
-Restarts reuse valid credentials from the `claude_config` volume.
+The health check looks for the Remote Control process. The container can show as unhealthy while waiting for login. Restarts reuse valid credentials from the `claude_config` volume.
 
 ## Credential Storage
 
@@ -138,6 +138,7 @@ Controls what Claude Code can do without asking for confirmation:
 |------|----------|
 | `default` | Prompts for all file edits and commands |
 | `acceptEdits` | Auto-approves file edits, prompts for shell commands **(default)** |
+| `auto` | Uses Claude Code’s automatic permission checks when available |
 | `bypassPermissions` | Full autonomous / YOLO mode -- no prompts at all |
 | `dontAsk` | Don't ask, fail instead of prompting |
 | `plan` | Read-only planning mode -- no edits or commands |
@@ -152,8 +153,8 @@ CLAUDE_PERMISSION_MODE=bypassPermissions
 The `INIT_COMMAND` variable lets you install additional tools into the container on first boot. It runs once and is tracked via a stamp file in the Claude config volume, so it won't re-run on subsequent container restarts.
 
 ```bash
-# Example: Install additional Python packages
-INIT_COMMAND=pip3 install poetry
+# Create a Python environment in the persistent workspace
+INIT_COMMAND="python3 -m venv /workspace/.venv"
 ```
 
 ## Volumes

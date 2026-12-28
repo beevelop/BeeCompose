@@ -18,7 +18,7 @@ services:
       - INIT_COMMAND=${INIT_COMMAND:-}
     restart: unless-stopped
     healthcheck:
-      test: ["CMD-SHELL", "pgrep -f 'claude remote-control' > /dev/null || exit 1"]
+      test: ["CMD", "pgrep", "-f", "claude remote-control"]
       interval: 30s
       timeout: 10s
       retries: 3
