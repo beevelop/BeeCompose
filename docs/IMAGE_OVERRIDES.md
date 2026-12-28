@@ -19,6 +19,10 @@ containers, especially for databases.
 docker compose --env-file .env.local --profile '*' config --images | sort -u
 ```
 
+- MinIO uses PGSTY Silo for the server and its volume setup job. The table
+  below preserves a previous BigBear pin. To adopt Silo, follow the
+  [upgrade instructions](../services/minio/README.md#upgrading-an-existing-store)
+  and remove the override, or set `MINIO_IMAGE=pgsty/silo:<release-tag>`.
 - Zabbix needs **both** server and web assignments to preserve a shared pin.
 - Monica requires a PHP-FPM tag such as `5.0.0-beta.5-fpm-alpine` for both
   the application and public assets. [Back up uploads](../services/monica/README.md#upgrading-from-apache)

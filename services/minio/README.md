@@ -1,64 +1,49 @@
 # MinIO
 
-> **OCI Artifact** - Deploy directly from GitHub Container Registry
+This single-server S3 stack uses [PGSTY Silo](https://github.com/pgsty/silo), a maintained community fork of MinIO. The BeeCompose service, OCI artifact and environment variables keep their MinIO names. Traefik routes HTTPS requests to the S3 API on port 9000. The web console on port 9001 has no public router.
 
-MinIO is a high-performance, S3-compatible object storage system designed for large-scale data infrastructure, AI/ML workloads, and cloud-native applications.
+## Upgrading an existing store
 
-## What is an OCI Artifact?
+The default changes from BigBear MinIO to the [Silo 20261226 release](https://github.com/pgsty/silo/releases/tag/RELEASE.2026-12-26T00-00-00Z). Review the [migration guide](https://silo.pgsty.com/compatibility/migration/) and [upgrade checklist](https://silo.pgsty.com/release/silo/20261216/#before-upgrade) before pulling.
 
-This is a **Docker Compose OCI artifact**, not a traditional Docker image. It contains a complete docker-compose.yml configuration that you can deploy directly using Docker 25.0+.
+1. Pause writes and mirrors. Save your old Compose revision, image digest, environment and keys. Stop the old server. Take independent backups of both volumes, including `.minio.sys`, IAM and bucket settings. Rehearse the upgrade on copies.
+2. Keep the same project name and credentials. **Set `MINIO_ROOT_PASSWORD` explicitly.** The old shared password fallback has been removed. If you relied on it, rotate to a private password on the old stack and update clients before switching. Remove any `MINIO_IMAGE` override to use the new default.
+3. Review lifecycle rules and quotas. Objects nested under an object with the same prefix can become visible to expiration rules. If you purge delete markers by version across replicas, [defer this upgrade](https://github.com/pgsty/silo/issues/217). Check encryption key history and persistent notification queues if enabled.
+4. Start the new stack. Check permissions, listings, object versions and tags with application credentials. Write and read a test object and check notifications before resuming traffic. For rollback, stop the new stack and restore the old configuration and pre-upgrade backups together. Preserve and reconcile any newer writes separately.
 
-## Quick Start
+The server continues to run as UID and GID 1000. The one-shot `minio-volumes` service sets ownership on the two volume roots only. Check custom ownership and certificates before migration. The `minio_config` volume now mounts at `/tmp/.minio` with certificates under `certs/`. Keep TLS termination at Traefik for this stack. If you install a server certificate and key under `certs/`, configure both the health probe and the Traefik backend for HTTPS. The server executable is `silo` and the bundled client is `mcli`.
 
-### Using bc CLI (Recommended)
+## New installations
+
+Use Docker Compose with OCI artifact support and a [Traefik](../traefik/) deployment. Create a private `.env.minio` file in the directory where you run the commands. Set your own domain. Generate a password only for an empty store.
 
 ```bash
-# 1. Create environment file
-cat > .env.minio << 'EOF'
+(
+  set -eC
+  umask 077
+  password=$(openssl rand -hex 32)
+  cat > .env.minio <<EOF
 COMPOSE_PROJECT_NAME=minio
 SERVICE_DOMAIN=minio.example.com
 MINIO_ROOT_USER=admin
-MINIO_ROOT_PASSWORD=Swordfish
+MINIO_ROOT_PASSWORD=$password
 EOF
+)
+```
 
-# 2. Deploy
+### Using bc CLI
+
+```bash
 bc minio up
-
-# 3. Check status
 bc minio ps
 ```
 
-> **Note:** Install the bc CLI with: `curl -fsSL https://raw.githubusercontent.com/beevelop/beecompose/main/scripts/install.sh | sudo bash`
-
-### Manual Deployment
+### Manual deployment
 
 ```bash
-# 1. Create environment file
-cat > .env.minio << 'EOF'
-COMPOSE_PROJECT_NAME=minio
-SERVICE_DOMAIN=minio.example.com
-MINIO_ROOT_USER=admin
-MINIO_ROOT_PASSWORD=Swordfish
-EOF
-
-# 2. Deploy from GHCR
 docker compose -f oci://ghcr.io/beevelop/minio:latest --env-file .env.minio up -d --pull always
-
-# 3. Check status
 docker compose -f oci://ghcr.io/beevelop/minio:latest --env-file .env.minio ps
 ```
-
-## Prerequisites
-
-- Docker 25.0+ (required for OCI artifact support)
-- Docker Compose v2.24+
-- Traefik reverse proxy (see [traefik](../traefik/))
-
-## Architecture
-
-| Container | Image | Purpose |
-|-----------|-------|---------|
-| minio | minio/minio | MinIO object storage server |
 
 ## Environment Variables
 
@@ -68,14 +53,14 @@ docker compose -f oci://ghcr.io/beevelop/minio:latest --env-file .env.minio ps
 |----------|-------------|---------|
 | `SERVICE_DOMAIN` | Domain for MinIO API access | `minio.example.com` |
 | `MINIO_ROOT_USER` | MinIO root username | `admin` |
-| `MINIO_ROOT_PASSWORD` | MinIO root password (min 8 characters) | `Swordfish` |
+| `MINIO_ROOT_PASSWORD` | MinIO root password (min 8 characters) | Generate with `openssl rand -hex 32` |
 
 ### Optional
 
 | Variable | Description | Default |
 |----------|-------------|---------|
 | `COMPOSE_PROJECT_NAME` | Docker Compose project name | `minio` |
-| `MINIO_IMAGE` | MinIO image reference | `bigbeartechworld/big-bear-minio:RELEASE.2025-10-15T17-29-55Z` |
+| `MINIO_IMAGE` | Full image reference for both services | [Compose default](docker-compose.yml) |
 
 ## Volumes
 
@@ -93,29 +78,13 @@ docker compose -f oci://ghcr.io/beevelop/minio:latest --env-file .env.minio ps
 
 **Note**: The S3 API (port 9000) is exposed via Traefik. The web console (port 9001) is not exposed by default. To access the console, add additional Traefik labels or use port forwarding.
 
-## Post-Deployment
+## Post-deployment checks
 
-1. **Access MinIO**: Navigate to `https://minio.example.com` (API endpoint)
-2. **Console Access**: To access the web console, you'll need to configure additional routing for port 9001
-3. **Create Buckets**: Use the `mc` CLI or console to create buckets
-4. **Access Keys**: Generate access keys for your applications
-5. **Configure Clients**: Use the S3-compatible endpoint in your applications
-
-### Using MinIO Client (mc)
+Check the API through Traefik, then use an S3 client with a dedicated application access key. Grant only the bucket permissions the application needs. To check a bucket with an existing [MinIO Client](https://github.com/minio/mc) alias, replace `myminio` and `my-bucket` below.
 
 ```bash
-# Install mc
-brew install minio/stable/mc  # macOS
-# or download from https://min.io/download
-
-# Configure alias
-mc alias set myminio https://minio.example.com admin Swordfish
-
-# Create bucket
-mc mb myminio/my-bucket
-
-# List buckets
-mc ls myminio
+curl -fsS https://minio.example.com/minio/health/ready
+mc ls myminio/my-bucket
 ```
 
 ## Common Operations
@@ -164,6 +133,6 @@ Check logs with `dc logs minio` and ensure all required environment variables ar
 
 ## Links
 
-- [Official Documentation](https://min.io/docs/minio/linux/index.html)
-- [Docker Hub](https://hub.docker.com/r/minio/minio)
-- [GitHub](https://github.com/minio/minio)
+- [Silo documentation](https://silo.pgsty.com/docs/)
+- [Container releases](https://hub.docker.com/r/pgsty/silo/tags)
+- [S3 and storage compatibility](https://silo.pgsty.com/compatibility/server/)
