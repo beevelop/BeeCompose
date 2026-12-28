@@ -2,7 +2,7 @@ name: cloudflared
 services:
 
   cloudflared:
-    image: ${CLOUDFLARED_IMAGE:-cloudflare/cloudflared:2026.12.0}
+    image: ${CLOUDFLARED_IMAGE:-cloudflare/cloudflared:2026.12.2}
     container_name: cloudflared
     environment:
       - TUNNEL_TOKEN=${CF_TUNNEL_TOKEN:-}
