@@ -88,13 +88,13 @@ Review image scan results and upstream support status before exposing any servic
 |---|---|
 | [PostgreSQL](docs/POSTGRES_UPGRADE.md) | Pin the deployed major until a restore or `pg_upgrade` has been rehearsed. Explicit `PGDATA` preserves the mount path only. |
 | [MySQL, Directus and Monica](docs/MYSQL_UPGRADE.md) | Upgrade 8.4 through 9.7 LTS before 26.10. Preserve credentials and app keys. |
-| [GitLab](services/gitlab/README.md) | Stop at the latest 19.2 and 19.5 patches on the way from 19.1 to 19.7. Wait for background migrations at each stop. |
-| [Sentry](services/sentry/README.md) | Plan Kafka and data store upgrades separately. Keep the broker and topic tooling aligned. |
-| [n8n](services/n8n/README.md) | Review task runner settings and workflows before switching from 2.x to 3.x. |
-| [Zabbix](services/zabbix/README.md) | Back up the database before server schema migration. Check the MariaDB version and collation. |
-| [Graylog](services/graylog/README.md) | Keep the supported search and MongoDB versions. Plan the OpenSearch migration separately. |
-| [SonarQube](services/sonarqube/README.md) | Verify the active database before changing JDBC settings. An embedded database and PostgreSQL have separate data. |
-| [Cabot](services/cabot/README.md) and [Redash](services/redash/README.md) | Drain queues and check worker health after replacing brokers or caches. |
+| [GitLab](./services/gitlab/README.md) | Stop at the latest 19.2 and 19.5 patches on the way from 19.1 to 19.7. Wait for background migrations at each stop. |
+| [Sentry](./services/sentry/README.md) | Plan Kafka and data store upgrades separately. Keep the broker and topic tooling aligned. |
+| [n8n](./services/n8n/README.md) | Review task runner settings and workflows before switching from 2.x to 3.x. |
+| [Zabbix](./services/zabbix/README.md) | Back up the database before server schema migration. Check the MariaDB version and collation. |
+| [Graylog](./services/graylog/README.md) | Keep the supported search and MongoDB versions. Plan the OpenSearch migration separately. |
+| [SonarQube](./services/sonarqube/README.md) | Verify the active database before changing JDBC settings. An embedded database and PostgreSQL have separate data. |
+| [Cabot](./services/cabot/README.md) and [Redash](./services/redash/README.md) | Drain queues and check worker health after replacing brokers or caches. |
 
 ## Quick Start
 
