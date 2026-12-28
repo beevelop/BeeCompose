@@ -41,7 +41,7 @@ services:
         max-file: "50"
 
   postgres:
-    image: ${POSTGRES_IMAGE:-postgres:17-alpine}
+    image: ${POSTGRES_IMAGE:-postgres:19-alpine}
     container_name: cabot-postgres
     volumes:
       - postgres_data:/var/lib/postgresql/data
@@ -65,7 +65,7 @@ services:
         max-file: "50"
 
   rabbitmq:
-    image: ${RABBITMQ_IMAGE:-rabbitmq:3.13-alpine}
+    image: ${RABBITMQ_IMAGE:-rabbitmq:4.4-alpine}
     container_name: cabot-rabbitmq
     configs:
       - source: cabot-rabbitmq
