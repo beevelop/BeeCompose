@@ -10,6 +10,24 @@ if [[ ${GITHUB_ACTIONS:-} != true || ${RUNNER_ENVIRONMENT:-} != github-hosted ]]
   exit 1
 fi
 
+# Registry connections occasionally reset mid-layer. Retry only the download
+# and keep the original five-minute budget across all attempts.
+pull_images() {
+  local deadline=$((SECONDS + 300)) attempt remaining status
+  for attempt in 1 2 3; do
+    remaining=$((deadline - SECONDS))
+    if (( remaining <= 0 )); then return 124; fi
+    if timeout "$remaining" "$@"; then
+      return 0
+    else
+      status=$?
+    fi
+    if (( attempt == 3 || SECONDS + 5 >= deadline )); then return "$status"; fi
+    echo "Image pull attempt $attempt failed ($status). Retrying in 5 seconds." >&2
+    sleep 5
+  done
+}
+
 dir=services/$service
 compose=(docker compose -p "test-$service-$GITHUB_RUN_ID" -f "$dir/docker-compose.yml" --env-file "$dir/.env.example")
 # No live credentials or public DNS on hosted runners.
@@ -22,7 +40,7 @@ if [[ -f $dir/.ci-skip ]]; then
   arg=--version
   if [[ $service == traefik ]]; then arg=version; fi
   image=$("${compose[@]}" config --format json | jq -er --arg name "$service" '.services[$name].image')
-  timeout 300 docker pull --quiet "$image"
+  pull_images docker pull --quiet "$image"
   output=$(timeout 90 docker run --rm --network none --entrypoint "$binary" "$image" "$arg")
   [[ -n $output ]]
   printf '%s\n' "$output"
@@ -45,7 +63,7 @@ if [[ $service == traceway ]]; then
   export TRACEWAY_OWNER_HASH='$2y$12$EXAMPLEHASHFORTESTONLOv/7KJOeXwr9GP7E/goW8k4.NCjRdOi2'
 fi
 model=$("${compose[@]}" config --format json)
-timeout 300 "${compose[@]}" pull --quiet
+pull_images "${compose[@]}" pull --quiet
 
 # Initialize empty databases only on this disposable CI runner.
 case $service in
