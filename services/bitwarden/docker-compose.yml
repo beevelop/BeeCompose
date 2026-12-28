@@ -8,6 +8,7 @@ services:
     environment:
       - SIGNUPS_ALLOWED=${SIGNUPS_ALLOWED:-false}
       - SHOW_PASSWORD_HINT=false
+      - ENFORCE_SINGLE_ORG_WITH_RESET_PW_POLICY=${ENFORCE_SINGLE_ORG_WITH_RESET_PW_POLICY:-true}
       - ADMIN_TOKEN=${ADMIN_TOKEN:-}
       - SMTP_HOST=${SMTP_HOST:-}
       - SMTP_FROM=${SMTP_FROM:-}

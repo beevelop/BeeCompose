@@ -10,6 +10,10 @@ This is a **Docker Compose OCI artifact**, not a traditional Docker image. It co
 
 ## Configuration notes
 
+**Existing MySQL 8.4 volumes** require a staged upgrade through 9.7 LTS.
+Set `MYSQL_IMAGE=mysql:8.4` until you complete the
+[MySQL migration checks](../../docs/MYSQL_UPGRADE.md).
+
 Before upgrading, copy your existing encryption key from `monica.env` into `.env.monica` as `APP_KEY`. New installations can use `openssl rand -hex 16`. Keep the key backed up. Set `APP_DISABLE_SIGNUP=false` temporarily for first registration on a private network.
 
 ## Quick Start
@@ -77,7 +81,7 @@ See [Service Dependency Graph](../../docs/DEPENDENCIES.md) for details.
 | Container | Image | Purpose |
 |-----------|-------|---------|
 | monica | monica:5.0.0-beta.5-apache | Monica PRM application |
-| monica-mysql | mysql:8.4 | MySQL database |
+| monica-mysql | mysql:26.10 | MySQL database |
 
 ## Environment Variables
 
@@ -97,7 +101,7 @@ See [Service Dependency Graph](../../docs/DEPENDENCIES.md) for details.
 | `DB_USER` | MySQL username | `monica` |
 | `DB_NAME` | MySQL database name | `monica` |
 | `MONICA_IMAGE` | Monica image reference | `monica:5.0.0-beta.5-apache` |
-| `MYSQL_IMAGE` | MySQL image reference | `mysql:8.4` |
+| `MYSQL_IMAGE` | MySQL image reference | `mysql:26.10` |
 
 ### Application Settings (.env.monica)
 
@@ -126,15 +130,10 @@ See [Service Dependency Graph](../../docs/DEPENDENCIES.md) for details.
 
 ## Post-Deployment
 
-1. **Generate APP_KEY**: Create a 32-character random key:
-   ```bash
-   cat /dev/urandom | tr -dc 'a-zA-Z0-9' | fold -w 32 | head -n 1
-   ```
-2. **Update .env.monica**: Add the generated key to `APP_KEY`
-3. **Access Monica**: Navigate to `https://monica.example.com`
-4. **Create Account**: Register your first user (disable signups after in .env.monica)
-5. **Configure Mail**: Set up SMTP for reminders and notifications
-6. **Set Timezone**: Configure your preferred timezone
+1. Keep the same `APP_KEY` across deployments. Changing it can make existing data unreadable.
+2. Access `https://monica.example.com` on a private network.
+3. For first registration, temporarily set `APP_DISABLE_SIGNUP=false`, recreate the application and register the user. Reapply `true` and recreate before exposing it.
+4. Configure SMTP for reminders and notifications, then check your timezone.
 
 ## Common Operations
 

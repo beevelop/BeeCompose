@@ -8,6 +8,16 @@ Metabase is an open-source business intelligence tool that lets you create chart
 
 This is a **Docker Compose OCI artifact**, not a traditional Docker image. It contains a complete docker-compose.yml configuration that you can deploy directly using Docker 25.0+.
 
+## Upgrade notes
+
+Follow the [PostgreSQL major upgrade guide](../../docs/POSTGRES_UPGRADE.md)
+before switching an existing database to PostgreSQL 19.
+Back up the **application** database containing questions, dashboards
+and data source settings. Shut down the old application before starting one
+instance of 0.66. [Metabase migrates the schema on startup](https://github.com/metabase/metabase/blob/v0.66.3.3/docs/installation-and-operation/upgrading-metabase.md).
+Wait for `/api/health` and test a saved dashboard before reopening traffic.
+Restore the previous application database with the previous image to roll back.
+
 ## Quick Start
 
 ### Using bc CLI (Recommended)
@@ -67,7 +77,7 @@ See [Service Dependency Graph](../../docs/DEPENDENCIES.md) for details.
 | Container | Image | Purpose |
 |-----------|-------|---------|
 | metabase | metabase/metabase | Metabase BI application |
-| metabase-postgres | postgres:15-alpine | PostgreSQL database for Metabase metadata |
+| metabase-postgres | postgres | PostgreSQL database for Metabase metadata |
 
 ## Environment Variables
 
@@ -85,8 +95,8 @@ See [Service Dependency Graph](../../docs/DEPENDENCIES.md) for details.
 | `COMPOSE_PROJECT_NAME` | Docker Compose project name | `metabase` |
 | `DB_USER` | PostgreSQL username | `metabase` |
 | `DB_NAME` | PostgreSQL database name | `metabase` |
-| `METABASE_IMAGE` | Metabase image reference | `metabase/metabase:v0.65.9.4` |
-| `POSTGRES_IMAGE` | PostgreSQL image reference | `postgres:15-alpine` |
+| `METABASE_IMAGE` | Metabase image reference | See `docker-compose.yml` |
+| `POSTGRES_IMAGE` | PostgreSQL image reference | See `docker-compose.yml` |
 
 ## Volumes
 

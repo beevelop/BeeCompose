@@ -2,13 +2,17 @@
 
 > **OCI Artifact** - Deploy directly from GitHub Container Registry
 
-MySQL is a widely-used open-source relational database management system. This stack provides a production-ready MySQL 8.4 instance with UTF-8 support and health checks.
+MySQL is a widely-used open-source relational database management system. This stack provides a production-ready MySQL 26.10 instance with UTF-8 support and health checks.
 
 ## What is an OCI Artifact?
 
 This is a **Docker Compose OCI artifact**, not a traditional Docker image. It contains a complete docker-compose.yml configuration that you can deploy directly using Docker 25.0+.
 
 ## Configuration notes
+
+**Existing MySQL 8.4 volumes** require a staged upgrade through 9.7 LTS.
+Set `MYSQL_IMAGE=mysql:8.4` until you complete the
+[MySQL migration checks](../../docs/MYSQL_UPGRADE.md).
 
 The host mapping defaults to `127.0.0.1:3306`. Set `MYSQL_BIND_ADDRESS` and `MYSQL_PORT` to change it. Use a private interface and restrict inbound traffic. Changing the root password in the env file only affects an empty data directory.
 
@@ -20,7 +24,6 @@ The host mapping defaults to `127.0.0.1:3306`. Set `MYSQL_BIND_ADDRESS` and `MYS
 # 1. Create environment file
 cat > .env.mysql << 'EOF'
 COMPOSE_PROJECT_NAME=mysql
-MYSQL_IMAGE=mysql:8.4
 MYSQL_ROOT_PASSWORD=Swordfish
 EOF
 
@@ -39,7 +42,6 @@ bc mysql ps
 # 1. Create environment file
 cat > .env.mysql << 'EOF'
 COMPOSE_PROJECT_NAME=mysql
-MYSQL_IMAGE=mysql:8.4
 MYSQL_ROOT_PASSWORD=Swordfish
 EOF
 
@@ -59,7 +61,7 @@ docker compose -f oci://ghcr.io/beevelop/mysql:latest --env-file .env.mysql ps
 
 | Container | Image | Purpose |
 |-----------|-------|---------|
-| mysql | mysql:8.4 | MySQL database server |
+| mysql | mysql:26.10 | MySQL database server |
 
 ## Environment Variables
 
@@ -74,7 +76,7 @@ docker compose -f oci://ghcr.io/beevelop/mysql:latest --env-file .env.mysql ps
 | Variable | Description | Default |
 |----------|-------------|---------|
 | `COMPOSE_PROJECT_NAME` | Docker Compose project name | `mysql` |
-| `MYSQL_IMAGE` | MySQL image reference | `mysql:8.4` |
+| `MYSQL_IMAGE` | MySQL image reference | `mysql:26.10` |
 
 ## Volumes
 

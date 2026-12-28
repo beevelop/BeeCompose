@@ -4,6 +4,14 @@
 
 Traefik reverse proxy configured for **Cloudflare Tunnel mode only**. No ports are exposed to the host - all traffic flows through Cloudflare Tunnel via cloudflared.
 
+## Upgrading to Traefik 3.8
+
+Both modes enable [strict HTTP backend transport checks](https://doc.traefik.io/traefik/v3.8/migrate/v3/#strict-http-servers-transport).
+Review custom TLS options before deployment. An invalid transport now puts
+its routers in error instead of silently using the default TLS settings.
+Recreate the init container and proxy together to regenerate the static
+configuration. Use Traefik 3.8.2 or newer with this configuration.
+
 ## Why Traefik-Tunnel?
 
 This is a dedicated, security-hardened configuration for Cloudflare Tunnel deployments:
@@ -87,7 +95,7 @@ docker compose -f oci://ghcr.io/beevelop/metabase:latest --env-file .env.metabas
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `COMPOSE_PROJECT_NAME` | `traefik` | Docker Compose project name |
-| `TRAEFIK_IMAGE` | `traefik:v3.7.22` | Traefik image reference |
+| `TRAEFIK_IMAGE` | `traefik:v3.8.3` | Traefik image reference |
 | `TRAEFIK_DOMAIN` | `traefik.example.com` | Domain for dashboard (via tunnel) |
 | `TRAEFIK_AUTH` | `admin:$$apr1$$changeme` | Basic auth for dashboard |
 
