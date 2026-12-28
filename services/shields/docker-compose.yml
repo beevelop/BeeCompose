@@ -6,7 +6,7 @@ services:
     environment:
       GH_CLIENT_ID: ${GH_CLIENT_ID:-}
       GH_CLIENT_SECRET: ${GH_CLIENT_SECRET:-}
-      INFOSITE: http://${SERVICE_DOMAIN:-example.com}
+      INFOSITE: https://${SERVICE_DOMAIN:-example.com}/badge/shields-online-brightgreen.svg
     networks:
       shields:
         aliases:

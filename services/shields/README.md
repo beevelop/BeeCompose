@@ -86,10 +86,10 @@ docker compose -f oci://ghcr.io/beevelop/shields:latest --env-file .env.shields 
 
 ### Test Badge Generation
 
-Generate a test badge to verify the service is working:
+The root URL redirects to a local SVG badge over HTTPS. This server provides SVG badges by default. PNG output requires a separate rasterizer.
 
 ```bash
-curl -I "https://shields.example.com/badge/status-working-brightgreen"
+curl -IL "https://shields.example.com/"
 ```
 
 ### Configure GitHub OAuth (Recommended)
@@ -179,7 +179,7 @@ docker exec shields-varnish varnishadm "ban req.url ~ ."
 
 2. Test the backend directly (bypassing cache):
    ```bash
-   docker exec shields curl -I http://backend/badge/test-badge-green
+   docker exec shields node -e "fetch('http://127.0.0.1/badge/test-ok-green.svg').then(r => { console.log(r.status); process.exit(r.ok ? 0 : 1) })"
    ```
 
 ### GitHub API Rate Limited
@@ -187,7 +187,7 @@ docker exec shields-varnish varnishadm "ban req.url ~ ."
 If you see rate limit errors, configure GitHub OAuth (see above). Verify credentials are set:
 
 ```bash
-docker exec shields env | grep GH_
+docker exec shields node -e "for (const key of ['GH_CLIENT_ID','GH_CLIENT_SECRET']) console.log(key, process.env[key] ? 'set' : 'missing')"
 ```
 
 ### Slow Badge Generation
