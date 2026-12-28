@@ -1,7 +1,7 @@
 name: jira
 services:
   jira:
-    image: ${JIRA_IMAGE:-atlassian/jira-software:11.3.14-ubi9-jdk21}
+    image: ${JIRA_IMAGE:-atlassian/jira-software:11.3.15-ubi9-jdk21}
     container_name: jira
     depends_on:
       postgresql:

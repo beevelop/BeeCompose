@@ -10,7 +10,9 @@ This is a **Docker Compose OCI artifact**, not a traditional Docker image. It co
 
 ## Configuration notes
 
-To restrict the login screen to a trusted server, set `PMA_ARBITRARY=0`, `PMA_HOST` and `PMA_PORT` (default 3306). The server must be reachable from the container. `UPLOAD_LIMIT` defaults to 64M.
+Keep this administration interface behind a VPN or Traefik access controls. By default, `PMA_ARBITRARY=1` lets users enter any database server reachable from the container. To restrict logins to one trusted server, set `PMA_ARBITRARY=0`, `PMA_HOST` and `PMA_PORT`.
+
+The default image now comes from LinuxServer. Remove any `PMA_IMAGE` override from your deployment to use it. Traefik still connects to port 80. The stack stores no database data and regenerates its local configuration on container recreation. Sign in again after switching images. If you added your own configuration mounts, review [LinuxServer's `/config` layout](https://docs.linuxserver.io/images/docker-phpmyadmin/) before upgrading.
 
 ## Quick Start
 
@@ -21,7 +23,6 @@ To restrict the login screen to a trusted server, set `PMA_ARBITRARY=0`, `PMA_HO
 cat > .env.phpmyadmin << 'EOF'
 COMPOSE_PROJECT_NAME=phpmyadmin
 SERVICE_DOMAIN=pma.example.com
-PMA_IMAGE=phpmyadmin/phpmyadmin:5.2.3
 EOF
 
 # 2. Deploy
@@ -40,7 +41,6 @@ bc phpmyadmin ps
 cat > .env.phpmyadmin << 'EOF'
 COMPOSE_PROJECT_NAME=phpmyadmin
 SERVICE_DOMAIN=pma.example.com
-PMA_IMAGE=phpmyadmin/phpmyadmin:5.2.3
 EOF
 
 # 2. Deploy from GHCR
@@ -61,7 +61,7 @@ docker compose -f oci://ghcr.io/beevelop/phpmyadmin:latest --env-file .env.phpmy
 
 | Container | Image | Purpose |
 |-----------|-------|---------|
-| phpmyadmin | phpmyadmin/phpmyadmin:5.2.3 | Web-based MySQL administration |
+| phpmyadmin | linuxserver/phpmyadmin:5.2.3 | Web-based MySQL administration |
 
 ## Environment Variables
 
@@ -76,23 +76,20 @@ docker compose -f oci://ghcr.io/beevelop/phpmyadmin:latest --env-file .env.phpmy
 | Variable | Description | Default |
 |----------|-------------|---------|
 | `COMPOSE_PROJECT_NAME` | Docker Compose project name | `phpmyadmin` |
-| `PMA_IMAGE` | phpMyAdmin image reference | `phpmyadmin/phpmyadmin:5.2.3` |
+| `PMA_IMAGE` | phpMyAdmin image reference | `linuxserver/phpmyadmin:5.2.3` |
+| `PMA_ARBITRARY` | Allow users to enter a server at login | `1` |
+| `PMA_HOST` | Database hostname for fixed-server mode | `db` |
+| `PMA_PORT` | Database port for fixed-server mode | `3306` |
+| `UPLOAD_LIMIT` | PHP upload and POST size limits | `64M` |
 
-### Pre-configured
-
-These are set in the docker-compose.yml:
-
-| Variable | Value | Purpose |
-|----------|-------|---------|
-| `PMA_ARBITRARY` | `1` | Allow connecting to any MySQL server |
-| `PMA_ABSOLUTE_URI` | `https://${SERVICE_DOMAIN}` | Correct URL generation behind proxy |
+Compose sets `PMA_ABSOLUTE_URI` to `https://${SERVICE_DOMAIN}` so phpMyAdmin generates HTTPS links behind Traefik.
 
 ## Post-Deployment
 
 ### Connecting to a Database
 
 1. Navigate to `https://pma.example.com`
-2. Enter the MySQL server hostname (e.g., `mysql`, `db.example.com`, or IP address)
+2. If the server field appears, enter the MySQL hostname (e.g., `mysql`, `db.example.com`, or IP address)
 3. Enter your MySQL username and password
 4. Click "Go" to connect
 
@@ -108,10 +105,16 @@ To connect to MySQL containers in other stacks, add the target network:
 
 ```yaml
 # Add to your docker-compose override
+services:
+  phpmyadmin:
+    networks:
+      - traefik
+      - mysql
+
 networks:
   mysql:
-    external:
-      name: mysql_mysql
+    external: true
+    name: mysql_mysql
 ```
 
 ## Common Operations
@@ -163,5 +166,5 @@ Check logs with `dc logs phpmyadmin` and ensure all required environment variabl
 ## Links
 
 - [Official Documentation](https://www.phpmyadmin.net/docs/)
-- [Docker Hub](https://hub.docker.com/r/phpmyadmin/phpmyadmin)
+- [Docker Hub](https://hub.docker.com/r/linuxserver/phpmyadmin)
 - [GitHub](https://github.com/phpmyadmin/phpmyadmin)

@@ -20,6 +20,9 @@ docker compose --env-file .env.local --profile '*' config --images | sort -u
 ```
 
 - Zabbix needs **both** server and web assignments to preserve a shared pin.
+- phpMyAdmin now uses LinuxServer. To preserve an existing upstream image pin
+  for rollback, use `PMA_IMAGE=phpmyadmin/phpmyadmin:<tag>`. Remove the override
+  to adopt the [new default](../services/phpmyadmin/README.md#configuration-notes).
 - Sentry's `KAFKA_BROKER_IMAGE` sets the broker. Its existing `KAFKA_IMAGE`
   sets the initialization job. Pin both to the same image when overriding Kafka.
 - Existing full-image overrides and `BEECOMPOSE_VERSION` keep their meaning.
@@ -65,7 +68,7 @@ docker compose --env-file .env.local --profile '*' config --images | sort -u
 | n8n | `N8N_VERSION` | `N8N_IMAGE=n8nio/n8n:<tag>` |
 | n8n | `POSTGRES_VERSION` | `POSTGRES_IMAGE=postgres:<tag>` |
 | nexus | `NEXUS_VERSION` | `NEXUS_IMAGE=sonatype/nexus3:<tag>` |
-| phpmyadmin | `PMA_VERSION` | `PMA_IMAGE=phpmyadmin/phpmyadmin:<tag>` |
+| phpmyadmin | `PMA_VERSION` | `PMA_IMAGE=linuxserver/phpmyadmin:<tag>` |
 | redash | `POSTGRES_TAG` | `POSTGRES_IMAGE=postgres:<tag>` |
 | redash | `REDASH_VERSION` | `REDASH_IMAGE=redash/redash:<tag>` |
 | redash | `REDASH_NGINX_VERSION` | `REDASH_NGINX_IMAGE=redash/nginx:<tag>` |
