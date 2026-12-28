@@ -125,7 +125,7 @@ services:
     <<: *sentry_defaults
 
   clickhouse:
-    image: "${CLICKHOUSE_IMAGE:-clickhouse/clickhouse-server:26.8.36.3}"
+    image: "${CLICKHOUSE_IMAGE:-clickhouse/clickhouse-server:26.12.6.9-alpine}"
     container_name: sentry-clickhouse
     volumes:
       - sentry-clickhouse:/var/lib/clickhouse
@@ -268,7 +268,7 @@ services:
         max-file: "50"
 
   memcached:
-    image: "${MEMCACHED_IMAGE:-memcached:1.6.46-alpine}"
+    image: "${MEMCACHED_IMAGE:-memcached:1.6.47-alpine}"
     container_name: sentry-memcached
     networks:
       - sentry
@@ -317,7 +317,7 @@ services:
       - feature-complete
 
   pgbouncer:
-    image: "${PGBOUNCER_IMAGE:-edoburu/pgbouncer:v1.24.1-p1}"
+    image: "${PGBOUNCER_IMAGE:-edoburu/pgbouncer:v1.26.1-p1}"
     container_name: sentry-pgbouncer
     depends_on:
       postgres:
@@ -374,7 +374,7 @@ services:
       - feature-complete
 
   postgres:
-    image: "${POSTGRES_IMAGE:-postgres:14.23-bookworm}"
+    image: "${POSTGRES_IMAGE:-postgres:19.0-bookworm}"
     container_name: sentry-postgres
     volumes:
       - sentry-postgres:/var/lib/postgresql/data
@@ -409,7 +409,7 @@ services:
       - feature-complete
 
   redis:
-    image: "${REDIS_IMAGE:-redis:6.2.20-alpine}"
+    image: "${REDIS_IMAGE:-redis:8.12.2-alpine}"
     container_name: sentry-redis
     volumes:
       - sentry-redis:/data
