@@ -194,7 +194,7 @@ docker exec shields env | grep GH_
 
 ### Slow Badge Generation
 
-[Varnish 7.7.3](https://github.com/beevelop/docker-varnish/releases/tag/v2026.12.1) uses a 128 MB in-memory cache with a one-hour default TTL and grace period. Recreating the proxy clears that cache. The first request for a badge goes to Shields.
+[Varnish 7.7.3](https://github.com/beevelop/docker-varnish/releases/tag/v2026.12.1) uses a 128 MB in-memory cache with a one-hour default TTL and grace period. Compose waits for a healthy badge server before starting Varnish and restarts the proxy when it updates the backend. Restarting the proxy clears the cache. The first request for a badge goes to Shields.
 
 ### Container not healthy
 
