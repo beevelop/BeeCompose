@@ -1,7 +1,7 @@
 name: claude-code
 services:
   claude-code:
-    image: ${CLAUDE_CODE_IMAGE:-beevelop/claude:v2026.12.2}
+    image: ${CLAUDE_CODE_IMAGE:-beevelop/claude:v2026.12.3}
     container_name: claude-code
     volumes:
       - claude_config:/home/developer/.claude

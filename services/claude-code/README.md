@@ -62,13 +62,13 @@ Remote control mode requires an OAuth login (API keys are **not** supported). On
    docker attach claude-code
    ```
 
-3. **Complete the OAuth login** -- the entrypoint will automatically run `claude login`. Follow the URL printed in the terminal to authenticate in your browser.
+3. **Complete the OAuth login** -- the entrypoint will automatically run `claude auth login`. Follow the URL printed in the terminal to authenticate in your browser.
 
-4. **After login succeeds**, press `Ctrl+C` to continue. The entrypoint will then launch `claude remote-control`.
+4. **Wait for `claude remote-control` to start** after login. Review any workspace trust prompt before continuing.
 
 5. **Detach from the container** with `Ctrl+P` then `Ctrl+Q` (Docker's detach sequence). The container continues running in the background.
 
-Subsequent container restarts will use the persisted credentials and skip the login step entirely.
+Restarts reuse valid credentials from the `claude_config` volume.
 
 ## Credential Storage
 
@@ -77,12 +77,9 @@ Claude Code stores its credentials in these locations inside the container:
 | Path | Purpose |
 |------|---------|
 | `/home/developer/.claude/.credentials.json` | OAuth tokens (access + refresh) |
-| `/home/developer/.claude.json` | Account metadata and onboarding state |
 | `/home/developer/.claude/` | Full config directory (credentials, settings, history) |
 
 To persist credentials across container restarts, a volume is mounted at `/home/developer/.claude` (the `claude_config` volume in docker-compose.yml).
-
-The image pre-seeds `/home/developer/.claude.json` with onboarding state so Claude Code does not prompt for initial setup.
 
 ## Configuration
 
@@ -127,7 +124,7 @@ Without a deploy key, the service still works for general Claude Code usage -- g
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `ANTHROPIC_MODEL` | *(Claude default)* | Override the default model |
+| `CLAUDE_CODE_IMAGE` | [Compose default](docker-compose.yml) | Full image reference for an explicit pin |
 | `CLAUDE_PERMISSION_MODE` | `acceptEdits` | Permission mode for `remote-control` (see below) |
 | `CLAUDE_SESSION_NAME` | *(empty)* | Custom session title visible in claude.ai/code |
 | `INIT_COMMAND` | *(empty)* | One-time setup command (runs once on first launch, tracked via stamp file) |
@@ -172,6 +169,6 @@ Once the container is running, open Claude on iOS/Android or the web app, naviga
 
 ## Docker Image
 
-This service uses the [`beevelop/claude`](https://hub.docker.com/r/beevelop/claude) Docker image, which is based on `ubuntu:24.04` with a full developer toolchain (Node.js 22, Python 3, build-essential, ripgrep, fzf, etc.) and Claude Code CLI pre-installed.
+The [v2026.12.3 release](https://github.com/beevelop/docker-claude/releases/tag/v2026.12.3) includes Claude Code 2.1.336 on Ubuntu 26.04 with Node.js 26, Python 3 and build tools. If your workspace uses native Node modules, check their Node.js 26 compatibility and rebuild them if needed.
 
-Source: [github.com/beevelop/docker-claude](https://github.com/beevelop/docker-claude)
+Remove or update any `CLAUDE_CODE_IMAGE` pin in your deployment environment to use the new release. Keep the existing project name and volumes to reuse your login and workspace.
