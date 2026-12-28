@@ -125,7 +125,7 @@ services:
     <<: *sentry_defaults
 
   clickhouse:
-    image: "${CLICKHOUSE_IMAGE:-clickhouse/clickhouse-server:26.12.6.9}"
+    image: "${CLICKHOUSE_IMAGE:-clickhouse/clickhouse-server:26.12.6.9-alpine}"
     container_name: sentry-clickhouse
     volumes:
       - sentry-clickhouse:/var/lib/clickhouse
