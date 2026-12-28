@@ -15,7 +15,10 @@ The existing `KEYCLOAK_USER` and `KEYCLOAK_PASSWORD` variables now populate the 
 ## Upgrade notes
 
 Follow the [PostgreSQL major upgrade guide](../../docs/POSTGRES_UPGRADE.md)
-before switching an existing database to PostgreSQL 19.
+before switching an existing database to PostgreSQL 18.
+[Keycloak 26.8.4 supports PostgreSQL 14 through 18](https://github.com/keycloak/keycloak/blob/26.8.4/docs/guides/server/templates/databases.adoc).
+Use PostgreSQL 18 for this upgrade.
+
 Preserve the realm database and custom providers. The
 [26.8.3 migration](https://github.com/keycloak/keycloak/blob/26.8.4/model/storage-private/src/main/java/org/keycloak/migration/migrators/MigrateTo26_8_3.java)
 records key sizes on existing generated AES providers. Allow Keycloak to run

@@ -15,7 +15,10 @@ Traefik counts as one trusted proxy. Set `N8N_PROXY_HOPS` to the actual number o
 ## Upgrade notes
 
 Follow the [PostgreSQL major upgrade guide](../../docs/POSTGRES_UPGRADE.md)
-before switching an existing database to PostgreSQL 19.
+before switching an existing database to PostgreSQL 18.
+The [n8n support policy](https://github.com/n8n-io/n8n-docs/blob/main/docs/deploy/host-n8n/configure-n8n/choose-n8ns-database.md#supported-postgresql-versions)
+adds PostgreSQL 19 at 19.1. Use PostgreSQL 18 for this upgrade.
+
 While still on 2.x, export **Settings → Migration Report** and fix
 incompatible workflows. The report disappears in 3.5. Back up PostgreSQL,
 `n8n_data` and the original `N8N_ENCRYPTION_KEY` together. n8n 3 enables key
