@@ -1,7 +1,7 @@
 name: graylog
 services:
   elasticsearch:
-    image: ${ELASTICSEARCH_IMAGE:-docker.elastic.co/elasticsearch/elasticsearch:9.6.0}
+    image: ${ELASTICSEARCH_IMAGE:-docker.elastic.co/elasticsearch/elasticsearch:7.17.29}
     container_name: graylog-elasticsearch
     volumes:
       - es_data:/usr/share/elasticsearch/data
@@ -92,7 +92,7 @@ services:
       - "traefik.docker.network=traefik_default"
 
   mongodb:
-    image: ${MONGO_IMAGE:-mongo:9.0}
+    image: ${MONGO_IMAGE:-mongo:8.0}
     container_name: graylog-mongodb
     volumes:
       - mongo_data:/data/db
