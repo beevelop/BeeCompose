@@ -4,6 +4,27 @@
 
 Job scheduler and runbook automation platform for managing ad-hoc and routine operational tasks across your infrastructure.
 
+## Before upgrading to Rundeck 6
+
+Read the [Rundeck 6 upgrade guide](https://docs.rundeck.com/docs/upgrading/upgrading-to-6.0.html).
+The image supplies Java. Check external runners and custom plugins for
+Java 17 or newer. Review jobs using the removed Ant local executor and
+move legacy metrics scrapers from `/metrics/` to `/monitoring/`.
+
+1. Pause scheduling and drain executions. Check for schedule names longer
+   than 513 characters in `schedule_def`. Shorten them and check uniqueness
+   within each project before the schema migration truncates them.
+2. Back up the database, configuration, SSH material, plugins and key storage
+   together. A job export alone cannot restore stored credentials. Preserve
+   the existing encryption password. Leave `RUNDECK_STORAGE_PASSWORD` unset
+   on an existing volume unless you know the original value.
+3. Rehearse the upgrade with isolated copies. Allow startup migrations to
+   complete and test a scheduled job that reads a stored credential before
+   resuming scheduling. Roll back with the previous image and matching backups.
+
+On a new deployment, generate a unique `RUNDECK_STORAGE_PASSWORD` with
+`openssl rand -hex 32` before first boot. Keep a separate private copy.
+
 ## What is an OCI Artifact?
 
 This is a **Docker Compose OCI artifact**, not a traditional Docker image. It contains a complete docker-compose.yml configuration that you can deploy directly using Docker 25.0+.
@@ -56,7 +77,7 @@ docker compose -f oci://ghcr.io/beevelop/rundeck:latest --env-file .env.rundeck 
 
 | Container | Image | Purpose |
 |-----------|-------|---------|
-| rundeck | jordan/rundeck:5.20.1 | Rundeck server with embedded MySQL |
+| rundeck | jordan/rundeck:6.4.0 | Rundeck server with embedded MariaDB |
 
 ## Environment Variables
 
@@ -72,7 +93,8 @@ docker compose -f oci://ghcr.io/beevelop/rundeck:latest --env-file .env.rundeck 
 | Variable | Description | Default |
 |----------|-------------|---------|
 | `COMPOSE_PROJECT_NAME` | Docker Compose project name | `rundeck` |
-| `RUNDECK_IMAGE` | Rundeck image reference | `jordan/rundeck:5.20.1` |
+| `RUNDECK_STORAGE_PASSWORD` | Encryption password for key storage. Keep it with your backups. | Existing volume configuration |
+| `RUNDECK_IMAGE` | Rundeck image reference | `jordan/rundeck:6.4.0` |
 
 ## Volumes
 
@@ -83,7 +105,7 @@ docker compose -f oci://ghcr.io/beevelop/rundeck:latest --env-file .env.rundeck 
 | `rundeck_plugins` | Custom plugins |
 | `rundeck_logs` | Log files |
 | `rundeck_ssh` | SSH keys for remote execution |
-| `rundeck_mysql` | Embedded MySQL database |
+| `rundeck_mysql` | Embedded MariaDB database |
 | `rundeck_app_logs` | Application logs |
 | `rundeck_storage` | Key storage and resources |
 
