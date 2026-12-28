@@ -212,6 +212,9 @@ after confirming its identity and preserve both `sentry-vroom` and
 
 #### Start services
 
+Run the command for your chosen profile. For the default profile, leave
+`COMPOSE_PROFILES` unset or set it to `errors-only`.
+
 ```bash
 # Errors-only (default, 27 containers)
 docker compose --env-file .env.local up -d
@@ -219,6 +222,16 @@ docker compose --env-file .env.local up -d
 # Feature-complete (52 containers)
 COMPOSE_PROFILES=feature-complete docker compose --env-file .env.local up -d
 ```
+
+For `feature-complete`, verify the profiling service after startup.
+
+```sh
+docker compose --env-file .env.local exec -T vroom /bin/vroom healthcheck
+```
+
+This checks Vroom itself. To verify the storage connection, send a test
+profile from an instrumented client and open it in Sentry. After an
+upgrade, also check that a previously stored profile still opens.
 
 ### With bc CLI
 
