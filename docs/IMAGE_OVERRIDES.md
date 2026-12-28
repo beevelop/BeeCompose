@@ -19,10 +19,10 @@ containers, especially for databases.
 docker compose --env-file .env.local --profile '*' config --images | sort -u
 ```
 
-- MinIO uses PGSTY Silo for the server and its volume setup job. The table
-  below preserves a previous BigBear pin. To adopt Silo, follow the
-  [upgrade instructions](../services/minio/README.md#upgrading-an-existing-store)
-  and remove the override, or set `MINIO_IMAGE=pgsty/silo:<release-tag>`.
+- The former `minio` stack is now [Silo](../services/silo/README.md#upgrading-an-existing-store).
+  To keep a PGSTY Silo pin, change `MINIO_IMAGE` to `SILO_IMAGE` and keep the
+  full reference. Older BigBear tags do not map to Silo releases. Review
+  the migration steps before removing an old pin.
 - Zabbix needs **both** server and web assignments to preserve a shared pin.
 - Monica requires a PHP-FPM tag such as `5.0.0-beta.5-fpm-alpine` for both
   the application and public assets. [Back up uploads](../services/monica/README.md#upgrading-from-apache)
@@ -32,7 +32,7 @@ docker compose --env-file .env.local --profile '*' config --images | sort -u
   to adopt the [new default](../services/phpmyadmin/README.md#configuration-notes).
 - Sentry's `KAFKA_BROKER_IMAGE` sets the broker. Its existing `KAFKA_IMAGE`
   sets the initialization job. Pin both to the same image when overriding Kafka.
-- Existing full-image overrides and `BEECOMPOSE_VERSION` keep their meaning.
+- Other full-image overrides and `BEECOMPOSE_VERSION` keep their meaning.
   Rolling `latest` tags need a manual pin for reproducible deployments.
 
 | Stack | Old variable | New assignment |
@@ -68,7 +68,6 @@ docker compose --env-file .env.local --profile '*' config --images | sort -u
 | libredesk | `REDIS_TAG` | `REDIS_IMAGE=redis:<tag>` |
 | metabase | `METABASE_VERSION` | `METABASE_IMAGE=metabase/metabase:<tag>` |
 | metabase | `POSTGRES_TAG` | `POSTGRES_IMAGE=postgres:<tag>` |
-| minio | `MINIO_VERSION` | `MINIO_IMAGE=bigbeartechworld/big-bear-minio:<tag>` |
 | monica | `MONICA_VERSION` | `MONICA_IMAGE=monica:<tag>` |
 | monica | `MYSQL_TAG` | `MYSQL_IMAGE=mysql:<tag>` |
 | mysql | `MYSQL_VERSION` | `MYSQL_IMAGE=mysql:<tag>` |
@@ -92,6 +91,7 @@ docker compose --env-file .env.local --profile '*' config --images | sort -u
 | sentry | `SMTP_TAG` | `SMTP_IMAGE=registry.gitlab.com/egos-tech/smtp:<tag>` |
 | shields | `SHIELDS_TAG` | `SHIELDS_IMAGE=beevelop/shields:<tag>` |
 | shields | `VARNISH_TAG` | `VARNISH_IMAGE=beevelop/varnish:<tag>` |
+| silo | `MINIO_IMAGE` (PGSTY only) | `SILO_IMAGE=pgsty/silo:<tag>` |
 | sonarqube | `POSTGRES_TAG` | `POSTGRES_IMAGE=postgres:<tag>` |
 | sonarqube | `SONARQUBE_VERSION` | `SONARQUBE_IMAGE=sonarqube:<tag>` |
 | statping | `POSTGRES_TAG` | `POSTGRES_IMAGE=postgres:<tag>` |

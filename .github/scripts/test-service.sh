@@ -50,9 +50,9 @@ fi
 if [[ $service != traefik && $service != traefik-tunnel ]]; then
   docker network create traefik_default
 fi
-if [[ $service == minio ]]; then
-  MINIO_ROOT_PASSWORD=$(openssl rand -hex 32)
-  export MINIO_ROOT_PASSWORD
+if [[ $service == silo ]]; then
+  SILO_ROOT_PASSWORD=$(openssl rand -hex 32)
+  export SILO_ROOT_PASSWORD
 fi
 if [[ $service == traceway ]]; then
   # The template deliberately has no usable credentials. The bcrypt fixture

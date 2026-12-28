@@ -166,7 +166,6 @@ docker compose \
 | jira | `ghcr.io/beevelop/jira` |
 | keycloak | `ghcr.io/beevelop/keycloak` |
 | metabase | `ghcr.io/beevelop/metabase` |
-| minio | `ghcr.io/beevelop/minio` |
 | monica | `ghcr.io/beevelop/monica` |
 | mysql | `ghcr.io/beevelop/mysql` |
 | nexus | `ghcr.io/beevelop/nexus` |
@@ -176,6 +175,7 @@ docker compose \
 | rundeck | `ghcr.io/beevelop/rundeck` |
 | sentry | `ghcr.io/beevelop/sentry` |
 | shields | `ghcr.io/beevelop/shields` |
+| silo | `ghcr.io/beevelop/silo` |
 | sonarqube | `ghcr.io/beevelop/sonarqube` |
 | statping | `ghcr.io/beevelop/statping` |
 | traefik | `ghcr.io/beevelop/traefik` |

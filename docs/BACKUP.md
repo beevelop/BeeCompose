@@ -136,7 +136,7 @@ docker run --rm \
   restic/restic -r /repo restore latest --target /data --tag postgres
 ```
 
-#### Restic with S3/MinIO
+#### Restic with S3-compatible storage such as Silo
 
 ```bash
 # Backup to S3-compatible storage
