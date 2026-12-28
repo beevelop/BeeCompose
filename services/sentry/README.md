@@ -56,6 +56,22 @@ and the topic initialization tools. Keep `KAFKA_BROKER_IMAGE` (broker) and
 `KAFKA_IMAGE` (tools) on the same release. A single default version lets
 Dependabot update both references together.
 
+**Before upgrading any existing Kafka volume**, record the stored cluster
+ID on the running broker. If the broker is stopped, read the same file from
+a read-only copy of its data volume.
+
+```sh
+docker compose --env-file .env.local exec -T kafka cat /var/lib/kafka/data/meta.properties
+```
+
+Set `SENTRY_KAFKA_CLUSTER_ID` in your private env file to the exact value
+after `cluster.id=`. Keep this setting across upgrades. The old Compose
+default ended in `Qk`, but Kafka 7.6 wrote the same UUID as
+`MkU3OEVBNTcwNTJENDM2Qg`. Newer images compare the exact text and reject
+a mismatch. If your volume contains the spelling ending in `Qk`, preserve
+that spelling. Never edit `meta.properties` or reformat a volume to bypass
+the check. Fresh installations can use the canonical default.
+
 **Existing 7.6 installations must stage the upgrade.** Before running the
 new stack, follow [Confluent's upgrade guide](https://docs.confluent.io/platform/8.4/installation/upgrade.html).
 

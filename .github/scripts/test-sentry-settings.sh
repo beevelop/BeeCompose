@@ -2,10 +2,18 @@
 # Run the pinned Sentry loader with read-only fixtures and no backing services.
 set -euo pipefail
 compose=("$@")
+model=$("${compose[@]}" config --format json)
+
 # Dependabot tracks both Kafka roles as one dependency and needs a single default.
-if ! "${compose[@]}" config --format json |
-  jq -e '.services.kafka.image == .services["kafka-init"].image' >/dev/null; then
+if ! jq -e '.services.kafka.image == .services["kafka-init"].image' <<< "$model" >/dev/null; then
   echo "Kafka broker and initialization image defaults must match" >&2
+  exit 1
+fi
+
+# KRaft UUIDs encode 16 bytes as 22 unpadded base64url characters.
+# The final character must have zero padding bits for a canonical round trip.
+if ! jq -e '.services.kafka.environment.CLUSTER_ID | test("^[A-Za-z0-9_-]{21}[AQgw]$")' <<< "$model" >/dev/null; then
+  echo "Use a canonical KRaft cluster ID for fresh installations" >&2
   exit 1
 fi
 
