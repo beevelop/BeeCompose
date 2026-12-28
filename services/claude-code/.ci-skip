@@ -1,2 +1,1 @@
-# Skip CI testing for this service
-# Reason: Requires valid Anthropic API key or OAuth token to start claude remote-control process
+# CI checks the CLI version offline. Remote Control requires an interactive Claude subscription login.
