@@ -30,7 +30,7 @@ x-sentry-defaults: &sentry_defaults
     pgbouncer:
       condition: service_healthy
     memcached:
-      condition: service_started
+      condition: service_healthy
     smtp:
       condition: service_started
     snuba-api:
@@ -139,7 +139,8 @@ services:
       - sentry
     restart: unless-stopped
     healthcheck:
-      test: [ "CMD-SHELL", "HTTP_PROXY='' http_proxy='' wget -nv -t1 --spider 'http://localhost:8123/' || exit 1" ]
+      # New ClickHouse images ship the native client without /bin/sh or wget.
+      test: [ "CMD", "clickhouse-client", "--query", "SELECT 1" ]
       interval: 10s
       timeout: 10s
       retries: 30
@@ -192,7 +193,7 @@ services:
       - feature-complete
 
   kafka:
-    image: "${KAFKA_BROKER_IMAGE:-confluentinc/cp-kafka:7.6.15}"
+    image: "${KAFKA_BROKER_IMAGE:-confluentinc/cp-kafka:8.4.1}"
     container_name: sentry-kafka
     volumes:
       - sentry-kafka:/var/lib/kafka/data
@@ -222,7 +223,8 @@ services:
     restart: unless-stopped
     healthcheck:
       <<: *healthcheck_defaults
-      test: [ "CMD-SHELL", "nc -z localhost 9092" ]
+      # 8.x omits nc. kafka-init checks topic creation after this listener opens.
+      test: [ "CMD", "bash", "-ec", "exec 3<>/dev/tcp/127.0.0.1/9092" ]
       interval: 10s
       timeout: 10s
       retries: 30
@@ -325,14 +327,14 @@ services:
       DB_NAME: "${POSTGRES_DB:-postgres}"
       AUTH_TYPE: trust
       POOL_MODE: transaction
-      ADMIN_USERS: postgres,sentry
+      ADMIN_USERS: "${POSTGRES_USER:-postgres},sentry"
       MAX_CLIENT_CONN: 10000
     networks:
       - sentry
     restart: unless-stopped
     healthcheck:
       <<: *healthcheck_defaults
-      test: [ "CMD-SHELL", "psql -U postgres -p 5432 -h 127.0.0.1 -tA -c \"select 1;\" -d postgres >/dev/null" ]
+      test: [ "CMD-SHELL", 'psql -U "$$DB_USER" -p 5432 -h 127.0.0.1 -tA -c "select 1;" -d "$$DB_NAME" >/dev/null' ]
     logging:
       driver: "json-file"
       options:
@@ -376,6 +378,8 @@ services:
     volumes:
       - sentry-postgres:/var/lib/postgresql/data
     environment:
+      # Keep the existing named volume active across the PostgreSQL 18 layout change.
+      PGDATA: /var/lib/postgresql/data
       POSTGRES_HOST_AUTH_METHOD: "trust"
       POSTGRES_USER: "${POSTGRES_USER:-postgres}"
       POSTGRES_DB: "${POSTGRES_DB:-postgres}"
@@ -385,7 +389,7 @@ services:
     restart: unless-stopped
     healthcheck:
       <<: *healthcheck_defaults
-      test: [ "CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres}" ]
+      test: [ "CMD-SHELL", 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"' ]
     logging:
       driver: "json-file"
       options:

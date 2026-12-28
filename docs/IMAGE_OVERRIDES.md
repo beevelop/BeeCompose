@@ -21,7 +21,7 @@ docker compose --env-file .env.local --profile '*' config --images | sort -u
 
 - Zabbix needs **both** server and web assignments to preserve a shared pin.
 - Sentry's `KAFKA_BROKER_IMAGE` sets the broker. Its existing `KAFKA_IMAGE`
-  sets the initialization job and keeps its separate default.
+  sets the initialization job. Pin both to the same image when overriding Kafka.
 - Existing full-image overrides and `BEECOMPOSE_VERSION` keep their meaning.
   Rolling `latest` tags need a manual pin for reproducible deployments.
 
