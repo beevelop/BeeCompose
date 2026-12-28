@@ -192,7 +192,7 @@ services:
       - feature-complete
 
   kafka:
-    image: "${KAFKA_BROKER_IMAGE:-confluentinc/cp-kafka:7.6.15}"
+    image: "${KAFKA_BROKER_IMAGE:-confluentinc/cp-kafka:8.4.1}"
     container_name: sentry-kafka
     volumes:
       - sentry-kafka:/var/lib/kafka/data
