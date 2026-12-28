@@ -42,7 +42,7 @@ services:
       - "traefik.docker.network=traefik_default"
 
   postgresql:
-    image: ${POSTGRES_IMAGE:-postgres:17-alpine}
+    image: ${POSTGRES_IMAGE:-postgres:19-alpine}
     container_name: jira-postgres
     volumes:
       - postgres_data:/var/lib/postgresql/data
