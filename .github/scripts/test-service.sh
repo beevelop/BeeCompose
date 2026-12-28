@@ -104,3 +104,10 @@ if [[ $service == traceway ]]; then
     --query "SELECT count() FROM log_records WHERE body = 'beecompose-ci'")
   [[ $count == 1 ]]
 fi
+
+if [[ $service == sonarqube ]]; then
+  # The HTTP status can be UP even if the application silently selected H2.
+  tables=$("${compose[@]}" exec -T database sh -ec \
+    'psql -XAt -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT count(*) FROM pg_catalog.pg_tables WHERE schemaname = current_schema()"')
+  [[ $tables -gt 0 ]] || { echo "SonarQube did not initialize PostgreSQL" >&2; exit 1; }
+fi

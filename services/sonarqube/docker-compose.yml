@@ -15,7 +15,7 @@ services:
       - sonarqube
     restart: unless-stopped
     healthcheck:
-      test: [ "CMD-SHELL", "pg_isready -U ${DB_USER:-sonar}" ]
+      test: [ "CMD", "pg_isready", "-h", "127.0.0.1", "-U", "${DB_USER:-sonar}", "-d", "${DB_NAME:-sonar}" ]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -37,15 +37,19 @@ services:
       - sonarqube_extensions:/opt/sonarqube/extensions
       - sonarqube_logs:/opt/sonarqube/logs
     environment:
-      - SONARQUBE_JDBC_URL=jdbc:postgresql://database:5432/${DB_NAME:-sonar}
-      - SONARQUBE_JDBC_USERNAME=${DB_USER:-sonar}
-      - SONARQUBE_JDBC_PASSWORD=${DB_PASS:-Swordfish}
+      - SONAR_JDBC_URL=jdbc:postgresql://database:5432/${DB_NAME:-sonar}
+      - SONAR_JDBC_USERNAME=${DB_USER:-sonar}
+      - SONAR_JDBC_PASSWORD=${DB_PASS:-Swordfish}
     networks:
       - traefik
       - sonarqube
     restart: unless-stopped
     healthcheck:
-      test: [ "CMD", "curl", "-f", "http://localhost:9000/api/system/status" ]
+      test:
+        - CMD-SHELL
+        - >-
+          curl -fsS http://127.0.0.1:9000/api/system/status |
+          grep -Eq '"status"[[:space:]]*:[[:space:]]*"UP"'
       interval: 30s
       timeout: 10s
       retries: 5
