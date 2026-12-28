@@ -4,6 +4,19 @@
 
 Atlassian Jira Software is a proprietary issue tracking and project management tool for agile teams.
 
+## PostgreSQL compatibility
+
+[Jira 11.3 supported platforms](https://confluence.atlassian.com/display/ADMINJIRASERVER113/Supported+platforms)
+list PostgreSQL 17 as the highest supported major. Stay on 17 when changing
+`POSTGRES_IMAGE`. Moving from 17-alpine to the 17.12 patch uses the same
+data directory. Back up the database and application home together before
+upgrading. Preserve the existing database name, user and password. Changing
+the env file alone cannot reset credentials in a populated volume.
+
+The app waits for the `postgresql` readiness probe. Verify the connection
+using the application after startup, since the probe only checks that
+PostgreSQL accepts connections.
+
 ## What is an OCI Artifact?
 
 This is a **Docker Compose OCI artifact**, not a traditional Docker image. It contains a complete docker-compose.yml configuration that you can deploy directly using Docker 25.0+.
@@ -68,7 +81,7 @@ See [Service Dependency Graph](../../docs/DEPENDENCIES.md) for details.
 | Container | Image | Purpose |
 |-----------|-------|---------|
 | jira | atlassian/jira-software | Jira Software application |
-| jira-postgres | postgres:17-alpine | PostgreSQL database |
+| jira-postgres | postgres:17.12-alpine | PostgreSQL database |
 
 ## Environment Variables
 
@@ -89,7 +102,7 @@ See [Service Dependency Graph](../../docs/DEPENDENCIES.md) for details.
 | `JVM_MINIMUM_MEMORY` | JVM minimum heap size | `1024m` |
 | `JVM_MAXIMUM_MEMORY` | JVM maximum heap size | `2048m` |
 | `JIRA_IMAGE` | Jira Software image reference | `atlassian/jira-software:11.3.14-ubi9-jdk21` |
-| `POSTGRES_IMAGE` | PostgreSQL image reference | `postgres:17-alpine` |
+| `POSTGRES_IMAGE` | PostgreSQL image reference | `postgres:17.12-alpine` |
 
 ## Volumes
 

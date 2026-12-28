@@ -4,7 +4,8 @@ services:
     image: ${CROWD_IMAGE:-atlassian/crowd:7.2.7-ubi9-jdk21}
     container_name: crowd
     depends_on:
-      - postgresql
+      postgresql:
+        condition: service_healthy
     volumes:
       - crowd_data:/var/atlassian/application-data/crowd/
     environment:
