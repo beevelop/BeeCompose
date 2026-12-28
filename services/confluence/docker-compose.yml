@@ -43,7 +43,7 @@ services:
       - "traefik.docker.network=traefik_default"
 
   postgresql:
-    image: ${POSTGRES_IMAGE:-postgres:17-alpine}
+    image: ${POSTGRES_IMAGE:-postgres:17.12-alpine}
     container_name: confluence-postgres
     volumes:
       - postgres_data:/var/lib/postgresql/data

@@ -4,6 +4,20 @@
 
 Self-hosted password manager using Vaultwarden, a lightweight Bitwarden-compatible server written in Rust.
 
+## Upgrading to Vaultwarden 1.38
+
+[Version 1.38](https://github.com/dani-garcia/vaultwarden/releases/tag/1.38.0)
+is required for clients 2026.12.0 and newer. Update clients to at least
+2026.10.1 before creating or upgrading accounts with V2 encryption.
+Back up the complete data volume before upgrading. Keep the public
+`DOMAIN` stable when using passkeys.
+
+Review organizations with account recovery enabled. The single-organization
+requirement now defaults to true. To retain the previous behavior temporarily,
+set `ENFORCE_SINGLE_ORG_WITH_RESET_PW_POLICY=false` in the private env file.
+Check any settings saved through the admin panel as they can override the
+environment. The example disables admin access until you supply a unique token.
+
 ## What is an OCI Artifact?
 
 This is a **Docker Compose OCI artifact**, not a traditional Docker image. It contains a complete docker-compose.yml configuration that you can deploy directly using Docker 25.0+.
@@ -17,7 +31,7 @@ This is a **Docker Compose OCI artifact**, not a traditional Docker image. It co
 cat > .env.bitwarden << 'EOF'
 COMPOSE_PROJECT_NAME=bitwarden
 SERVICE_DOMAIN=bitwarden.example.com
-ADMIN_TOKEN=your_secure_admin_token_here
+ADMIN_TOKEN=
 SMTP_HOST=smtp.example.com
 SMTP_FROM=noreply@example.com
 SMTP_PORT=465
@@ -42,7 +56,7 @@ bc bitwarden ps
 cat > .env.bitwarden << 'EOF'
 COMPOSE_PROJECT_NAME=bitwarden
 SERVICE_DOMAIN=bitwarden.example.com
-ADMIN_TOKEN=your_secure_admin_token_here
+ADMIN_TOKEN=
 SMTP_HOST=smtp.example.com
 SMTP_FROM=noreply@example.com
 SMTP_PORT=465
@@ -96,6 +110,7 @@ docker compose -f oci://ghcr.io/beevelop/bitwarden:latest --env-file .env.bitwar
 | Setting | Value | Description |
 |---------|-------|-------------|
 | `SIGNUPS_ALLOWED` | `false` | Set to true only when intentionally accepting public registrations |
+| `ENFORCE_SINGLE_ORG_WITH_RESET_PW_POLICY` | `true` | Require single-organization membership with the password reset policy |
 | `SHOW_PASSWORD_HINT` | `false` | Password hints hidden |
 
 ## Volumes
