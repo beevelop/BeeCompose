@@ -1,7 +1,7 @@
 name: traceway
 services:
   clickhouse:
-    image: ${CLICKHOUSE_IMAGE:-clickhouse/clickhouse-server:26.8-alpine}
+    image: ${CLICKHOUSE_IMAGE:-clickhouse/clickhouse-server:26.9-alpine}
     container_name: traceway-clickhouse
     volumes:
       - clickhouse_data:/var/lib/clickhouse
@@ -27,7 +27,7 @@ services:
     stop_grace_period: 1m
 
   postgres:
-    image: ${POSTGRES_IMAGE:-postgres:17-alpine}
+    image: ${POSTGRES_IMAGE:-postgres:19-alpine}
     container_name: traceway-postgres
     volumes:
       - postgres_data:/var/lib/postgresql/data
