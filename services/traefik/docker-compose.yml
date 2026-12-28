@@ -80,6 +80,9 @@ services:
         # Traefik v3 - Exposed Mode
         # Direct port exposure with Let's Encrypt via CloudFlare DNS-01
         
+        core:
+          strictHTTPServersTransport: true
+
         api:
           dashboard: true
           insecure: false
@@ -110,7 +113,6 @@ services:
               storage: /acme/acme.json
               dnsChallenge:
                 provider: cloudflare
-                delayBeforeCheck: 0
         
         providers:
           docker:
