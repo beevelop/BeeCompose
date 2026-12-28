@@ -39,7 +39,7 @@ services:
       - "traefik.docker.network=traefik_default"
 
   postgres:
-    image: ${POSTGRES_IMAGE:-postgres:17-alpine}
+    image: ${POSTGRES_IMAGE:-postgres:19-alpine}
     container_name: huginn-postgres
     volumes:
       - postgres_data:/var/lib/postgresql/data
