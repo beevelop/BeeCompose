@@ -70,7 +70,7 @@ Review image scan results and upstream support status before exposing any servic
   overrides](docs/IMAGE_OVERRIDES.md) in deployment files and shell variables.
   For example, replace `POSTGRES_TAG=17-alpine` with
   `POSTGRES_IMAGE=postgres:17-alpine`. Old keys are ignored, which can
-  silently change the version of a database. Default images are unchanged.
+  silently change the version of a database.
 - **MySQL and the exposed Traefik dashboard now bind to loopback.** To retain
   remote access set `MYSQL_BIND_ADDRESS` or `TRAEFIK_DASHBOARD_BIND` to a
   trusted host interface and review firewall rules.
@@ -79,12 +79,22 @@ Review image scan results and upstream support status before exposing any servic
 - **Monica and Sentry** users must preserve their existing `APP_KEY` and
   `SENTRY_SECRET_KEY` in the private deployment file. Do this before updating.
   Never generate replacement keys for an existing database without a migration.
-- Image defaults live in each `docker-compose.yml`. Check for stale local
-  `.env` overrides. GitLab stays on the 19.1 line for staged upgrades, n8n
-  stays on 2.x and Zabbix stays on 7.4. Database major upgrades require a
-  separate migration plan. Directus users should review the
-  [12.x release notes](https://github.com/directus/directus/releases) for
-  policy, extension and map compatibility before moving to 12.7.
+- **Before pulling a new stack**, compare the rendered images against your
+  running deployment. Preserve the existing Compose file or OCI digest,
+  secrets and tested backups. The CI startup tests use fresh volumes.
+  Existing databases require a separate migration.
+
+| Upgrade | Before starting the updated stack |
+|---|---|
+| [PostgreSQL](docs/POSTGRES_UPGRADE.md) | Pin the deployed major until a restore or `pg_upgrade` has been rehearsed. Explicit `PGDATA` preserves the mount path only. |
+| [MySQL, Directus and Monica](docs/MYSQL_UPGRADE.md) | Upgrade 8.4 through 9.7 LTS before 26.10. Preserve credentials and app keys. |
+| [GitLab](./services/gitlab/README.md) | Stop at the latest 19.2 and 19.5 patches on the way from 19.1 to 19.7. Wait for background migrations at each stop. |
+| [Sentry](./services/sentry/README.md) | Plan Kafka and data store upgrades separately. Keep the broker and topic tooling aligned. |
+| [n8n](./services/n8n/README.md) | Review task runner settings and workflows before switching from 2.x to 3.x. |
+| [Zabbix](./services/zabbix/README.md) | Back up the database before server schema migration. Check the MariaDB version and collation. |
+| [Graylog](./services/graylog/README.md) | Keep the supported search and MongoDB versions. Plan the OpenSearch migration separately. |
+| [SonarQube](./services/sonarqube/README.md) | Verify the active database before changing JDBC settings. An embedded database and PostgreSQL have separate data. |
+| [Cabot](./services/cabot/README.md) and [Redash](./services/redash/README.md) | Drain queues and check worker health after replacing brokers or caches. |
 
 ## Quick Start
 
