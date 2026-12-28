@@ -8,6 +8,36 @@ Enterprise-class open source distributed monitoring solution for networks, serve
 
 This is a **Docker Compose OCI artifact**, not a traditional Docker image. It contains a complete docker-compose.yml configuration that you can deploy directly using Docker 25.0+.
 
+## Upgrading from Zabbix 7.4
+
+The server and frontend must use matching versions. Zabbix 8.0.1 supports
+[MariaDB through 13.0.x](https://www.zabbix.com/documentation/8.0/en/manual/installation/requirements).
+MariaDB 13.1 prevents startup. Keep database version checks enabled.
+
+1. Plan downtime. Stop the frontend and server, back up MariaDB and custom
+   scripts, and test restoration on an isolated host. Keep previous images
+   and credentials for rollback.
+2. Check the existing database with
+   `docker compose --env-file .env.zabbix exec database mariadb -u root -p zabbix`
+   from the service directory. Run
+   `SELECT @@character_set_database, @@collation_database;`.
+   Empty volumes now use `utf8mb4` and `utf8mb4_bin`. The startup options do
+   not convert existing tables. Follow the
+   [database repair procedure](https://www.zabbix.com/documentation/8.0/en/manual/appendix/install/db_charset_coll)
+   for incompatible database, table or column collations before upgrading.
+3. Shut down MariaDB cleanly. Follow the
+   [major upgrade procedure](https://mariadb.com/docs/server/server-management/install-and-upgrade-mariadb/upgrading/upgrading-between-major-mariadb-versions),
+   start the database alone, run `mariadb-upgrade -u root -p` inside the database
+   container and check the logs before starting the new server.
+4. Start the server and watch its logs for schema upgrade completion.
+   Verify the frontend, then check proxies and agents. Review the
+   [8.0 upgrade notes](https://www.zabbix.com/documentation/8.0/en/manual/installation/upgrade_notes_800)
+   for changed API access and TLS certificate verification. Update imported
+   templates and media types manually as needed.
+
+To roll back, restore the pre-upgrade backup into a clean volume with the
+previous server, web and database versions.
+
 ## Quick Start
 
 ### Using bc CLI (Recommended)
@@ -68,9 +98,9 @@ See [Service Dependency Graph](../../docs/DEPENDENCIES.md) for details.
 
 | Container | Image | Purpose |
 |-----------|-------|---------|
-| zabbix-web | zabbix/zabbix-web-nginx-mysql:7.4.16-alpine | Web frontend (Nginx + PHP) |
-| zabbix-server | zabbix/zabbix-server-mysql:7.4.16-alpine | Zabbix server daemon |
-| zabbix-mariadb | mariadb:12.2 | MariaDB database |
+| zabbix-web | zabbix/zabbix-web-nginx-mysql:8.0.1-alpine | Web frontend (Nginx + PHP) |
+| zabbix-server | zabbix/zabbix-server-mysql:8.0.1-alpine | Zabbix server daemon |
+| zabbix-mariadb | mariadb:13.0 | MariaDB database |
 
 ## Environment Variables
 
@@ -137,7 +167,7 @@ ServerActive=your-server-ip:10051
 
 ```bash
 bc zabbix logs -f          # View logs
-bc zabbix logs -f zabbix-server  # View server logs specifically
+bc zabbix logs -f server  # View server logs specifically
 bc zabbix restart          # Restart
 bc zabbix down             # Stop
 bc zabbix update           # Pull and recreate
@@ -170,8 +200,8 @@ dc logs -f zabbix-server
 ### Database connection timeout on first start
 The database import takes time. Wait 2-3 minutes and check:
 ```bash
-dc logs zabbix-mariadb
-dc logs zabbix-server
+dc logs database
+dc logs server
 ```
 
 ### Agents cannot connect
@@ -183,7 +213,7 @@ telnet your-server-ip 10051
 ### Web interface slow or unresponsive
 Check PHP memory limits and database performance:
 ```bash
-dc logs zabbix-web
+dc logs web
 ```
 
 ### Container not healthy

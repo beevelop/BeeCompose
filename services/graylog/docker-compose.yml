@@ -32,7 +32,7 @@ services:
         hard: -1
 
   graylog:
-    image: ${GRAYLOG_IMAGE:-graylog/graylog:6.3.15}
+    image: ${GRAYLOG_IMAGE:-graylog/graylog:7.2.3-1}
     container_name: graylog
     depends_on:
       elasticsearch:
