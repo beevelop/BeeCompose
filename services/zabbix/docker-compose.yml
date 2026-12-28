@@ -12,6 +12,8 @@ services:
       - MARIADB_DATABASE=zabbix
     networks:
       - zabbix
+    # The entrypoint creates the database before Zabbix loads the schema.
+    command: [ "--character-set-server=utf8mb4", "--collation-server=utf8mb4_bin" ]
     restart: unless-stopped
     healthcheck:
       test: [ "CMD", "healthcheck.sh", "--connect", "--innodb_initialized" ]
@@ -50,7 +52,7 @@ services:
       interval: 30s
       timeout: 10s
       retries: 5
-      start_period: 60s
+      start_period: 180s
     logging:
       driver: "json-file"
       options:
@@ -64,7 +66,7 @@ services:
       database:
         condition: service_healthy
       server:
-        condition: service_started
+        condition: service_healthy
     environment:
       - ZBX_SERVER_HOST=server
       - DB_SERVER_HOST=database
