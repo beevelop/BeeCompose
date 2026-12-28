@@ -13,7 +13,7 @@ Sentry 26.x is a multi-service stack. Application images come from GHCR. Infrast
 | **Snuba** | snuba-api, Kafka consumers, replacer and subscription schedulers |
 | **Symbolicator** | symbolicator + symbolicator-cleanup |
 | **Message Queue** | Kafka (KRaft mode, no ZooKeeper) |
-| **Databases** | PostgreSQL 14 + pgbouncer, ClickHouse |
+| **Databases** | PostgreSQL + PgBouncer, ClickHouse |
 | **Cache** | Redis, Memcached |
 | **Mail** | SMTP (exim4) |
 | **Task Queue** | taskbroker + taskscheduler + taskworker |
@@ -50,7 +50,7 @@ cp .env.example .env.local
 ### 3. Configure ClickHouse and Relay
 
 Snuba 26.12.2 requires ClickHouse 26.8.36.3 or later. This stack switches
-from Altinity Stable 25.8 to the official ClickHouse 26.8.36.3 image.
+from Altinity Stable 25.8 to the official ClickHouse image.
 
 Before upgrading, stop writes, back up the data and test restoration.
 If still on 25.3, upgrade to 25.8 on the previous stack first, following
@@ -84,9 +84,41 @@ Copy the output into `.env.local` as `SENTRY_SECRET_KEY`.
 
 ### 5. Run database migrations
 
+#### Upgrading existing stores
+
+Before changing images, preserve the current environment and stack version.
+Stop ingestion, drain queues, quiesce workers and back up **all** stores.
+Rehearse the upgrade and restore on disposable copies. Pin the old images
+in your private env file until each migration is ready. Upgrade one store at
+a time and roll back using its pre-upgrade backup if verification fails.
+
+- **PostgreSQL and PgBouncer.** Keep `POSTGRES_IMAGE` on your current major
+  version while preparing a [PostgreSQL migration](../../docs/POSTGRES_UPGRADE.md).
+  The Sentry service is `postgres`, the volume is `sentry-postgres`, and the
+  default role and database are both `postgres`. Explicit `PGDATA` keeps
+  `/var/lib/postgresql/data` on the existing volume with PostgreSQL 18 and
+  newer. It cannot convert a 14 cluster into a 19 cluster. Restore a logical
+  dump and any extra roles and grants to a **new** volume, or use a tested
+  `pg_upgrade` procedure. Connect directly to PostgreSQL for backup and
+  restore, bypassing the transaction pool. Verify the database and role
+  through PgBouncer before running the Sentry migration. The private network
+  uses trust authentication. Never publish either database port.
+- **ClickHouse.** Use the staged upgrade in step 3. When moving from 26.8
+  to 26.12, verify the Snuba schema and existing event queries on the
+  restored copy before cutover. The health check runs a native SQL query.
+- **Redis.** Back up the entire `sentry-redis` volume, including RDB and any
+  AOF files. For the 6.2 to 8 transition, test loading the data through a
+  supported 7.x intermediate version and follow the
+  [Redis upgrade guide](https://redis.io/docs/latest/operate/oss_and_stack/install/upgrade/).
+  Retain `volatile-lru`, check persistence status and queue processing after
+  each step, and use the original backup for a downgrade.
+- **Memcached.** Restarting drops its disposable cache. Keep the item size
+  aligned with `SENTRY_MAX_EXTERNAL_SOURCEMAP_SIZE` and expect a cold cache.
+
+#### Initializing Sentry and Snuba
+
 Follow the [26.12.2 self-hosted installer](https://github.com/getsentry/self-hosted/tree/26.12.2/install)
-for upgrades. This stack retains its existing storage layout. Review the
-upstream PostgreSQL migration separately. On a fresh database initialize
+for upgrades. On a fresh database initialize
 Snuba and create Kafka topics before starting consumers.
 
 ```bash
@@ -159,11 +191,9 @@ accepted outcomes consumer runs in the feature-complete profile. Override
 
 ## Upgrading from 25.x
 
-1. Back up Postgres: `docker compose exec postgres pg_dumpall -U postgres > backup.sql`
-2. Stop the stack
-3. Review image defaults and remove stale local image overrides
-4. Run migrations: `docker compose --env-file .env.local run --rm web upgrade --noinput`
-5. Restart
+Review the upstream upgrade sequence before moving between Sentry releases.
+Follow steps 3–5 above for Kafka, data stores and application migrations.
+Keep the existing `SENTRY_SECRET_KEY` and verify ingestion before resuming traffic.
 
 ## Upgrading from 24.x
 
