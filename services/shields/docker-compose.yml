@@ -25,7 +25,7 @@ services:
         max-file: "50"
 
   varnish:
-    image: ${VARNISH_IMAGE:-beevelop/varnish:v2021.06.1}
+    image: ${VARNISH_IMAGE:-beevelop/varnish:v2026.12.1}
     container_name: shields-varnish
     depends_on:
       - shields

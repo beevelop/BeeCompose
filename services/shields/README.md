@@ -176,7 +176,7 @@ docker exec shields-varnish varnishadm "ban req.url ~ ."
 
 1. Check if Varnish is healthy:
    ```bash
-   dc logs shields-varnish
+   dc logs varnish
    ```
 
 2. Test the backend directly (bypassing cache):
@@ -194,7 +194,7 @@ docker exec shields env | grep GH_
 
 ### Slow Badge Generation
 
-Varnish caches badges to improve performance. First requests may be slow; subsequent requests should be fast.
+[Varnish 7.7.3](https://github.com/beevelop/docker-varnish/releases/tag/v2026.12.1) uses a 128 MB in-memory cache with a one-hour default TTL and grace period. Recreating the proxy clears that cache. The first request for a badge goes to Shields.
 
 ### Container not healthy
 
