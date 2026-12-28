@@ -19,7 +19,9 @@ journal and MongoDB state. Before upgrading, pause inputs, drain the journal,
 take an Elasticsearch snapshot and back up MongoDB. Rehearse the upgrade and
 rollback on a separate host using restored data.
 
-- Keep MongoDB 8.0. The [compatibility matrix](https://go2docs.graylog.org/current/downloading_and_installing_graylog/compatibility_matrix.htm)
+- Pin `MONGO_IMAGE=mongo:8.0` while upgrading Graylog if your database is on
+  8.0. Upgrade MongoDB separately after verifying Graylog. The
+  [compatibility matrix](https://go2docs.graylog.org/current/downloading_and_installing_graylog/compatibility_matrix.htm)
   lists MongoDB 7.x through 8.3.x for Graylog 7.2. MongoDB 9 is outside this range.
 - This stack retains the existing Elasticsearch 7 volume for compatibility.
   Graylog 7 rejects Elasticsearch 9 and deprecates the Elasticsearch backend.
@@ -36,6 +38,33 @@ rollback on a separate host using restored data.
 - Send a test message and verify search before restoring input traffic.
   For rollback, restore the matching data backups, old secrets and previous
   versions together.
+
+## Upgrading the standalone MongoDB from 8.0 to 8.3
+
+New deployments use MongoDB 8.3. For an existing 8.0 volume, follow the
+[standalone upgrade procedure](https://www.mongodb.com/docs/manual/release-notes/8.3-upgrade-from-8.0-standalone/).
+Check the host kernel against [SERVER-125742](https://jira.mongodb.org/browse/SERVER-125742)
+before restarting MongoDB.
+
+1. Pause inputs, drain the journal and stop Graylog. Back up MongoDB and
+   verify that you can restore it. With 8.0 still running, check the feature
+   compatibility version (FCV).
+
+   ```bash
+   docker exec graylog-mongodb mongosh --quiet --eval 'db.adminCommand({getParameter: 1, featureCompatibilityVersion: 1})'
+   ```
+
+2. Proceed only at FCV `8.0`. Shut down MongoDB cleanly, set
+   `MONGO_IMAGE=mongo:8.3` and recreate only the `mongodb` service with the
+   same project name and volume. Check the logs and run the FCV check again.
+3. Leave FCV at `8.0` while you restart Graylog and verify logins, existing
+   streams, dashboards and test message ingestion. After a successful
+   observation period, enable 8.3 features deliberately. This step can
+   complicate rollback. Keep the pre-upgrade backup.
+
+   ```bash
+   docker exec graylog-mongodb mongosh --quiet --eval 'db.adminCommand({setFeatureCompatibilityVersion: "8.3", confirm: true})'
+   ```
 
 ## Quick Start
 
@@ -103,7 +132,12 @@ This service includes all required backing stores:
 
 **Note:** Elasticsearch requires `vm.max_map_count=262144`. See Troubleshooting section.
 
-MongoDB sets `GLIBC_TUNABLES=glibc.pthread.rseq=1` to disable TCMalloc's incompatible rseq path on newer Linux kernels ([SERVER-121912](https://jira.mongodb.org/browse/SERVER-121912)).
+The stack keeps the existing `glibc.pthread.rseq=1` workaround for MongoDB.
+The official 8.3 image recommends `glibc.pthread.rseq=0` for performance.
+On a supported host, set `MONGO_GLIBC_TUNABLES=glibc.pthread.rseq=0` to use
+the image setting. Check [SERVER-125742](https://jira.mongodb.org/browse/SERVER-125742)
+first. Linux 6.19 through 7.0.13 is affected by an allocator issue. Upgrade
+affected kernels before deploying, even with the workaround.
 
 See [Service Dependency Graph](../../docs/DEPENDENCIES.md) for details.
 
@@ -113,7 +147,7 @@ See [Service Dependency Graph](../../docs/DEPENDENCIES.md) for details.
 |-----------|-------|---------|
 | graylog | graylog/graylog:7.2.3-1 | Log management web interface and API |
 | graylog-elasticsearch | docker.elastic.co/elasticsearch/elasticsearch:7.17.29 | Search and indexing engine |
-| graylog-mongodb | mongo:8.0 | Configuration and metadata storage |
+| graylog-mongodb | mongo:8.3 | Configuration and metadata storage |
 
 ## Environment Variables
 
