@@ -16,6 +16,27 @@ role password and review `pg_hba.conf` separately. Changing the environment
 alone does not remove existing trust rules. Use Traefik for HTTP access.
 Port 5000 is now internal to the stack.
 
+## Upgrade notes
+
+Follow the [PostgreSQL major upgrade guide](../../docs/POSTGRES_UPGRADE.md)
+before changing database majors. Drain Celery jobs and stop producers
+before replacing the broker. The bundled broker has no named data volume.
+For an external persistent cluster, follow the [RabbitMQ upgrade path](https://www.rabbitmq.com/docs/4.4/upgrade)
+through 4.2 before a rolling transition from 3.13 to 4.4.
+
+Generate a distinct `RABBITMQ_PASS` with `openssl rand -hex 32`. Remove
+any previous `CELERY_BROKER_URL` using guest credentials to use the bundled
+broker. The new `cabot` account is created only on an empty broker. For
+reused storage, provision the account and permissions on the default vhost
+before changing clients. Verify a test notification and periodic check.
+
+Cabot 0.11.16 uses Celery 4.2 and Kombu 4.2. The internal RabbitMQ config
+explicitly permits [transient non-exclusive queues](https://www.rabbitmq.com/docs/4.4/queues)
+for worker discovery and replies. RabbitMQ 4.4 otherwise rejects the
+worker's queue declarations. Keep the broker private and revisit this
+compatibility setting before upgrading the broker again. The worker probe
+requires an actual Celery ping reply.
+
 ## Quick Start
 
 ### Using bc CLI (Recommended)
@@ -37,11 +58,9 @@ DJANGO_SECRET_KEY=your_secure_random_secret_key_here
 WWW_HTTP_HOST=cabot.example.com
 WWW_SCHEME=https
 CABOT_IMAGE=cabotapp/cabot:0.11.16
-POSTGRES_IMAGE=postgres:17-alpine
-RABBITMQ_IMAGE=rabbitmq:3.13-alpine
 CABOT_PLUGINS_ENABLED=cabot_alert_twilio,cabot_alert_email,cabot_alert_slack
 DJANGO_SETTINGS_MODULE=cabot.settings
-CELERY_BROKER_URL=amqp://guest:guest@rabbitmq:5672//
+RABBITMQ_PASS=replace_with_a_random_hex_password
 LOG_FILE=/dev/null
 HTTP_USER_AGENT=Cabot
 EOF
@@ -74,11 +93,9 @@ DJANGO_SECRET_KEY=your_secure_random_secret_key_here
 WWW_HTTP_HOST=cabot.example.com
 WWW_SCHEME=https
 CABOT_IMAGE=cabotapp/cabot:0.11.16
-POSTGRES_IMAGE=postgres:17-alpine
-RABBITMQ_IMAGE=rabbitmq:3.13-alpine
 CABOT_PLUGINS_ENABLED=cabot_alert_twilio,cabot_alert_email,cabot_alert_slack
 DJANGO_SETTINGS_MODULE=cabot.settings
-CELERY_BROKER_URL=amqp://guest:guest@rabbitmq:5672//
+RABBITMQ_PASS=replace_with_a_random_hex_password
 LOG_FILE=/dev/null
 HTTP_USER_AGENT=Cabot
 EOF
@@ -129,7 +146,7 @@ See [Service Dependency Graph](../../docs/DEPENDENCIES.md) for details.
 | `DJANGO_SECRET_KEY` | Django secret key (generate securely) | `your_random_key` |
 | `WWW_HTTP_HOST` | Public hostname | `cabot.example.com` |
 | `DATABASE_URL` | PostgreSQL connection string | `postgres://postgres:<DB_PASS>@postgres:5432/postgres` |
-| `CELERY_BROKER_URL` | RabbitMQ connection string | `amqp://guest:guest@rabbitmq:5672//` |
+| `RABBITMQ_PASS` | Password for the bundled RabbitMQ user | Generate with `openssl rand -hex 32` |
 
 ### Email Configuration
 
@@ -145,6 +162,7 @@ See [Service Dependency Graph](../../docs/DEPENDENCIES.md) for details.
 
 | Variable | Description | Default |
 |----------|-------------|---------|
+| `CELERY_BROKER_URL` | External broker override | `amqp://cabot:<RABBITMQ_PASS>@rabbitmq:5672//` |
 | `COMPOSE_PROJECT_NAME` | Docker Compose project name | `cabot` |
 | `WWW_SCHEME` | URL scheme | `https` |
 | `CABOT_PLUGINS_ENABLED` | Enabled alert plugins | `cabot_alert_twilio,cabot_alert_email,cabot_alert_slack` |
