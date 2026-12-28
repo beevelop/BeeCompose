@@ -1,7 +1,7 @@
 name: statping
 services:
   postgres_statping:
-    image: ${POSTGRES_IMAGE:-postgres:17-alpine}
+    image: ${POSTGRES_IMAGE:-postgres:19-alpine}
     container_name: statping-postgres
     volumes:
       - postgres_data:/var/lib/postgresql/data
