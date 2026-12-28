@@ -20,6 +20,9 @@ docker compose --env-file .env.local --profile '*' config --images | sort -u
 ```
 
 - Zabbix needs **both** server and web assignments to preserve a shared pin.
+- Monica requires a PHP-FPM tag such as `5.0.0-beta.5-fpm-alpine` for both
+  the application and public assets. [Back up uploads](../services/monica/README.md#upgrading-from-apache)
+  before replacing an Apache deployment.
 - phpMyAdmin now uses LinuxServer. To preserve an existing upstream image pin
   for rollback, use `PMA_IMAGE=phpmyadmin/phpmyadmin:<tag>`. Remove the override
   to adopt the [new default](../services/phpmyadmin/README.md#configuration-notes).
