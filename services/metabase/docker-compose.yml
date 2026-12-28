@@ -1,7 +1,7 @@
 name: metabase
 services:
   database:
-    image: ${POSTGRES_IMAGE:-postgres:15-alpine}
+    image: ${POSTGRES_IMAGE:-postgres:19-alpine}
     container_name: metabase-postgres
     volumes:
       - postgres_data:/var/lib/postgresql/data
@@ -27,7 +27,7 @@ services:
         max-file: "50"
 
   metabase:
-    image: ${METABASE_IMAGE:-metabase/metabase:v0.65.9.4}
+    image: ${METABASE_IMAGE:-metabase/metabase:v0.66.3.3}
     container_name: metabase
     depends_on:
       database:
