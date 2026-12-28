@@ -2,6 +2,13 @@
 # Run the pinned Sentry loader with read-only fixtures and no backing services.
 set -euo pipefail
 compose=("$@")
+# Dependabot tracks both Kafka roles as one dependency and needs a single default.
+if ! "${compose[@]}" config --format json |
+  jq -e '.services.kafka.image == .services["kafka-init"].image' >/dev/null; then
+  echo "Kafka broker and initialization image defaults must match" >&2
+  exit 1
+fi
+
 fixtures=$(mktemp -d)
 trap 'rm -rf "$fixtures"' EXIT
 mkdir "$fixtures"/{python,yaml,both}

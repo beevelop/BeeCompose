@@ -11,7 +11,7 @@ name: traefik
 services:
 
   traefik:
-    image: ${TRAEFIK_IMAGE:-traefik:v3.7.22}
+    image: ${TRAEFIK_IMAGE:-traefik:v3.8.3}
     container_name: traefik
     depends_on:
       traefik-init:
