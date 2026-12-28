@@ -66,7 +66,7 @@ services:
       - n8n
     restart: unless-stopped
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-n8n} -d ${DB_NAME:-n8n}"]
+      test: [ "CMD", "pg_isready", "-h", "127.0.0.1", "-U", "${DB_USER:-n8n}", "-d", "${DB_NAME:-n8n}" ]
       interval: 10s
       timeout: 5s
       retries: 5

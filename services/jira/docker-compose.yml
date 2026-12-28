@@ -57,7 +57,7 @@ services:
       - jira
     restart: unless-stopped
     healthcheck:
-      test: [ "CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-jira} -d ${POSTGRES_DB:-jira}" ]
+      test: [ "CMD", "pg_isready", "-h", "127.0.0.1", "-U", "${POSTGRES_USER:-jira}", "-d", "${POSTGRES_DB:-jira}" ]
       interval: 10s
       timeout: 5s
       retries: 5
