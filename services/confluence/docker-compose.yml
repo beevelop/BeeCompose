@@ -58,7 +58,7 @@ services:
       - confluence
     restart: unless-stopped
     healthcheck:
-      test: [ "CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-confluence} -d ${POSTGRES_DB:-confluence}" ]
+      test: [ "CMD", "pg_isready", "-h", "127.0.0.1", "-U", "${POSTGRES_USER:-confluence}", "-d", "${POSTGRES_DB:-confluence}" ]
       interval: 10s
       timeout: 5s
       retries: 5
