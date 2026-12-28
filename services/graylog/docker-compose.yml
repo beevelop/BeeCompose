@@ -92,7 +92,7 @@ services:
       - "traefik.docker.network=traefik_default"
 
   mongodb:
-    image: ${MONGO_IMAGE:-mongo:8.0}
+    image: ${MONGO_IMAGE:-mongo:8.3}
     container_name: graylog-mongodb
     volumes:
       - mongo_data:/data/db
