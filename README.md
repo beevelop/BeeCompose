@@ -79,6 +79,7 @@ Review image scan results and upstream support status before exposing any servic
 - **Monica and Sentry** users must preserve their existing `APP_KEY` and
   `SENTRY_SECRET_KEY` in the private deployment file. Do this before updating.
   Never generate replacement keys for an existing database without a migration.
+- **[Monica on Apache](services/monica/README.md#upgrading-from-apache)** users must copy uploads out of the old container before recreating it.
 - **Before pulling a new stack**, compare the rendered images against your
   running deployment. Preserve the existing Compose file or OCI digest,
   secrets and tested backups. The CI startup tests use fresh volumes.
