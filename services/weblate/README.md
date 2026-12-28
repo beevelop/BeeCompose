@@ -10,6 +10,12 @@ This is a **Docker Compose OCI artifact**, not a traditional Docker image. It co
 
 ## Upgrade notes
 
+Follow the [PostgreSQL major upgrade guide](../../docs/POSTGRES_UPGRADE.md)
+before switching an existing database to PostgreSQL 19.
+Drain queued tasks before recreating Redis. This stack has no named
+Redis volume. Keep the Weblate data volume and database backup together.
+Check a repository update and translation task after restarting the workers.
+
 Earlier versions passed `ADMIN_PASSWORD` and `SECRET_KEY` to Weblate under
 unused names. Leave both new overrides unset on upgrade to preserve the admin
 password and the generated key in the data volume. Review mail settings and
@@ -112,8 +118,8 @@ See [Service Dependency Graph](../../docs/DEPENDENCIES.md) for details.
 | Container | Image | Purpose |
 |-----------|-------|---------|
 | weblate | weblate/weblate:2026.12.2.0 | Translation management web application |
-| weblate-postgres | postgres:17-alpine | PostgreSQL database |
-| weblate-redis | redis:7-alpine | Caching and task queue |
+| weblate-postgres | postgres | PostgreSQL database |
+| weblate-redis | redis | Caching and task queue |
 | weblate-memcached | memcached:1.6-alpine | Session caching |
 
 ## Environment Variables

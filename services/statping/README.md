@@ -8,6 +8,13 @@ Open-source status page and monitoring solution for websites and applications wi
 
 This is a **Docker Compose OCI artifact**, not a traditional Docker image. It contains a complete docker-compose.yml configuration that you can deploy directly using Docker 25.0+.
 
+## Upgrade notes
+
+Follow the [PostgreSQL major upgrade guide](../../docs/POSTGRES_UPGRADE.md)
+before switching an existing database to PostgreSQL 19.
+Keep the Statping application volume with the matching database backup.
+Verify the monitor list, recent status history and a test check after restore.
+
 ## Quick Start
 
 ### Using bc CLI (Recommended)
@@ -67,7 +74,7 @@ See [Service Dependency Graph](../../docs/DEPENDENCIES.md) for details.
 | Container | Image | Purpose |
 |-----------|-------|---------|
 | statping | adamboutcher/statping-ng:v0.90.78 | Status page web application |
-| statping-postgres | postgres:17-alpine | PostgreSQL database |
+| statping-postgres | postgres | PostgreSQL database |
 
 ## Environment Variables
 

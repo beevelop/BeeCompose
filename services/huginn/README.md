@@ -8,6 +8,14 @@ Huginn is a system for building agents that perform automated tasks for you onli
 
 This is a **Docker Compose OCI artifact**, not a traditional Docker image. It contains a complete docker-compose.yml configuration that you can deploy directly using Docker 25.0+.
 
+## Upgrade notes
+
+Follow the [PostgreSQL major upgrade guide](../../docs/POSTGRES_UPGRADE.md)
+before switching an existing database to PostgreSQL 19.
+Set `DB_NAME` to the actual database, even if it differs from `DB_USER`.
+The setting controls initialization on an empty volume. It cannot rename
+an existing database. Preserve credentials and test a scheduled agent.
+
 ## Quick Start
 
 ### Using bc CLI (Recommended)
@@ -67,7 +75,7 @@ See [Service Dependency Graph](../../docs/DEPENDENCIES.md) for details.
 | Container | Image | Purpose |
 |-----------|-------|---------|
 | huginn | ghcr.io/huginn/huginn:latest | Automation platform and web interface |
-| huginn-postgres | postgres:17-alpine | PostgreSQL database backend |
+| huginn-postgres | postgres | PostgreSQL database backend |
 
 ## Environment Variables
 

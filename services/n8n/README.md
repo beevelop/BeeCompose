@@ -12,6 +12,25 @@ This is a **Docker Compose OCI artifact**, not a traditional Docker image. It co
 
 Traefik counts as one trusted proxy. Set `N8N_PROXY_HOPS` to the actual number of trusted hops. The editor and webhook URLs use HTTPS at `SERVICE_DOMAIN`. `EXECUTIONS_DATA_MAX_AGE` controls retention in hours and defaults to 336.
 
+## Upgrade notes
+
+Follow the [PostgreSQL major upgrade guide](../../docs/POSTGRES_UPGRADE.md)
+before switching an existing database to PostgreSQL 18.
+The [n8n support policy](https://github.com/n8n-io/n8n-docs/blob/main/docs/deploy/host-n8n/configure-n8n/choose-n8ns-database.md#supported-postgresql-versions)
+adds PostgreSQL 19 at 19.1. Use PostgreSQL 18 for this upgrade.
+
+While still on 2.x, export **Settings → Migration Report** and fix
+incompatible workflows. The report disappears in 3.5. Back up PostgreSQL,
+`n8n_data` and the original `N8N_ENCRYPTION_KEY` together. n8n 3 enables key
+rotation and moves `binaryData` to `storage` inside the mounted user directory.
+
+Check removed nodes, Slack signing secrets, community packages and editor
+proxy headers against the [3.0 changes](https://github.com/n8n-io/n8n-docs/blob/main/docs/changelog/v30-breaking-changes.md).
+Leave unverified packages disabled. The runner is built in. Set
+`N8N_RUNNERS_TASK_TIMEOUT` in seconds if Code tasks need longer than
+the new 60-second default. Test a credential-backed workflow and a production
+webhook before resuming scheduled runs.
+
 ## Quick Start
 
 ### Using bc CLI (Recommended)
@@ -81,7 +100,7 @@ See [Service Dependency Graph](../../docs/DEPENDENCIES.md) for details.
 | Container | Image | Purpose |
 |-----------|-------|---------|
 | n8n | n8nio/n8n | Workflow automation platform |
-| n8n-postgres | postgres:16-alpine | PostgreSQL database for n8n data |
+| n8n-postgres | postgres | PostgreSQL database for n8n data |
 
 ## Environment Variables
 
@@ -100,8 +119,9 @@ See [Service Dependency Graph](../../docs/DEPENDENCIES.md) for details.
 | `COMPOSE_PROJECT_NAME` | Docker Compose project name | `n8n` |
 | `DB_USER` | PostgreSQL username | `n8n` |
 | `DB_NAME` | PostgreSQL database name | `n8n` |
-| `N8N_IMAGE` | n8n image reference | `n8nio/n8n:2.50.11` |
-| `POSTGRES_IMAGE` | PostgreSQL image reference | `postgres:16-alpine` |
+| `N8N_IMAGE` | n8n image reference | See `docker-compose.yml` |
+| `POSTGRES_IMAGE` | PostgreSQL image reference | See `docker-compose.yml` |
+| `N8N_RUNNERS_TASK_TIMEOUT` | Code task timeout in seconds | `60` |
 | `TZ` | Timezone for workflow scheduling (IANA format) | `UTC` |
 
 ## Volumes
