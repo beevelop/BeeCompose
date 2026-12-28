@@ -10,6 +10,8 @@ This is a **Docker Compose OCI artifact**, not a traditional Docker image. It co
 
 ## Quick Start
 
+The [Compose file](docker-compose.yml) supplies both image versions. If you copied an older example, remove the `SHIELDS_IMAGE` and `VARNISH_IMAGE` pins to follow the stack defaults, or update each pin explicitly.
+
 ### Using bc CLI (Recommended)
 
 ```bash
@@ -17,8 +19,6 @@ This is a **Docker Compose OCI artifact**, not a traditional Docker image. It co
 cat > .env.shields << 'EOF'
 COMPOSE_PROJECT_NAME=shields
 SERVICE_DOMAIN=shields.example.com
-SHIELDS_IMAGE=beevelop/shields:v2026.12.1
-VARNISH_IMAGE=beevelop/varnish:v2021.06.1
 GH_CLIENT_ID=
 GH_CLIENT_SECRET=
 EOF
@@ -39,8 +39,6 @@ bc shields ps
 cat > .env.shields << 'EOF'
 COMPOSE_PROJECT_NAME=shields
 SERVICE_DOMAIN=shields.example.com
-SHIELDS_IMAGE=beevelop/shields:v2026.12.1
-VARNISH_IMAGE=beevelop/varnish:v2021.06.1
 GH_CLIENT_ID=
 GH_CLIENT_SECRET=
 EOF
@@ -63,8 +61,8 @@ docker compose -f oci://ghcr.io/beevelop/shields:latest --env-file .env.shields 
 
 | Container | Image | Purpose |
 |-----------|-------|---------|
-| shields | beevelop/shields:v2026.12.1 | Shields.io badge generator |
-| shields-varnish | beevelop/varnish:v2021.06.1 | Caching proxy for performance |
+| shields | `beevelop/shields` | Shields.io badge generator |
+| shields-varnish | `beevelop/varnish` | Caching proxy for performance |
 
 ## Environment Variables
 
@@ -79,8 +77,8 @@ docker compose -f oci://ghcr.io/beevelop/shields:latest --env-file .env.shields 
 | Variable | Description | Default |
 |----------|-------------|---------|
 | `COMPOSE_PROJECT_NAME` | Docker Compose project name | `shields` |
-| `SHIELDS_IMAGE` | Shields image reference | `beevelop/shields:v2026.12.1` |
-| `VARNISH_IMAGE` | Varnish image reference | `beevelop/varnish:v2021.06.1` |
+| `SHIELDS_IMAGE` | Shields image reference | [Compose default](docker-compose.yml) |
+| `VARNISH_IMAGE` | Varnish image reference | [Compose default](docker-compose.yml) |
 | `GH_CLIENT_ID` | GitHub OAuth App client ID | (empty) |
 | `GH_CLIENT_SECRET` | GitHub OAuth App client secret | (empty) |
 
@@ -88,10 +86,10 @@ docker compose -f oci://ghcr.io/beevelop/shields:latest --env-file .env.shields 
 
 ### Test Badge Generation
 
-Generate a test badge to verify the service is working:
+The root URL redirects to a local SVG badge over HTTPS. This server provides SVG badges by default. PNG output requires a separate rasterizer.
 
 ```bash
-curl -I "https://shields.example.com/badge/status-working-brightgreen"
+curl -IL "https://shields.example.com/"
 ```
 
 ### Configure GitHub OAuth (Recommended)
@@ -181,7 +179,7 @@ docker exec shields-varnish varnishadm "ban req.url ~ ."
 
 2. Test the backend directly (bypassing cache):
    ```bash
-   docker exec shields curl -I http://backend/badge/test-badge-green
+   docker exec shields node -e "fetch('http://127.0.0.1/badge/test-ok-green.svg').then(r => { console.log(r.status); process.exit(r.ok ? 0 : 1) })"
    ```
 
 ### GitHub API Rate Limited
@@ -189,7 +187,7 @@ docker exec shields-varnish varnishadm "ban req.url ~ ."
 If you see rate limit errors, configure GitHub OAuth (see above). Verify credentials are set:
 
 ```bash
-docker exec shields env | grep GH_
+docker exec shields node -e "for (const key of ['GH_CLIENT_ID','GH_CLIENT_SECRET']) console.log(key, process.env[key] ? 'set' : 'missing')"
 ```
 
 ### Slow Badge Generation

@@ -1,12 +1,12 @@
 name: shields
 services:
   shields:
-    image: ${SHIELDS_IMAGE:-beevelop/shields:v2026.12.1}
+    image: ${SHIELDS_IMAGE:-beevelop/shields:v2026.12.2}
     container_name: shields
     environment:
       GH_CLIENT_ID: ${GH_CLIENT_ID:-}
       GH_CLIENT_SECRET: ${GH_CLIENT_SECRET:-}
-      INFOSITE: http://${SERVICE_DOMAIN:-example.com}
+      INFOSITE: https://${SERVICE_DOMAIN:-example.com}/badge/shields-online-brightgreen.svg
     networks:
       shields:
         aliases:
