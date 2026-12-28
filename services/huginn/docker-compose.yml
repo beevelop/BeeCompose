@@ -39,18 +39,21 @@ services:
       - "traefik.docker.network=traefik_default"
 
   postgres:
-    image: ${POSTGRES_IMAGE:-postgres:17-alpine}
+    image: ${POSTGRES_IMAGE:-postgres:19-alpine}
     container_name: huginn-postgres
     volumes:
       - postgres_data:/var/lib/postgresql/data
     environment:
+      # Keep the named volume in use on both sides of the PostgreSQL 18 layout change.
+      PGDATA: /var/lib/postgresql/data
       POSTGRES_USER: ${DB_USER:-huginn}
+      POSTGRES_DB: ${DB_NAME:-huginn}
       POSTGRES_PASSWORD: ${DB_PASS:-Swordfish}
     networks:
       - huginn
     restart: unless-stopped
     healthcheck:
-      test: [ "CMD-SHELL", "pg_isready -U ${DB_USER:-huginn}" ]
+      test: [ "CMD", "pg_isready", "-h", "127.0.0.1", "-U", "${DB_USER:-huginn}", "-d", "${DB_NAME:-huginn}" ]
       interval: 10s
       timeout: 5s
       retries: 5

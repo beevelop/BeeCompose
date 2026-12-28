@@ -144,7 +144,7 @@ docker compose -f docker-compose.yml -f docker-compose.tunnel.yml up -d
 | Variable | Description | Default |
 |----------|-------------|---------|
 | `COMPOSE_PROJECT_NAME` | Docker Compose project name | `cloudflared` |
-| `CLOUDFLARED_IMAGE` | cloudflared image reference | `cloudflare/cloudflared:2026.12.0` |
+| `CLOUDFLARED_IMAGE` | cloudflared image reference | `cloudflare/cloudflared:2026.12.2` |
 
 ## Deployment Modes
 

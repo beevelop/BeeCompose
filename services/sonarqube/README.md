@@ -8,6 +8,26 @@ Continuous code quality inspection platform for detecting bugs, vulnerabilities,
 
 This is a **Docker Compose OCI artifact**, not a traditional Docker image. It contains a complete docker-compose.yml configuration that you can deploy directly using Docker 25.0+.
 
+## Check the active database before upgrading
+
+The stack now passes `SONAR_JDBC_*` to SonarQube. Older configurations used
+`SONARQUBE_JDBC_*`, which can leave the application on embedded H2 even
+with a healthy PostgreSQL container. **Back up both volumes before updating.**
+Check the database type under Administration → System and inspect the startup
+logs for the JDBC URL. Check PostgreSQL for application tables with
+`docker exec sonarqube-db psql -U sonar -d sonar -c '\dt'` using your actual
+credentials.
+
+If you used H2, switching to PostgreSQL starts a separate instance. It does
+not import H2 data. Keep the previous stack and volumes until you have a
+tested migration or reanalysis plan. If already using PostgreSQL, keep the
+same login, password and database. Review the [PostgreSQL upgrade guide](../../docs/POSTGRES_UPGRADE.md)
+before changing major versions. Verify existing projects and permissions
+before reopening access. An application awaiting a schema migration reports
+unhealthy until an administrator completes the upgrade at `/setup`.
+Traefik can omit unhealthy containers. For maintenance, forward the internal
+port 9000 over a private connection and visit the setup path directly.
+
 ## Quick Start
 
 ### Using bc CLI (Recommended)
@@ -21,7 +41,9 @@ sudo sysctl -w fs.file-max=131072
 cat > .env.sonarqube << 'EOF'
 COMPOSE_PROJECT_NAME=sonarqube
 SERVICE_DOMAIN=sonarqube.example.com
+DB_PASS=replace_with_a_unique_password
 EOF
+# Set DB_PASS in .env.sonarqube before starting.
 
 # 3. Deploy
 bc sonarqube up
@@ -43,7 +65,9 @@ sudo sysctl -w fs.file-max=131072
 cat > .env.sonarqube << 'EOF'
 COMPOSE_PROJECT_NAME=sonarqube
 SERVICE_DOMAIN=sonarqube.example.com
+DB_PASS=replace_with_a_unique_password
 EOF
+# Set DB_PASS in .env.sonarqube before starting.
 
 # 3. Deploy from GHCR
 docker compose -f oci://ghcr.io/beevelop/sonarqube:latest --env-file .env.sonarqube up -d --pull always
@@ -82,7 +106,7 @@ See [Service Dependency Graph](../../docs/DEPENDENCIES.md) for details.
 | Container | Image | Purpose |
 |-----------|-------|---------|
 | sonarqube | sonarqube:26.12.0.136340-community | SonarQube analysis server |
-| sonarqube-db | postgres:17-alpine | PostgreSQL database |
+| sonarqube-db | postgres | PostgreSQL database |
 
 ## Environment Variables
 
@@ -91,6 +115,7 @@ See [Service Dependency Graph](../../docs/DEPENDENCIES.md) for details.
 | Variable | Description | Example |
 |----------|-------------|---------|
 | `SERVICE_DOMAIN` | Domain for SonarQube | `sonarqube.example.com` |
+| `DB_PASS` | PostgreSQL password shared with SonarQube | Generate with `openssl rand -hex 32` |
 
 ### Optional
 
@@ -98,22 +123,24 @@ See [Service Dependency Graph](../../docs/DEPENDENCIES.md) for details.
 |----------|-------------|---------|
 | `COMPOSE_PROJECT_NAME` | Docker Compose project name | `sonarqube` |
 | `SONARQUBE_IMAGE` | SonarQube image reference | `sonarqube:26.12.0.136340-community` |
-| `POSTGRES_IMAGE` | PostgreSQL image reference | `postgres:17-alpine` |
+| `POSTGRES_IMAGE` | PostgreSQL image reference | See `docker-compose.yml` |
+| `DB_NAME` | PostgreSQL database | `sonar` |
+| `DB_USER` | PostgreSQL user | `sonar` |
 
 ### Internal (Pre-configured)
 
 | Variable | Value | Purpose |
 |----------|-------|---------|
-| `SONARQUBE_JDBC_URL` | `jdbc:postgresql://database:5432/sonar` | Database connection |
-| `SONARQUBE_JDBC_USERNAME` | `sonar` | Database user |
-| `SONARQUBE_JDBC_PASSWORD` | `sonar` | Database password |
+| `SONAR_JDBC_URL` | `jdbc:postgresql://database:5432/sonar` | Database connection |
+| `SONAR_JDBC_USERNAME` | `sonar` | Database user |
+| `SONAR_JDBC_PASSWORD` | From `DB_PASS` | Database password |
 
 ## Volumes
 
 | Volume | Purpose |
 |--------|---------|
 | `postgres_data` | PostgreSQL database files |
-| `sonarqube_data` | Analysis data and embedded database |
+| `sonarqube_data` | Search indexes and possible legacy H2 data |
 | `sonarqube_extensions` | Plugins and custom rules |
 | `sonarqube_logs` | Application logs |
 

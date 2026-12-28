@@ -1,7 +1,7 @@
 name: keycloak
 services:
   keycloak:
-    image: ${KEYCLOAK_IMAGE:-quay.io/keycloak/keycloak:26.8.2}
+    image: ${KEYCLOAK_IMAGE:-quay.io/keycloak/keycloak:26.8.4-2}
     container_name: keycloak
     depends_on:
       postgres:
@@ -49,11 +49,13 @@ services:
       - "traefik.docker.network=traefik_default"
 
   postgres:
-    image: ${POSTGRES_IMAGE:-postgres:17}
+    image: ${POSTGRES_IMAGE:-postgres:18}
     container_name: keycloak-postgres
     volumes:
       - postgres_data:/var/lib/postgresql/data
     environment:
+      # Keep the named volume in use on both sides of the PostgreSQL 18 layout change.
+      PGDATA: /var/lib/postgresql/data
       POSTGRES_DB: ${POSTGRES_DB:-keycloak}
       POSTGRES_USER: ${POSTGRES_USER:-keycloak}
       POSTGRES_PASSWORD: ${POSTGRES_PASS:-Swordfish}

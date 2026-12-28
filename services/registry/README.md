@@ -29,7 +29,7 @@ Set `REGISTRY_STORAGE_DELETE_ENABLED=false` to disable API deletion.
 cat > .env.registry << 'EOF'
 COMPOSE_PROJECT_NAME=registry
 SERVICE_DOMAIN=registry.example.com
-REGISTRY_IMAGE=registry:3.1.4
+REGISTRY_IMAGE=registry:3.1.5
 EOF
 
 # 2. Deploy
@@ -48,7 +48,7 @@ bc registry ps
 cat > .env.registry << 'EOF'
 COMPOSE_PROJECT_NAME=registry
 SERVICE_DOMAIN=registry.example.com
-REGISTRY_IMAGE=registry:3.1.4
+REGISTRY_IMAGE=registry:3.1.5
 EOF
 
 # 2. Deploy from GHCR
@@ -68,7 +68,7 @@ docker compose -f oci://ghcr.io/beevelop/registry:latest --env-file .env.registr
 
 | Container | Image | Purpose |
 |-----------|-------|---------|
-| registry | registry:3.1.4 | Docker Registry v2 API server |
+| registry | registry:3.1.5 | Docker Registry v2 API server |
 
 ## Environment Variables
 
@@ -83,7 +83,7 @@ docker compose -f oci://ghcr.io/beevelop/registry:latest --env-file .env.registr
 | Variable | Description | Default |
 |----------|-------------|---------|
 | `COMPOSE_PROJECT_NAME` | Docker Compose project name | `registry` |
-| `REGISTRY_IMAGE` | Registry image reference | `registry:3.1.4` |
+| `REGISTRY_IMAGE` | Registry image reference | `registry:3.1.5` |
 
 ## Volumes
 
@@ -91,6 +91,16 @@ docker compose -f oci://ghcr.io/beevelop/registry:latest --env-file .env.registr
 |--------|---------|
 | `registry_data` | Container image layers and manifests |
 | `registry_auth` | htpasswd authentication file |
+
+## Upgrading to Distribution 3.1.5
+
+The bundled filesystem storage, single htpasswd provider and loopback
+health probe need no extra configuration. If you have custom overrides,
+[review the 3.1.5 upgrade notes](https://github.com/distribution/distribution/releases/tag/v3.1.5).
+Configure only one authentication provider and point webhooks at their final
+URLs because redirects are no longer followed. If you previously ran garbage
+collection with a Redis descriptor cache, clear only the registry's blob
+descriptor cache before resuming service. Leave other Redis data intact.
 
 ## Post-Deployment
 

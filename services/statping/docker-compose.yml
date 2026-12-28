@@ -1,11 +1,13 @@
 name: statping
 services:
   postgres_statping:
-    image: ${POSTGRES_IMAGE:-postgres:17-alpine}
+    image: ${POSTGRES_IMAGE:-postgres:19-alpine}
     container_name: statping-postgres
     volumes:
       - postgres_data:/var/lib/postgresql/data
     environment:
+      # Keep the named volume in use on both sides of the PostgreSQL 18 layout change.
+      PGDATA: /var/lib/postgresql/data
       POSTGRES_PASSWORD: ${DB_PASS:-Swordfish}
       POSTGRES_USER: ${DB_USER:-statping}
       POSTGRES_DB: ${DB_NAME:-statping}
@@ -13,7 +15,7 @@ services:
       - statping
     restart: unless-stopped
     healthcheck:
-      test: [ "CMD-SHELL", "pg_isready -U ${DB_USER:-statping}" ]
+      test: [ "CMD", "pg_isready", "-h", "127.0.0.1", "-U", "${DB_USER:-statping}", "-d", "${DB_NAME:-statping}" ]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -28,7 +30,8 @@ services:
     image: ${STATPING_IMAGE:-adamboutcher/statping-ng:v0.90.78}
     container_name: statping
     depends_on:
-      - postgres_statping
+      postgres_statping:
+        condition: service_healthy
     volumes:
       - statping_data:/app
     environment:

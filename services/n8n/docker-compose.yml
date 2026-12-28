@@ -22,7 +22,7 @@ services:
       N8N_PORT: 5678
       N8N_PROTOCOL: https
       N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS: "true"
-      N8N_RUNNERS_ENABLED: ${N8N_RUNNERS_ENABLED:-true}
+      N8N_RUNNERS_TASK_TIMEOUT: ${N8N_RUNNERS_TASK_TIMEOUT:-60}
       NODE_ENV: production
       WEBHOOK_URL: https://${SERVICE_DOMAIN:-n8n.example.com}/
       GENERIC_TIMEZONE: ${TZ:-UTC}
@@ -57,6 +57,8 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
     environment:
+      # Keep the named volume in use on both sides of the PostgreSQL 18 layout change.
+      PGDATA: /var/lib/postgresql/data
       POSTGRES_DB: ${DB_NAME:-n8n}
       POSTGRES_USER: ${DB_USER:-n8n}
       POSTGRES_PASSWORD: ${DB_PASS:-Swordfish}

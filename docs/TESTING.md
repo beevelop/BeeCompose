@@ -31,6 +31,10 @@ This requires network access to GHCR.
 
 ## Runtime verification
 
+Hosted jobs retry image downloads up to twice within a shared five-minute
+budget. Database initialization, migrations, health probes and application
+checks still run once. A persistent pull error fails the job.
+
 Use a disposable Docker host. Never point tests at a deployed stack. Fixed
 container names, explicit volumes, ports and networks can collide across
 Compose projects. Set up the prerequisites in the service README first.

@@ -19,11 +19,13 @@ services:
         max-file: "50"
 
   postgres:
-    image: ${POSTGRES_IMAGE:-postgres:17-alpine}
+    image: ${POSTGRES_IMAGE:-postgres:19-alpine}
     container_name: weblate-postgres
     volumes:
       - postgres_data:/var/lib/postgresql/data
     environment:
+      # Keep the named volume in use on both sides of the PostgreSQL 18 layout change.
+      PGDATA: /var/lib/postgresql/data
       POSTGRES_DB: ${DB_NAME:-weblate}
       POSTGRES_USER: ${DB_USER:-weblate}
       POSTGRES_PASSWORD: ${DB_PASS:-Swordfish}
@@ -43,7 +45,7 @@ services:
         max-file: "50"
 
   redis:
-    image: ${REDIS_IMAGE:-redis:7-alpine}
+    image: ${REDIS_IMAGE:-redis:8-alpine}
     container_name: weblate-redis
     networks:
       - weblate

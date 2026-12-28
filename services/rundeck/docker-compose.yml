@@ -1,7 +1,7 @@
 name: rundeck
 services:
   rundeck:
-    image: ${RUNDECK_IMAGE:-jordan/rundeck:5.20.1}
+    image: ${RUNDECK_IMAGE:-jordan/rundeck:6.4.0}
     container_name: rundeck
     volumes:
       - rundeck_config:/etc/rundeck
@@ -13,6 +13,7 @@ services:
       - rundeck_app_logs:/var/lib/rundeck/logs
       - rundeck_storage:/var/lib/rundeck/var/storage
     environment:
+      RUNDECK_STORAGE_PASSWORD: "${RUNDECK_STORAGE_PASSWORD:-}"
       EXTERNAL_SERVER_URL: "https://${SERVICE_DOMAIN:-example.com}"
       RUNDECK_ADMIN_PASSWORD: "${RUNDECK_ADMIN_PASSWORD:-Swordfish}"
     networks:

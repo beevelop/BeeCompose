@@ -43,11 +43,13 @@ services:
       - "traefik.docker.network=traefik_default"
 
   postgresql:
-    image: ${POSTGRES_IMAGE:-postgres:17-alpine}
+    image: ${POSTGRES_IMAGE:-postgres:17.12-alpine}
     container_name: jira-postgres
     volumes:
       - postgres_data:/var/lib/postgresql/data
     environment:
+      # Keep the named volume in use on both sides of the PostgreSQL 18 layout change.
+      PGDATA: /var/lib/postgresql/data
       POSTGRES_USER: ${POSTGRES_USER:-jira}
       POSTGRES_PASSWORD: ${POSTGRES_PASS:-Swordfish}
       POSTGRES_DB: ${POSTGRES_DB:-jira}

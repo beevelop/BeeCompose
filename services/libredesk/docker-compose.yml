@@ -1,11 +1,13 @@
 name: libredesk
 services:
   db:
-    image: ${POSTGRES_IMAGE:-postgres:17-alpine}
+    image: ${POSTGRES_IMAGE:-postgres:19-alpine}
     container_name: libredesk-postgres
     volumes:
       - postgres_data:/var/lib/postgresql/data
     environment:
+      # Keep the named volume in use on both sides of the PostgreSQL 18 layout change.
+      PGDATA: /var/lib/postgresql/data
       POSTGRES_USER: libredesk
       POSTGRES_DB: libredesk
       POSTGRES_PASSWORD: ${DB_PASS:-}
@@ -70,7 +72,7 @@ services:
       - "traefik.docker.network=traefik_default"
 
   redis:
-    image: ${REDIS_IMAGE:-redis:7-alpine}
+    image: ${REDIS_IMAGE:-redis:8-alpine}
     container_name: libredesk-redis
     volumes:
       - redis_data:/data

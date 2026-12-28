@@ -12,6 +12,20 @@ This is a **Docker Compose OCI artifact**, not a traditional Docker image. It co
 
 The existing `KEYCLOAK_USER` and `KEYCLOAK_PASSWORD` variables now populate the bootstrap admin settings. They apply during initial setup. Readiness uses the internal management interface on port 9000.
 
+## Upgrade notes
+
+Follow the [PostgreSQL major upgrade guide](../../docs/POSTGRES_UPGRADE.md)
+before switching an existing database to PostgreSQL 18.
+[Keycloak 26.8.4 supports PostgreSQL 14 through 18](https://github.com/keycloak/keycloak/blob/26.8.4/docs/guides/server/templates/databases.adoc).
+Use PostgreSQL 18 for this upgrade.
+
+Preserve the realm database and custom providers. The
+[26.8.3 migration](https://github.com/keycloak/keycloak/blob/26.8.4/model/storage-private/src/main/java/org/keycloak/migration/migrators/MigrateTo26_8_3.java)
+records key sizes on existing generated AES providers. Allow Keycloak to run
+the migration before editing providers. Check realm login, token refresh and
+discovery URLs through Traefik. Bootstrap credentials do not reset an
+existing administrator.
+
 ## Quick Start
 
 ### Using bc CLI (Recommended)
@@ -75,7 +89,7 @@ See [Service Dependency Graph](../../docs/DEPENDENCIES.md) for details.
 | Container | Image | Purpose |
 |-----------|-------|---------|
 | keycloak | quay.io/keycloak/keycloak | Keycloak identity server |
-| keycloak-postgres | postgres:17 | PostgreSQL database |
+| keycloak-postgres | postgres | PostgreSQL database |
 
 ## Environment Variables
 
@@ -95,8 +109,8 @@ See [Service Dependency Graph](../../docs/DEPENDENCIES.md) for details.
 | `COMPOSE_PROJECT_NAME` | Docker Compose project name | `keycloak` |
 | `POSTGRES_DB` | PostgreSQL database name | `keycloak` |
 | `POSTGRES_USER` | PostgreSQL username | `keycloak` |
-| `KEYCLOAK_IMAGE` | Keycloak image reference | `quay.io/keycloak/keycloak:26.8.2` |
-| `POSTGRES_IMAGE` | PostgreSQL image reference | `postgres:17` |
+| `KEYCLOAK_IMAGE` | Keycloak image reference | See `docker-compose.yml` |
+| `POSTGRES_IMAGE` | PostgreSQL image reference | See `docker-compose.yml` |
 
 ## Volumes
 

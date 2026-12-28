@@ -12,6 +12,31 @@ This is a **Docker Compose OCI artifact**, not a traditional Docker image. It co
 
 The internal MongoDB endpoint is `mongodb:27017`. For SMTP, set `GRAYLOG_TRANSPORT_EMAIL_PORT` and the matching `USE_AUTH`, `USE_TLS` and `USE_SSL` options shown in `.env.example`. Use STARTTLS on 587 or implicit TLS on 465.
 
+## Upgrading from Graylog 6.3
+
+Keep `GRAYLOG_PASSWORD_SECRET` unchanged. Preserve the admin password hash,
+journal and MongoDB state. Before upgrading, pause inputs, drain the journal,
+take an Elasticsearch snapshot and back up MongoDB. Rehearse the upgrade and
+rollback on a separate host using restored data.
+
+- Keep MongoDB 8.0. The [compatibility matrix](https://go2docs.graylog.org/current/downloading_and_installing_graylog/compatibility_matrix.htm)
+  lists MongoDB 7.x through 8.3.x for Graylog 7.2. MongoDB 9 is outside this range.
+- This stack retains the existing Elasticsearch 7 volume for compatibility.
+  Graylog 7 rejects Elasticsearch 9 and deprecates the Elasticsearch backend.
+  Keep search on the private network. Plan a separate migration to Data Node
+  or a compatible OpenSearch version before Graylog 8. Changing the image
+  cannot convert existing Elasticsearch data.
+- Upgrade in stages through 7.0 and 7.1 to 7.2 using the `GRAYLOG_IMAGE`
+  override with a tested patch release for each step. After each restart,
+  wait for migrations, confirm the node is healthy and search historical logs.
+  Verify custom plugins against each target. Review
+  [7.0 API and token changes](https://go2docs.graylog.org/current/upgrading_graylog/upgrade_to_graylog_7.0.htm),
+  [7.1 AWS input permissions](https://go2docs.graylog.org/current/upgrading_graylog/upgrade_to_graylog_7.1.htm)
+  and [7.2 Sigma rule migration](https://go2docs.graylog.org/current/upgrading_graylog/upgrade_to_graylog_7.2.htm).
+- Send a test message and verify search before restoring input traffic.
+  For rollback, restore the matching data backups, old secrets and previous
+  versions together.
+
 ## Quick Start
 
 ### Using bc CLI (Recommended)
@@ -86,7 +111,7 @@ See [Service Dependency Graph](../../docs/DEPENDENCIES.md) for details.
 
 | Container | Image | Purpose |
 |-----------|-------|---------|
-| graylog | graylog/graylog:6.3.15 | Log management web interface and API |
+| graylog | graylog/graylog:7.2.3-1 | Log management web interface and API |
 | graylog-elasticsearch | docker.elastic.co/elasticsearch/elasticsearch:7.17.29 | Search and indexing engine |
 | graylog-mongodb | mongo:8.0 | Configuration and metadata storage |
 

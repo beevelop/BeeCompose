@@ -1,4 +1,5 @@
 x-cabot-settings: &cabot-settings
+  CELERY_BROKER_URL: ${CELERY_BROKER_URL:-amqp://cabot:${RABBITMQ_PASS:-Swordfish}@rabbitmq:5672//}
   ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@example.com}
   CABOT_FROM_EMAIL: ${CABOT_FROM_EMAIL:-cabot@example.com}
   EMAIL_HOST: ${EMAIL_HOST:-}
@@ -27,7 +28,6 @@ services:
       CABOT_PLUGINS_ENABLED: ${CABOT_PLUGINS_ENABLED:-cabot_alert_twilio,cabot_alert_email,cabot_alert_slack}
       DJANGO_SETTINGS_MODULE: ${DJANGO_SETTINGS_MODULE:-cabot.settings}
       DATABASE_URL: ${DATABASE_URL:-postgres://postgres:${DB_PASS:-Swordfish}@postgres:5432/postgres}
-      CELERY_BROKER_URL: ${CELERY_BROKER_URL:-amqp://guest:guest@rabbitmq:5672//}
       LOG_FILE: ${LOG_FILE:-/dev/null}
       HTTP_USER_AGENT: ${HTTP_USER_AGENT:-Cabot}
     networks:
@@ -41,11 +41,13 @@ services:
         max-file: "50"
 
   postgres:
-    image: ${POSTGRES_IMAGE:-postgres:17-alpine}
+    image: ${POSTGRES_IMAGE:-postgres:19-alpine}
     container_name: cabot-postgres
     volumes:
       - postgres_data:/var/lib/postgresql/data
     environment:
+      # Keep the named volume in use on both sides of the PostgreSQL 18 layout change.
+      PGDATA: /var/lib/postgresql/data
       POSTGRES_PASSWORD: ${DB_PASS:-Swordfish}
     networks:
       - cabot
@@ -63,13 +65,19 @@ services:
         max-file: "50"
 
   rabbitmq:
-    image: ${RABBITMQ_IMAGE:-rabbitmq:3.13-alpine}
+    image: ${RABBITMQ_IMAGE:-rabbitmq:4.4-alpine}
     container_name: cabot-rabbitmq
+    configs:
+      - source: cabot-rabbitmq
+        target: /etc/rabbitmq/conf.d/99-cabot.conf
+    environment:
+      RABBITMQ_DEFAULT_USER: cabot
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASS:-Swordfish}
     networks:
       - cabot
     restart: unless-stopped
     healthcheck:
-      test: [ "CMD", "rabbitmq-diagnostics", "-q", "ping" ]
+      test: [ "CMD", "rabbitmq-diagnostics", "-q", "check_port_connectivity" ]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -93,7 +101,6 @@ services:
       CABOT_PLUGINS_ENABLED: ${CABOT_PLUGINS_ENABLED:-cabot_alert_twilio,cabot_alert_email,cabot_alert_slack}
       DJANGO_SETTINGS_MODULE: ${DJANGO_SETTINGS_MODULE:-cabot.settings}
       DATABASE_URL: ${DATABASE_URL:-postgres://postgres:${DB_PASS:-Swordfish}@postgres:5432/postgres}
-      CELERY_BROKER_URL: ${CELERY_BROKER_URL:-amqp://guest:guest@rabbitmq:5672//}
       LOG_FILE: ${LOG_FILE:-/dev/null}
       HTTP_USER_AGENT: ${HTTP_USER_AGENT:-Cabot}
     networks:
@@ -134,13 +141,18 @@ services:
       CABOT_PLUGINS_ENABLED: ${CABOT_PLUGINS_ENABLED:-cabot_alert_twilio,cabot_alert_email,cabot_alert_slack}
       DJANGO_SETTINGS_MODULE: ${DJANGO_SETTINGS_MODULE:-cabot.settings}
       DATABASE_URL: ${DATABASE_URL:-postgres://postgres:${DB_PASS:-Swordfish}@postgres:5432/postgres}
-      CELERY_BROKER_URL: ${CELERY_BROKER_URL:-amqp://guest:guest@rabbitmq:5672//}
       LOG_FILE: ${LOG_FILE:-/dev/null}
       HTTP_USER_AGENT: ${HTTP_USER_AGENT:-Cabot}
     networks:
       - cabot
     command: celery worker -A cabot
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "celery -A cabot inspect ping -d celery@$$HOSTNAME --timeout=5 | grep -q pong"]
+      interval: 30s
+      timeout: 15s
+      retries: 5
+      start_period: 60s
     logging:
       driver: "json-file"
       options:
@@ -156,3 +168,9 @@ networks:
 volumes:
   postgres_data:
     name: ${COMPOSE_PROJECT_NAME:-cabot}_postgres_data
+
+configs:
+  cabot-rabbitmq:
+    # Cabot 0.11.16 uses Celery 4 and Kombu 4. Their reply queues need this opt-in.
+    content: |
+      deprecated_features.permit.transient_nonexcl_queues = true
