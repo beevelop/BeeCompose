@@ -88,7 +88,7 @@ services:
         max-file: "50"
 
   web:
-    image: ${MONICA_NGINX_IMAGE:-nginx:1.30.9-alpine-slim}
+    image: ${MONICA_NGINX_IMAGE:-nginx:1.31.0-alpine-slim}
     container_name: monica-web
     depends_on:
       monica:
