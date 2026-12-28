@@ -29,44 +29,75 @@ owned by the configured user. Adapt the service, database, project and env
 file to the running deployment. Include any extra roles, grants, extensions
 and databases in a customized backup and restore plan.
 
+Use the **deployed definition** for the backup. In a checkout, use the
+service directory and set `source_file=./docker-compose.yml`. If you deployed
+via `bc` or OCI, set `source_file` to the exact pinned artifact, for example
+`oci://ghcr.io/beevelop/metabase:v26.1.6` only if that is your deployed
+release. Avoid a floating tag. Use the same Compose project name as before.
+Run the backup in a private directory with no existing dump files.
+
 ```sh
+old_stack() { docker compose --env-file .env.metabase -f "${source_file:?set source_file}" "$@"; }
 umask 077
-docker compose --env-file .env.local exec -T database sh -ec \
-  'pg_dump -Fc -U "$POSTGRES_USER" "$POSTGRES_DB"' > metabase.dump
-docker compose --env-file .env.local exec -T database sh -ec \
+old_stack exec -T database sh -ec \
+  'pg_dump -Fc -U "$POSTGRES_USER" "$POSTGRES_DB"' > metabase.dump &&
+old_stack exec -T database sh -ec \
   'pg_dumpall --globals-only -U "$POSTGRES_USER"' > globals.sql
 ```
 
-Rehearse the restore on an isolated host. Stop the old stack without removing
-volumes. Keep the old image, Compose definition and stopped volume intact.
-Use a fresh destination volume for the new major version. For example, add
-a second Compose file named `migration.yml` and choose a **new, unused**
-volume name unique to this deployment.
+**Stop if either command fails.** Rehearse the restore on an isolated host.
+After a successful rehearsal and final backup, stop the old stack without
+removing volumes. Keep the old image, Compose definition and stopped volume intact.
+
+Set `target_file` to the new, pinned OCI reference or a path to the matching
+`services/metabase/docker-compose.yml` in the target release checkout.
+Set `POSTGRES_IMAGE` in a separate `.env.target` copy of your env file. Keep
+the original user, password, application database name and project name.
+Create `migration.yml` with a **new, unused** volume name unique to this
+deployment. On first startup, initialize only the maintenance database
+`postgres` so that `pg_restore --create` can create the original application
+database with its settings and access privileges. This example requires
+an application database named `metabase`, distinct from `postgres`.
 
 ```yaml
+services:
+  database:
+    environment:
+      POSTGRES_DB: postgres
 volumes:
   postgres_data:
     name: metabase_pg19_restore
 ```
 
-Set `POSTGRES_IMAGE` to the target version. Check the resolved volume and
-image with `docker compose config` using both files. Start only the database
-and restore into the empty database created by the image. Review the saved
-globals and recreate any missing roles before restoring. The example uses
-the original user and password supplied by Compose.
-
 ```sh
-dc() { docker compose --env-file .env.local -f docker-compose.yml -f migration.yml "$@"; }
-dc up -d --wait database
-dc exec -T database sh -ec \
-  'pg_restore --exit-on-error -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < metabase.dump
-dc exec -T database sh -ec 'vacuumdb --analyze-in-stages -U "$POSTGRES_USER" "$POSTGRES_DB"'
+new_stack() {
+  docker compose --env-file .env.target -f "${target_file:?set target_file}" -f migration.yml "$@"
+}
+new_stack config
 ```
 
-Verify database size, row counts, owners and grants. Keep the new volume
-mapping in every future invocation. The example uses manual Compose because
-a plain `bc` command would omit the override. Start the rest of the stack
-with `dc up -d`, check application migrations and validate reads and writes
-before reopening traffic. To roll back, stop the new stack and return to the
-old Compose definition, images, secrets and matching data snapshots. Reconcile
-any writes made after cutover before switching back.
+Inspect the resolved image and destination volume privately. Configuration
+output includes credentials. Run `new_stack up -d --wait database` only after
+confirming both. Review `globals.sql`. Recreate missing roles and tablespaces
+and apply relevant grants and `ALTER ROLE` settings, including those for the
+existing owner initialized by Compose. Preserve the configured login. Avoid
+blindly replaying password changes or duplicate role creation.
+
+```sh
+new_stack exec -T database sh -ec \
+  'pg_restore --exit-on-error --create -U "$POSTGRES_USER" -d postgres' < metabase.dump &&
+new_stack exec -T database sh -ec 'vacuumdb --analyze-in-stages -U "$POSTGRES_USER" metabase'
+```
+
+**Do not cut over if either step fails.** A partial restore can leave objects
+behind. Stop the destination stack, select another unused destination volume
+in `migration.yml` and repeat initialization and restore after fixing the error.
+Verify database settings, row counts, owners and grants. Remove just the
+`services` section from `migration.yml` to restore the normal database env
+setting. Retain the new volume mapping in every future invocation. The example
+uses manual Compose because a plain `bc` command would omit the override.
+Start the rest of the stack with `new_stack up -d`, check application migrations
+and validate reads and writes before reopening traffic. To roll back, stop
+the new stack and return to the old Compose definition, images, secrets and
+matching data snapshots. Reconcile any writes made after cutover before
+switching back.
