@@ -4,6 +4,19 @@
 
 Atlassian Crowd - centralized identity management for single sign-on (SSO) and user directory management across Atlassian and third-party applications.
 
+## PostgreSQL compatibility
+
+[Crowd 7.2 supported platforms](https://confluence.atlassian.com/display/CROWD072/Supported+Platforms)
+list PostgreSQL 17 as the highest supported major. Stay on 17 when changing
+`POSTGRES_IMAGE`. Moving from 17-alpine to the 17.12 patch uses the same
+data directory. Back up the database and application home together before
+upgrading. Preserve the existing database name, user and password. Changing
+the env file alone cannot reset credentials in a populated volume.
+
+The app waits for the `postgresql` readiness probe. Verify the connection
+using the application after startup, since the probe only checks that
+PostgreSQL accepts connections.
+
 ## What is an OCI Artifact?
 
 This is a **Docker Compose OCI artifact**, not a traditional Docker image. It contains a complete docker-compose.yml configuration that you can deploy directly using Docker 25.0+.
@@ -68,7 +81,7 @@ See [Service Dependency Graph](../../docs/DEPENDENCIES.md) for details.
 | Container | Image | Purpose |
 |-----------|-------|---------|
 | crowd | atlassian/crowd | Crowd application server |
-| crowd-postgres | postgres | PostgreSQL database |
+| crowd-postgres | postgres:17.12-alpine | PostgreSQL database |
 
 ## Environment Variables
 

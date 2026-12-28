@@ -4,6 +4,19 @@
 
 Atlassian Confluence - team collaboration and wiki software for creating, organizing, and sharing knowledge.
 
+## PostgreSQL compatibility
+
+[Confluence 10.2 supported platforms](https://confluence.atlassian.com/display/CONF102/Supported+Platforms)
+list PostgreSQL 17 as the highest supported major. Stay on 17 when changing
+`POSTGRES_IMAGE`. Moving from 17-alpine to the 17.12 patch uses the same
+data directory. Back up the database and application home together before
+upgrading. Preserve the existing database name, user and password. Changing
+the env file alone cannot reset credentials in a populated volume.
+
+The app waits for the `postgresql` readiness probe. Verify the connection
+using the application after startup, since the probe only checks that
+PostgreSQL accepts connections.
+
 ## What is an OCI Artifact?
 
 This is a **Docker Compose OCI artifact**, not a traditional Docker image. It contains a complete docker-compose.yml configuration that you can deploy directly using Docker 25.0+.
@@ -69,7 +82,7 @@ See [Service Dependency Graph](../../docs/DEPENDENCIES.md) for details.
 | Container | Image | Purpose |
 |-----------|-------|---------|
 | confluence | atlassian/confluence | Confluence application server |
-| confluence-postgres | postgres | PostgreSQL database |
+| confluence-postgres | postgres:17.12-alpine | PostgreSQL database |
 
 ## Environment Variables
 
@@ -185,7 +198,7 @@ JVM_MAXIMUM_MEMORY=4096m
 ```
 
 ### Database connection failed
-Verify PostgreSQL is healthy: `dc logs confluence-postgres`. Ensure credentials match in both services.
+Verify PostgreSQL is healthy: `dc logs postgresql`. Ensure credentials match in both services.
 
 ### Collaborative editing not working
 Check that port 8091 is accessible. Synchrony logs can be found in the Confluence container logs.

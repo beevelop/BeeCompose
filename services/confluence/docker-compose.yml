@@ -4,7 +4,8 @@ services:
     image: ${CONFLUENCE_IMAGE:-atlassian/confluence:10.2.23-ubi9-jdk21}
     container_name: confluence
     depends_on:
-      - postgresql
+      postgresql:
+        condition: service_healthy
     volumes:
       - confluence_data:/var/atlassian/application-data/confluence/
     environment:

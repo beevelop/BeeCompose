@@ -4,7 +4,8 @@ services:
     image: ${JIRA_IMAGE:-atlassian/jira-software:11.3.14-ubi9-jdk21}
     container_name: jira
     depends_on:
-      - postgresql
+      postgresql:
+        condition: service_healthy
     volumes:
       - jira_data:/var/atlassian/application-data/jira/
     environment:
