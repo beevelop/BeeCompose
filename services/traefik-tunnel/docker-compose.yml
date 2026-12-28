@@ -64,6 +64,9 @@ services:
         # TLS terminated at Cloudflare edge, no ACME needed
         # cloudflared sends HTTP traffic to port 80
         
+        core:
+          strictHTTPServersTransport: true
+
         api:
           dashboard: true
           insecure: false

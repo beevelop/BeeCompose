@@ -1,7 +1,7 @@
 name: gitlab
 services:
   database:
-    image: ${POSTGRES_IMAGE:-kkimurak/sameersbn-postgresql:17}
+    image: ${POSTGRES_IMAGE:-kkimurak/sameersbn-postgresql:18}
     container_name: gitlab-postgres
     volumes:
       - postgres_data:/var/lib/postgresql
@@ -28,7 +28,7 @@ services:
         max-file: "50"
 
   gitlab:
-    image: ${GITLAB_IMAGE:-sameersbn/gitlab:19.1.11}
+    image: ${GITLAB_IMAGE:-sameersbn/gitlab:19.7.0}
     container_name: gitlab
     depends_on:
       database:
@@ -54,6 +54,7 @@ services:
       # Core
       GITLAB_HOST: ${SERVICE_DOMAIN:-example.com}
       GITLAB_SSH_HOST: ${GITLAB_SSH_HOST:-${SERVICE_DOMAIN:-example.com}}
+      GITLAB_SSH_PORT: "${GITLAB_SSH_PORT:-${GIT_PORT:-2222}}"
       GITLAB_HTTPS: "true"
       GITLAB_HTTPS_HSTS_ENABLED: "false"
       # Secrets
@@ -68,10 +69,10 @@ services:
       GITLAB_NOTIFY_ON_BROKEN_BUILDS: ${GITLAB_NOTIFY_ON_BROKEN_BUILDS:-true}
       GITLAB_PROJECTS_SNIPPETS: ${GITLAB_PROJECTS_SNIPPETS:-true}
       # Backup
-      GITLAB_BACKUPS: ${GITLAB_BACKUPS:-daily}
+      GITLAB_BACKUP_SCHEDULE: ${GITLAB_BACKUP_SCHEDULE:-${GITLAB_BACKUPS:-daily}}
       GITLAB_BACKUP_TIME: ${GITLAB_BACKUP_TIME:-04:00}
       GITLAB_BACKUP_EXPIRY: ${GITLAB_BACKUP_EXPIRY:-172800}
-      GITLAB_BACKUP_SKIP: ${GITLAB_BACKUP_SKIP:-builds,artifacts}
+      GITLAB_BACKUP_SKIP: ${GITLAB_BACKUP_SKIP:-}
       # Email
       GITLAB_EMAIL: ${GITLAB_EMAIL:-noreply@example.com}
       GITLAB_EMAIL_DISPLAY_NAME: ${GITLAB_EMAIL_DISPLAY_NAME:-BeeCompose GitLab}
@@ -82,7 +83,8 @@ services:
       SMTP_PORT: ${SMTP_PORT:-587}
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASS: ${SMTP_PASS:-}
-      SMTP_TLS: ${SMTP_TLS:-true}
+      SMTP_STARTTLS: ${SMTP_STARTTLS:-true}
+      SMTP_TLS: ${SMTP_TLS:-false}
       SMTP_AUTHENTICATION: ${SMTP_AUTHENTICATION:-login}
       # IMAP
       IMAP_ENABLED: ${IMAP_ENABLED:-false}
@@ -93,8 +95,8 @@ services:
       IMAP_SSL: ${IMAP_SSL:-}
       # Nginx
       NGINX_MAX_UPLOAD_SIZE: ${NGINX_MAX_UPLOAD_SIZE:-100m}
-      # Unicorn
-      GITLAB_UNICORN_MEMORY_MAX: ${GITLAB_UNICORN_MEMORY_MAX:-629145600}
+      # Puma
+      PUMA_PER_WORKER_MAX_MEMORY_MB: "${PUMA_PER_WORKER_MAX_MEMORY_MB:-1024}"
     ports:
       - target: 22
         published: ${GIT_PORT:-2222}
@@ -129,7 +131,7 @@ services:
       - "traefik.docker.network=traefik_default"
 
   redis:
-    image: ${REDIS_IMAGE:-redis:7-alpine}
+    image: ${REDIS_IMAGE:-redis:8-alpine}
     container_name: gitlab-redis
     volumes:
       - redis_data:/data

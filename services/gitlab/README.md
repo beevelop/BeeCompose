@@ -4,6 +4,35 @@
 
 GitLab is a complete DevOps platform delivered as a single application. It provides Git repository management, CI/CD pipelines, issue tracking, code review, and much more.
 
+## Upgrading from 19.1 to 19.7
+
+**Do not jump directly from 19.1 to 19.7 on an existing volume.** Follow
+[GitLab's required upgrade stops](https://docs.gitlab.com/update/upgrade_paths/).
+Use the latest patch of 19.2, then 19.5, then 19.7. For each stop, set
+`GITLAB_IMAGE` to the corresponding full `sameersbn/gitlab` reference and
+wait for all background migrations to finish before proceeding.
+
+1. Save all secrets, SSH keys, repositories and uploads. Verify a full backup
+   by restoring it with the original GitLab version on an isolated host.
+   Check available space because backups now include builds and artifacts
+   unless you explicitly set `GITLAB_BACKUP_SKIP`.
+2. Pin `POSTGRES_IMAGE=kkimurak/sameersbn-postgresql:17` and
+   `REDIS_IMAGE=redis:7-alpine` while upgrading GitLab. Preserve the existing
+   database name and all six application secret values.
+3. Upgrade one data store at a time. [GitLab 19 supports PostgreSQL 17 and
+   18](https://docs.gitlab.com/install/requirements/#postgresql).
+   Use a new volume and tested logical restore for 18. This image uses
+   `DB_*` variables and mounts the parent directory. Verify `pg_trgm` and
+   `btree_gist` after restoring. Drain Sidekiq before switching Redis and
+   keep its original volume for rollback.
+4. Verify readiness, a clone over SSH, email delivery, a background job and
+   the next backup. Roll back with the original images and matching snapshots.
+
+The [19.7 image](https://github.com/sameersbn/docker-gitlab/tree/19.7.0)
+uses Puma. Replace any legacy Unicorn tuning with the per-worker limit in
+MB. For port 587 use STARTTLS and remove any old `SMTP_TLS=true` setting.
+For implicit TLS set `SMTP_PORT=465`, `SMTP_TLS=true` and `SMTP_STARTTLS=false`.
+
 ## What is an OCI Artifact?
 
 This is a **Docker Compose OCI artifact**, not a traditional Docker image. It contains a complete docker-compose.yml configuration that you can deploy directly using Docker 25.0+.
@@ -82,9 +111,9 @@ See [Service Dependency Graph](../../docs/DEPENDENCIES.md) for details.
 
 | Container | Image | Purpose |
 |-----------|-------|---------|
-| gitlab | sameersbn/gitlab:19.1.11 | GitLab application server |
-| gitlab-postgres | kkimurak/sameersbn-postgresql:17 | PostgreSQL database |
-| gitlab-redis | redis:7-alpine | Redis cache and session store |
+| gitlab | sameersbn/gitlab:19.7.0 | GitLab application server |
+| gitlab-postgres | kkimurak/sameersbn-postgresql:18 | PostgreSQL database |
+| gitlab-redis | redis:8-alpine | Redis cache and session store |
 
 ## Environment Variables
 
@@ -112,18 +141,19 @@ See [Service Dependency Graph](../../docs/DEPENDENCIES.md) for details.
 | `GITLAB_TIMEZONE` | GitLab application timezone | `Berlin` |
 | `DB_NAME` | PostgreSQL database name | `gitlabhq_production` |
 | `DB_USER` | PostgreSQL database user | `gitlab` |
+| `GITLAB_SSH_PORT` | SSH port advertised in clone URLs | `GIT_PORT` |
 | `GIT_PORT` | Host SSH port for Git operations | `2222` |
 | `GITLAB_SSH_HOST` | SSH hostname shown in clone URLs | `${SERVICE_DOMAIN}` |
 | `GITLAB_EMAIL` | Sender email for notifications | `noreply@example.com` |
 | `GITLAB_EMAIL_DISPLAY_NAME` | Email display name | `BeeCompose GitLab` |
-| `GITLAB_BACKUPS` | Backup schedule | `daily` |
+| `GITLAB_BACKUP_SCHEDULE` | Backup schedule (legacy `GITLAB_BACKUPS` accepted) | `daily` |
 | `GITLAB_BACKUP_TIME` | Backup time (HH:MM) | `04:00` |
 | `GITLAB_BACKUP_EXPIRY` | Backup retention (seconds) | `172800` |
-| `GITLAB_BACKUP_SKIP` | Skip backup components | `builds,artifacts` |
+| `GITLAB_BACKUP_SKIP` | Skip backup components | _(empty)_ |
 | `GITLAB_NOTIFY_ON_BROKEN_BUILDS` | Email on broken builds | `true` |
 | `GITLAB_PROJECTS_SNIPPETS` | Enable project snippets | `true` |
 | `NGINX_MAX_UPLOAD_SIZE` | Max upload size | `100m` |
-| `GITLAB_UNICORN_MEMORY_MAX` | Unicorn max memory (bytes) | `629145600` |
+| `PUMA_PER_WORKER_MAX_MEMORY_MB` | Puma worker memory limit in MB | `1024` |
 
 ### SMTP Configuration (Optional)
 
@@ -135,7 +165,8 @@ See [Service Dependency Graph](../../docs/DEPENDENCIES.md) for details.
 | `SMTP_USER` | SMTP username | - |
 | `SMTP_PASS` | SMTP password | - |
 | `SMTP_DOMAIN` | SMTP domain | - |
-| `SMTP_TLS` | Enable TLS | `true` |
+| `SMTP_STARTTLS` | Upgrade a connection on port 587 | `true` |
+| `SMTP_TLS` | Implicit TLS on port 465 | `false` |
 | `SMTP_AUTHENTICATION` | Auth method | `login` |
 
 ### IMAP Configuration (Optional - Reply by Email)

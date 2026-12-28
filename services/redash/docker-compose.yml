@@ -1,3 +1,25 @@
+x-redash: &redash
+  image: ${REDASH_IMAGE:-redash/redash:26.9.0}
+  depends_on:
+    postgres:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+  environment: &redash-env
+    PYTHONUNBUFFERED: 0
+    REDASH_LOG_LEVEL: "INFO"
+    REDASH_REDIS_URL: "redis://redis:6379/0"
+    REDASH_DATABASE_URL: "postgresql://postgres:${DB_PASS:-Swordfish}@postgres/postgres"
+    REDASH_COOKIE_SECRET: ${REDASH_COOKIE_SECRET:-changeme32chars0000000000000000}
+  networks:
+    - redash
+  restart: unless-stopped
+  logging:
+    driver: "json-file"
+    options:
+      max-size: "500k"
+      max-file: "50"
+
 name: redash
 services:
   nginx:
@@ -70,64 +92,54 @@ services:
         max-size: "500k"
         max-file: "50"
 
+  scheduler:
+    container_name: redash-scheduler
+    command: scheduler
+    <<: *redash
+
   server:
-    image: ${REDASH_IMAGE:-redash/redash:26.9.0}
     container_name: redash-server
-    depends_on:
-      postgres:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
     environment:
-      PYTHONUNBUFFERED: 0
-      REDASH_LOG_LEVEL: "INFO"
-      REDASH_REDIS_URL: "redis://redis:6379/0"
-      REDASH_DATABASE_URL: "postgresql://postgres:${DB_PASS:-Swordfish}@postgres/postgres"
-      REDASH_COOKIE_SECRET: ${REDASH_COOKIE_SECRET:-changeme32chars0000000000000000}
+      <<: *redash-env
       REDASH_WEB_WORKERS: 4
     networks:
       redash:
         aliases:
           - redash
     command: server
-    restart: unless-stopped
     healthcheck:
       test: [ "CMD", "curl", "-f", "http://localhost:5000/ping" ]
       interval: 30s
       timeout: 10s
       retries: 3
       start_period: 30s
-    logging:
-      driver: "json-file"
-      options:
-        max-size: "500k"
-        max-file: "50"
+    <<: *redash
 
   worker:
-    image: ${REDASH_IMAGE:-redash/redash:26.9.0}
     container_name: redash-worker
-    depends_on:
-      postgres:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
     environment:
-      PYTHONUNBUFFERED: 0
-      REDASH_LOG_LEVEL: "INFO"
-      REDASH_REDIS_URL: "redis://redis:6379/0"
-      REDASH_DATABASE_URL: "postgresql://postgres:${DB_PASS:-Swordfish}@postgres/postgres"
-      REDASH_COOKIE_SECRET: ${REDASH_COOKIE_SECRET:-changeme32chars0000000000000000}
-      QUEUES: "queries,scheduled_queries,celery"
-      WORKERS_COUNT: 2
-    networks:
-      - redash
-    command: scheduler
-    restart: unless-stopped
-    logging:
-      driver: "json-file"
-      options:
-        max-size: "500k"
-        max-file: "50"
+      <<: *redash-env
+      # An unset QUEUES subscribes to all six default RQ queues.
+      WORKERS_COUNT: ${WORKERS_COUNT:-2}
+    command: worker
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - |
+          import os, socket, sys
+          from redis import Redis
+          from rq import Worker
+          workers = Worker.all(connection=Redis.from_url(os.environ["REDASH_REDIS_URL"]))
+          local = [w for w in workers if w.hostname == socket.gethostname()
+                   and os.path.exists(f"/proc/{w.pid}") and "queries" in w.queue_names()]
+          sys.exit(len(local) < max(1, int(os.environ["WORKERS_COUNT"])))
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 45s
+    <<: *redash
 
 networks:
   redash:

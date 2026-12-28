@@ -29,7 +29,7 @@ membership in the shared `traefik_default` network.
 | [n8n](../services/n8n/README.md) | n8n, postgres | yes |
 | [nexus](../services/nexus/README.md) | nexus | yes |
 | [phpmyadmin](../services/phpmyadmin/README.md) | phpmyadmin | yes |
-| [redash](../services/redash/README.md) | nginx, postgres, redis, server, worker | yes |
+| [redash](../services/redash/README.md) | nginx, postgres, redis, scheduler, server, worker | yes |
 | [registry](../services/registry/README.md) | registry | yes |
 | [rundeck](../services/rundeck/README.md) | rundeck | yes |
 | [sentry](../services/sentry/README.md) | web, relay, postgres, pgbouncer, kafka, redis, clickhouse, snuba-api, symbolicator, workers and optional consumers | yes |
