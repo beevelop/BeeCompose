@@ -25,16 +25,19 @@ services:
         max-file: "50"
 
   varnish:
-    image: ${VARNISH_IMAGE:-beevelop/varnish:v2021.06.1}
+    image: ${VARNISH_IMAGE:-beevelop/varnish:v2026.12.1}
     container_name: shields-varnish
     depends_on:
-      - shields
+      shields:
+        condition: service_healthy
+        restart: true
     networks:
       - shields
       - traefik
     restart: unless-stopped
     healthcheck:
-      test: [ "CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/badge/test-ok-green.svg" ]
+      # Keep the loopback probe local even when http_proxy is set.
+      test: [ "CMD", "wget", "-Y", "off", "-q", "-O", "/dev/null", "http://127.0.0.1/badge/test-ok-green.svg" ]
       interval: 30s
       timeout: 10s
       retries: 3
