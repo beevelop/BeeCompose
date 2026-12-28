@@ -97,8 +97,8 @@ services:
     volumes:
       - mongo_data:/data/db
     environment:
-      # Avoid TCMalloc's rseq incompatibility with Linux 6.19+ (SERVER-121912).
-      - GLIBC_TUNABLES=glibc.pthread.rseq=1
+      # Retain the rseq workaround on existing hosts. See SERVER-125742.
+      - GLIBC_TUNABLES=${MONGO_GLIBC_TUNABLES:-glibc.pthread.rseq=1}
     networks:
       - graylog
     restart: unless-stopped

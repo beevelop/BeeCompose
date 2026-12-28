@@ -132,7 +132,12 @@ This service includes all required backing stores:
 
 **Note:** Elasticsearch requires `vm.max_map_count=262144`. See Troubleshooting section.
 
-MongoDB sets `GLIBC_TUNABLES=glibc.pthread.rseq=1` to disable TCMalloc's incompatible rseq path on newer Linux kernels ([SERVER-121912](https://jira.mongodb.org/browse/SERVER-121912)).
+The stack keeps the existing `glibc.pthread.rseq=1` workaround for MongoDB.
+The official 8.3 image recommends `glibc.pthread.rseq=0` for performance.
+On a supported host, set `MONGO_GLIBC_TUNABLES=glibc.pthread.rseq=0` to use
+the image setting. Check [SERVER-125742](https://jira.mongodb.org/browse/SERVER-125742)
+first. Linux 6.19 through 7.0.13 is affected by an allocator issue. Upgrade
+affected kernels before deploying, even with the workaround.
 
 See [Service Dependency Graph](../../docs/DEPENDENCIES.md) for details.
 
