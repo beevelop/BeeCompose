@@ -19,6 +19,10 @@ containers, especially for databases.
 docker compose --env-file .env.local --profile '*' config --images | sort -u
 ```
 
+- MinIO uses PGSTY Silo for the server and its volume setup job. The table
+  below preserves a previous BigBear pin. To adopt Silo, follow the
+  [upgrade instructions](../services/minio/README.md#upgrading-an-existing-store)
+  and remove the override, or set `MINIO_IMAGE=pgsty/silo:<release-tag>`.
 - Zabbix needs **both** server and web assignments to preserve a shared pin.
 - phpMyAdmin now uses LinuxServer. To preserve an existing upstream image pin
   for rollback, use `PMA_IMAGE=phpmyadmin/phpmyadmin:<tag>`. Remove the override

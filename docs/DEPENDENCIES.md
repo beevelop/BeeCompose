@@ -23,7 +23,7 @@ membership in the shared `traefik_default` network.
 | [keycloak](../services/keycloak/README.md) | keycloak, postgres | yes |
 | [libredesk](../services/libredesk/README.md) | db, libredesk, redis | yes |
 | [metabase](../services/metabase/README.md) | database, metabase | yes |
-| [minio](../services/minio/README.md) | minio | yes |
+| [minio](../services/minio/README.md) | minio, minio-volumes | yes |
 | [monica](../services/monica/README.md) | monica, mysql | yes |
 | [mysql](../services/mysql/README.md) | mysql | no |
 | [n8n](../services/n8n/README.md) | n8n, postgres | yes |
