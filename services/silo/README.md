@@ -41,7 +41,7 @@ This single-server S3 stack runs [PGSTY Silo](https://github.com/pgsty/silo), a 
 
    ```bash
    docker compose -f oci://ghcr.io/beevelop/silo:latest --env-file .env.silo config --format json |
-     jq -e '.volumes | select(.silo_data.external and .silo_config.external) | map_values(.name)'
+     jq -e '.volumes | select(length == 2 and all(.[]; .external)) | map_values(.name)'
    ```
 
    If the names match the original store, start Silo.
