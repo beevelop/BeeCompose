@@ -192,7 +192,7 @@ services:
       - feature-complete
 
   kafka:
-    image: "${KAFKA_BROKER_IMAGE:-confluentinc/cp-kafka:7.6.15}"
+    image: "${KAFKA_BROKER_IMAGE:-confluentinc/cp-kafka:8.4.1}"
     container_name: sentry-kafka
     volumes:
       - sentry-kafka:/var/lib/kafka/data
@@ -222,7 +222,8 @@ services:
     restart: unless-stopped
     healthcheck:
       <<: *healthcheck_defaults
-      test: [ "CMD-SHELL", "nc -z localhost 9092" ]
+      # 8.x omits nc. kafka-init checks topic creation after this listener opens.
+      test: [ "CMD", "bash", "-ec", "exec 3<>/dev/tcp/127.0.0.1/9092" ]
       interval: 10s
       timeout: 10s
       retries: 30

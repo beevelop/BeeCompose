@@ -47,7 +47,32 @@ cp .env.example .env.local
 # Edit .env.local with your domain and settings
 ```
 
-### 3. Configure ClickHouse and Relay
+### 3. Prepare Kafka, ClickHouse and Relay
+
+#### Kafka
+
+Fresh deployments use Confluent Platform 8.4.1 for both the KRaft broker
+and the topic initialization tools. Keep `KAFKA_BROKER_IMAGE` (broker) and
+`KAFKA_IMAGE` (tools) on the same release. A single default version lets
+Dependabot update both references together.
+
+**Existing 7.6 installations must stage the upgrade.** Before running the
+new stack, follow [Confluent's upgrade guide](https://docs.confluent.io/platform/8.4/installation/upgrade.html).
+
+1. Stop ingestion, drain consumers, stop the stack and take a tested cold
+   backup including the Kafka data volume and KRaft metadata. Keep the
+   cluster ID, node ID and volume names unchanged. Plan downtime for the
+   single combined broker and controller.
+2. Pin both image variables in your deployment env file to the same tested
+   7.9.x release. Follow the [7.9 upgrade steps](https://docs.confluent.io/platform/7.9/installation/upgrade.html).
+   Check `DeprecatedRequestsPerSec` under load and upgrade any legacy
+   clients before proceeding. Migrate custom Log4j settings to Log4j 2.
+3. After testing a restored copy, remove both pins to use the 8.4 defaults.
+   Verify topic creation and consumer progress before finalizing the Kafka
+   metadata upgrade. Metadata changes can prevent a downgrade. For rollback
+   restore the backup with the previous stack.
+
+#### ClickHouse and Relay
 
 Snuba 26.12.2 requires ClickHouse 26.8.36.3 or later. This stack switches
 from Altinity Stable 25.8 to the official ClickHouse 26.8.36.3 image.
