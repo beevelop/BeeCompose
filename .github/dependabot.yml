@@ -99,6 +99,10 @@ updates:
   # Atlassian Suite
   - package-ecosystem: "docker-compose"
     directory: "/services/jira"
+    # Jira 11.3 supports PostgreSQL through 17. Recheck on application upgrades.
+    ignore:
+      - dependency-name: "postgres"
+        versions: [">= 18"]
     groups:
       jira-images:
         patterns: ["*"]
@@ -117,6 +121,10 @@ updates:
 
   - package-ecosystem: "docker-compose"
     directory: "/services/confluence"
+    # Confluence 10.2 supports PostgreSQL through 17. Recheck on application upgrades.
+    ignore:
+      - dependency-name: "postgres"
+        versions: [">= 18"]
     groups:
       confluence-images:
         patterns: ["*"]
@@ -135,6 +143,10 @@ updates:
 
   - package-ecosystem: "docker-compose"
     directory: "/services/crowd"
+    # Crowd 7.2 supports PostgreSQL through 17. Recheck on application upgrades.
+    ignore:
+      - dependency-name: "postgres"
+        versions: [">= 18"]
     groups:
       crowd-images:
         patterns: ["*"]
@@ -172,6 +184,10 @@ updates:
 
   - package-ecosystem: "docker-compose"
     directory: "/services/gitlab"
+    # GitLab 19.x supports PostgreSQL 17 and 18.
+    ignore:
+      - dependency-name: "kkimurak/sameersbn-postgresql"
+        versions: [">= 19"]
     groups:
       gitlab-images:
         patterns: ["*"]
@@ -190,6 +206,10 @@ updates:
 
   - package-ecosystem: "docker-compose"
     directory: "/services/sonarqube"
+    # SonarQube Community Build 26.12 supports PostgreSQL through 18. Recheck on application upgrades.
+    ignore:
+      - dependency-name: "postgres"
+        versions: [">= 19"]
     groups:
       sonarqube-images:
         patterns: ["*"]
@@ -281,6 +301,14 @@ updates:
 
   - package-ecosystem: "docker-compose"
     directory: "/services/graylog"
+    # Graylog 7.2 still uses legacy Elasticsearch here. Migrate to OpenSearch before 8.
+    ignore:
+      - dependency-name: "elasticsearch/elasticsearch"
+        versions: [">= 8"]
+      - dependency-name: "mongo"
+        versions: [">= 8.4"]
+      - dependency-name: "graylog/graylog"
+        versions: [">= 8"]
     groups:
       graylog-images:
         patterns: ["*"]
@@ -299,6 +327,10 @@ updates:
 
   - package-ecosystem: "docker-compose"
     directory: "/services/zabbix"
+    # Zabbix 8.0.1 supports MariaDB through 13.0.
+    ignore:
+      - dependency-name: "mariadb"
+        versions: [">= 13.1"]
     groups:
       zabbix-images:
         patterns: ["*"]
@@ -390,6 +422,10 @@ updates:
 
   - package-ecosystem: "docker-compose"
     directory: "/services/keycloak"
+    # Keycloak 26.8 supports PostgreSQL through 18. Recheck on application upgrades.
+    ignore:
+      - dependency-name: "postgres"
+        versions: [">= 19"]
     groups:
       keycloak-images:
         patterns: ["*"]
@@ -482,6 +518,10 @@ updates:
   # Productivity & CMS
   - package-ecosystem: "docker-compose"
     directory: "/services/n8n"
+    # n8n requires at least 19.1 in the 19 series. Revisit the floating major then.
+    ignore:
+      - dependency-name: "postgres"
+        versions: [">= 19, < 19.1"]
     groups:
       n8n-images:
         patterns: ["*"]
