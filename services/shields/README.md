@@ -10,6 +10,8 @@ This is a **Docker Compose OCI artifact**, not a traditional Docker image. It co
 
 ## Quick Start
 
+The [Compose file](docker-compose.yml) supplies both image versions. If you copied an older example, remove the `SHIELDS_IMAGE` and `VARNISH_IMAGE` pins to follow the stack defaults, or update each pin explicitly.
+
 ### Using bc CLI (Recommended)
 
 ```bash
@@ -17,8 +19,6 @@ This is a **Docker Compose OCI artifact**, not a traditional Docker image. It co
 cat > .env.shields << 'EOF'
 COMPOSE_PROJECT_NAME=shields
 SERVICE_DOMAIN=shields.example.com
-SHIELDS_IMAGE=beevelop/shields:v2026.12.1
-VARNISH_IMAGE=beevelop/varnish:v2021.06.1
 GH_CLIENT_ID=
 GH_CLIENT_SECRET=
 EOF
@@ -39,8 +39,6 @@ bc shields ps
 cat > .env.shields << 'EOF'
 COMPOSE_PROJECT_NAME=shields
 SERVICE_DOMAIN=shields.example.com
-SHIELDS_IMAGE=beevelop/shields:v2026.12.1
-VARNISH_IMAGE=beevelop/varnish:v2021.06.1
 GH_CLIENT_ID=
 GH_CLIENT_SECRET=
 EOF
@@ -63,8 +61,8 @@ docker compose -f oci://ghcr.io/beevelop/shields:latest --env-file .env.shields 
 
 | Container | Image | Purpose |
 |-----------|-------|---------|
-| shields | beevelop/shields:v2026.12.1 | Shields.io badge generator |
-| shields-varnish | beevelop/varnish:v2021.06.1 | Caching proxy for performance |
+| shields | `beevelop/shields` | Shields.io badge generator |
+| shields-varnish | `beevelop/varnish` | Caching proxy for performance |
 
 ## Environment Variables
 
@@ -79,8 +77,8 @@ docker compose -f oci://ghcr.io/beevelop/shields:latest --env-file .env.shields 
 | Variable | Description | Default |
 |----------|-------------|---------|
 | `COMPOSE_PROJECT_NAME` | Docker Compose project name | `shields` |
-| `SHIELDS_IMAGE` | Shields image reference | `beevelop/shields:v2026.12.1` |
-| `VARNISH_IMAGE` | Varnish image reference | `beevelop/varnish:v2021.06.1` |
+| `SHIELDS_IMAGE` | Shields image reference | [Compose default](docker-compose.yml) |
+| `VARNISH_IMAGE` | Varnish image reference | [Compose default](docker-compose.yml) |
 | `GH_CLIENT_ID` | GitHub OAuth App client ID | (empty) |
 | `GH_CLIENT_SECRET` | GitHub OAuth App client secret | (empty) |
 

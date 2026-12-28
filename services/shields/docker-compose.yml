@@ -1,7 +1,7 @@
 name: shields
 services:
   shields:
-    image: ${SHIELDS_IMAGE:-beevelop/shields:v2026.12.1}
+    image: ${SHIELDS_IMAGE:-beevelop/shields:v2026.12.2}
     container_name: shields
     environment:
       GH_CLIENT_ID: ${GH_CLIENT_ID:-}
