@@ -4,6 +4,14 @@
 
 Atlassian Jira Software is a proprietary issue tracking and project management tool for agile teams.
 
+## Jira 11.3.15
+
+[Atlassian’s patch release](https://confluence.atlassian.com/jirasoftware/issues-resolved-in-11-3-15-1904149755.html)
+includes Tomcat 10.1.62, which addresses CVE-2026-118028. Keep the existing
+UBI 9, JDK 21 and PostgreSQL 17 settings. If you pin `JIRA_IMAGE`, update
+the pin in your deployment env file to pick up the patch. Check installed
+apps and test sign-in and issue editing after the upgrade.
+
 ## PostgreSQL compatibility
 
 [Jira 11.3 supported platforms](https://confluence.atlassian.com/display/ADMINJIRASERVER113/Supported+platforms)
@@ -101,7 +109,7 @@ See [Service Dependency Graph](../../docs/DEPENDENCIES.md) for details.
 | `POSTGRES_DB` | PostgreSQL database name | `jira` |
 | `JVM_MINIMUM_MEMORY` | JVM minimum heap size | `1024m` |
 | `JVM_MAXIMUM_MEMORY` | JVM maximum heap size | `2048m` |
-| `JIRA_IMAGE` | Jira Software image reference | `atlassian/jira-software:11.3.14-ubi9-jdk21` |
+| `JIRA_IMAGE` | Jira Software image reference | `atlassian/jira-software:11.3.15-ubi9-jdk21` |
 | `POSTGRES_IMAGE` | PostgreSQL image reference | `postgres:17.12-alpine` |
 
 ## Volumes
