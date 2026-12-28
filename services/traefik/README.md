@@ -6,6 +6,14 @@ Cloud-native reverse proxy and load balancer with automatic HTTPS via Let's Encr
 
 **For Cloudflare Tunnel deployments, use [traefik-tunnel](../traefik-tunnel/) instead.**
 
+## Upgrading to Traefik 3.8
+
+Both modes enable [strict HTTP backend transport checks](https://doc.traefik.io/traefik/v3.8/migrate/v3/#strict-http-servers-transport).
+Review custom TLS options before deployment. An invalid transport now puts
+its routers in error instead of silently using the default TLS settings.
+Recreate the init container and proxy together to regenerate the static
+configuration. Use Traefik 3.8.2 or newer with this configuration.
+
 ## Quick Start
 
 ### Using bc CLI (Recommended)
@@ -59,7 +67,7 @@ docker compose -f oci://ghcr.io/beevelop/traefik:latest --env-file .env.traefik 
 
 | Container | Image | Purpose |
 |-----------|-------|---------|
-| traefik | traefik:v3.7.22 | Reverse proxy and load balancer |
+| traefik | traefik:v3.8.3 | Reverse proxy and load balancer |
 | traefik-init | alpine:3.25 | Configuration generator (runs once) |
 
 ## Environment Variables
@@ -75,7 +83,7 @@ can use `CLOUDFLARE_EMAIL` and `CLOUDFLARE_API_KEY` instead.
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `COMPOSE_PROJECT_NAME` | `traefik` | Docker Compose project name |
-| `TRAEFIK_IMAGE` | `traefik:v3.7.22` | Traefik image reference |
+| `TRAEFIK_IMAGE` | `traefik:v3.8.3` | Traefik image reference |
 | `TRAEFIK_DOMAIN` | `traefik.example.com` | Domain for Traefik dashboard |
 | `TRAEFIK_EMAIL` | Uses `CLOUDFLARE_EMAIL` | Email for Let's Encrypt notifications |
 | `TRAEFIK_AUTH` | `admin:$$apr1$$changeme` | Basic auth for dashboard (htpasswd format) |
