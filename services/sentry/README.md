@@ -155,6 +155,10 @@ a time and roll back using its pre-upgrade backup if verification fails.
   each step, and use the original backup for a downgrade.
 - **Memcached.** Restarting drops its disposable cache. Keep the item size
   aligned with `SENTRY_MAX_EXTERNAL_SOURCEMAP_SIZE` and expect a cold cache.
+- **SeaweedFS (feature-complete).** Stop SeaweedFS and back up the entire
+  `sentry-seaweedfs` volume, including `/data/idx`. Keep the `_large_disk`
+  image and `server` mode. On a restored copy, read an existing profile and
+  write and read a new object in the `profiles` bucket before cutover.
 
 #### Initializing Sentry and Snuba
 
