@@ -10,7 +10,22 @@ This is a **Docker Compose OCI artifact**, not a traditional Docker image. It co
 
 ## Configuration notes
 
+**Existing MySQL 8.4 volumes** require a staged upgrade through 9.7 LTS.
+Set `MYSQL_IMAGE=mysql:8.4` until you complete the
+[MySQL migration checks](../../docs/MYSQL_UPGRADE.md).
+
 Set `DIRECTUS_SECRET` to a persistent random value generated with `openssl rand -hex 32`. Preserve the same value across restarts. `DB_HOST` defaults to the bundled MySQL service.
+
+### Directus 12.8 upgrades
+
+Save any custom MCP system prompt before startup. The migration removes the
+stored prompt and the corresponding tool. MCP remains opt-in. This stack
+keeps MCP OAuth disabled unless you explicitly set `MCP_OAUTH_ENABLED=true`.
+For an existing OAuth deployment, carry forward its intended setting and
+verify the public HTTPS domain before restarting. Review the
+[12.8 release notes](https://github.com/directus/directus/releases/tag/v12.8.0)
+for MCP client headers and changed flow permissions. Test flows touching
+users, roles, files and notifications on a copy before upgrading.
 
 ## Quick Start
 
@@ -25,6 +40,7 @@ ADMIN_EMAIL=admin@example.com
 ADMIN_PASSWORD=Swordfish
 DB_PASS=Swordfish
 DB_ROOT_PASS=Swordfish
+DIRECTUS_SECRET=replace_with_a_persistent_random_secret
 EOF
 
 # 2. Deploy
@@ -47,6 +63,7 @@ ADMIN_EMAIL=admin@example.com
 ADMIN_PASSWORD=Swordfish
 DB_PASS=Swordfish
 DB_ROOT_PASS=Swordfish
+DIRECTUS_SECRET=replace_with_a_persistent_random_secret
 EOF
 
 # 2. Deploy from GHCR
@@ -76,8 +93,8 @@ See [Service Dependency Graph](../../docs/DEPENDENCIES.md) for details.
 
 | Container | Image | Purpose |
 |-----------|-------|---------|
-| directus | directus/directus:12.7.0 | Headless CMS / Data Platform |
-| directus-mysql | mysql:8.4 | MySQL database backend |
+| directus | directus/directus:12.8.0 | Headless CMS / Data Platform |
+| directus-mysql | mysql:26.10 | MySQL database backend |
 
 ## Environment Variables
 
@@ -86,6 +103,7 @@ See [Service Dependency Graph](../../docs/DEPENDENCIES.md) for details.
 | Variable | Description | Example |
 |----------|-------------|---------|
 | `SERVICE_DOMAIN` | Domain for Traefik routing | `directus.example.com` |
+| `DIRECTUS_SECRET` | Persistent signing secret | Generate with `openssl rand -hex 32` |
 | `ADMIN_EMAIL` | Admin user email address | `admin@example.com` |
 | `ADMIN_PASSWORD` | Admin user password | `Swordfish` |
 | `DB_PASS` | MySQL user password | `Swordfish` |
@@ -96,6 +114,8 @@ See [Service Dependency Graph](../../docs/DEPENDENCIES.md) for details.
 | Variable | Description | Default |
 |----------|-------------|---------|
 | `COMPOSE_PROJECT_NAME` | Docker Compose project name | `directus` |
+| `MCP_OAUTH_ENABLED` | Allow OAuth for the optional MCP server | `false` |
+| `MYSQL_IMAGE` | Bundled database image | `mysql:26.10` |
 | `DB_USER` | MySQL database user | `directus` |
 | `DB_NAME` | MySQL database name | `directus` |
 
