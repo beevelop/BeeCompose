@@ -17,7 +17,7 @@ Sentry 26.x is a multi-service stack. Application images come from GHCR. Infrast
 | **Cache** | Redis, Memcached |
 | **Mail** | SMTP (exim4) |
 | **Task Queue** | taskbroker + taskscheduler + taskworker |
-| **Profiling** (feature-complete only) | vroom + seaweedfs + vroom-cleanup |
+| **Profiling** (feature-complete only) | vroom + seaweedfs |
 | **Uptime** (feature-complete only) | uptime-checker |
 
 `kafka-init` creates the core error-processing and taskworker topics idempotently before Snuba services start.
@@ -27,7 +27,7 @@ Sentry 26.x is a multi-service stack. Application images come from GHCR. Infrast
 | Profile | Containers | RAM |
 |---|---|---|
 | `errors-only` (default) | 27 | ~8 GB |
-| `feature-complete` | 53 | ~16 GB |
+| `feature-complete` | 52 | ~16 GB |
 
 ## Prerequisites
 
@@ -179,13 +179,59 @@ docker compose --env-file .env.local run --rm web createuser --email admin@examp
 
 ### 7. Start the stack
 
+#### Profile storage (feature-complete only)
+
+Set `COMPOSE_PROFILES=feature-complete` in `.env.local`. SeaweedFS allocates
+volumes from free disk space in roughly 30 GiB units. Leave room for both
+profile data and metadata. Check the logs for `No writable volumes` even
+if the health check passes. If Docker injects proxies, include `seaweedfs`
+in the `NO_PROXY` and `no_proxy` lists for Vroom and Sentry.
+
+On a **fresh installation**, start SeaweedFS and check its buckets.
+
+```sh
+docker compose --env-file .env.local up -d --wait seaweedfs
+printf '%s\n' 's3.bucket.list' | docker compose --env-file .env.local exec -T seaweedfs weed shell
+```
+
+Only if `profiles` is absent, create it with the default S3 identity.
+
+```sh
+printf '%s\n' 's3.bucket.create -name=profiles -owner=admin-sentry' | docker compose --env-file .env.local exec -T seaweedfs weed shell
+```
+
+Verify that Sentry's [`filestore.profiles-backend` and `filestore.profiles-options`](https://github.com/getsentry/self-hosted/blob/26.12.2/sentry/config.example.yml#L104-L114)
+in `/etc/sentry/config.yml` point to the same bucket as Vroom.
+The stack applies no automatic S3 expiry. Review bucket lifecycle policies
+separately from `SENTRY_EVENT_RETENTION_DAYS`.
+
+When upgrading, check for the orphaned `sentry-vroom-cleanup` container.
+Its local file cleanup could not expire S3 objects. Stop that container
+after confirming its identity and preserve both `sentry-vroom` and
+`sentry-seaweedfs` volumes.
+
+#### Start services
+
+Run the command for your chosen profile. For the default profile, leave
+`COMPOSE_PROFILES` unset or set it to `errors-only`.
+
 ```bash
 # Errors-only (default, 27 containers)
 docker compose --env-file .env.local up -d
 
-# Feature-complete (53 containers)
+# Feature-complete (52 containers)
 COMPOSE_PROFILES=feature-complete docker compose --env-file .env.local up -d
 ```
+
+For `feature-complete`, verify the profiling service after startup.
+
+```sh
+docker compose --env-file .env.local exec -T vroom /bin/vroom healthcheck
+```
+
+This checks Vroom itself. To verify the storage connection, send a test
+profile from an instrumented client and open it in Sentry. After an
+upgrade, also check that a previously stored profile still opens.
 
 ### With bc CLI
 
