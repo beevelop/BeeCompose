@@ -14,13 +14,20 @@ validate() {
   [[ -s ${dir}README.md && -f ${dir}.env.example ]] || return 1
   # The publisher needs a valid model even without a deployment env file.
   "${compose[@]}" --env-file /dev/null config --quiet || return 1
+  # Publishing parses the unexpanded YAML and can reject a valid rendered model.
+  local output
+  if ! output=$("${compose[@]}" --env-file /dev/null --dry-run publish --with-env -y 127.0.0.1/stack:check 2>&1); then
+    printf '%s\n' "$output" >&2
+    return 1
+  fi
   compose+=(--env-file "${dir}.env.example")
   "${compose[@]}" config --quiet || return 1
   # Dependabot skips repo:${TAG:-version}. Inspect declarations before interpolation.
   local tagged='[a-z0-9._/-]+:[a-zA-Z0-9_][a-zA-Z0-9_.-]*'
-  local image="($tagged|[$][{][A-Z_][A-Z0-9_]*_IMAGE:-$tagged[}])"
+  local image="($tagged|[$][{][A-Z_][A-Z0-9_]*_IMAGE:-${tagged}[}])"
   if grep -En '^[[:space:]]*image:' "${dir}docker-compose.yml" |
-    grep -Ev "^[0-9]+:[[:space:]]*image:[[:space:]]+['\"]?$image['\"]?([[:space:]]+#.*)?[[:space:]]*$" >&2; then
+    grep -Ev "^[0-9]+:[[:space:]]*image:[[:space:]]+['\"]?${image}['\"]?([[:space:]]+#.*)?[[:space:]]*$" >&2; then
+    # shellcheck disable=SC2016 # Show a literal Compose expression.
     echo 'Use repo:tag or ${NAME_IMAGE:-repo:tag} for Dependabot discovery.' >&2
     return 1
   fi

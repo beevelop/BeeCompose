@@ -1,8 +1,9 @@
 x-silo: &silo
   image: ${SILO_IMAGE:-pgsty/silo:RELEASE.2026-12-26T00-00-00Z}
+  # The OCI publisher requires literal external flags. Select both mounts together.
   volumes:
-    - silo_data:/data
-    - silo_config:/tmp/.silo
+    - silo_data_external_${SILO_EXTERNAL_VOLUMES:-false}:/data
+    - silo_config_external_${SILO_EXTERNAL_VOLUMES:-false}:/tmp/.silo
   logging:
     driver: "json-file"
     options:
@@ -56,9 +57,13 @@ networks:
     external: true
 
 volumes:
-  silo_data:
+  silo_data_external_false: &data
     name: ${SILO_DATA_VOLUME:-${COMPOSE_PROJECT_NAME:-silo}_data}
-    external: ${SILO_EXTERNAL_VOLUMES:-false}
-  silo_config:
+  silo_config_external_false: &config
     name: ${SILO_CONFIG_VOLUME:-${COMPOSE_PROJECT_NAME:-silo}_config}
-    external: ${SILO_EXTERNAL_VOLUMES:-false}
+  silo_data_external_true:
+    external: true
+    <<: *data
+  silo_config_external_true:
+    external: true
+    <<: *config

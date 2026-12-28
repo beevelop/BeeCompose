@@ -18,7 +18,9 @@ npm test
 ```
 
 The same validator runs locally and before publication. It renders defaults,
-the example file and all profiles. It checks tagged images, restart and
+the example file and all profiles. It also runs `docker compose --dry-run
+publish --with-env` to catch errors when the publisher parses the original
+YAML before variable expansion. It checks tagged images, restart and
 logging policies, host bindings and volume portability. Only a read-only
 Docker socket bind is accepted. These checks do not pull images or publish
 artifacts. Avoid exporting real deployment variables in the testing shell.
