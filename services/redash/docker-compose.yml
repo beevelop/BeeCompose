@@ -29,7 +29,7 @@ services:
       - "traefik.docker.network=traefik_default"
 
   postgres:
-    image: ${POSTGRES_IMAGE:-postgres:17-alpine}
+    image: ${POSTGRES_IMAGE:-postgres:19-alpine}
     container_name: redash-postgres
     volumes:
       - postgres_data:/var/lib/postgresql/data
@@ -53,7 +53,7 @@ services:
         max-file: "50"
 
   redis:
-    image: ${REDIS_IMAGE:-redis:7-alpine}
+    image: ${REDIS_IMAGE:-redis:8-alpine}
     container_name: redash-redis
     networks:
       - redash
@@ -71,7 +71,7 @@ services:
         max-file: "50"
 
   server:
-    image: ${REDASH_IMAGE:-redash/redash:26.3.0}
+    image: ${REDASH_IMAGE:-redash/redash:26.9.0}
     container_name: redash-server
     depends_on:
       postgres:
@@ -104,7 +104,7 @@ services:
         max-file: "50"
 
   worker:
-    image: ${REDASH_IMAGE:-redash/redash:26.3.0}
+    image: ${REDASH_IMAGE:-redash/redash:26.9.0}
     container_name: redash-worker
     depends_on:
       postgres:
