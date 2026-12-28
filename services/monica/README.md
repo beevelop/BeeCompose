@@ -38,47 +38,39 @@ Keep the existing `APP_KEY` in `.env.monica` or your private deployment secrets.
 
 3. Sign in, open an existing contact and verify an attachment. Keep the backup until you have checked the results. If you mounted your own storage, reconcile those mounts before updating. For rollback, restore the previous stack, MySQL backup and matching files and key together.
 
-## Quick Start
+## Quick start for new installations
 
-### Using bc CLI (Recommended)
+Create a private `.env.monica` file with unique credentials and replace the example domain. Use the existing environment file for an upgrade. Back up the key and both passwords before starting the stack. Restrict access until you register the first account.
 
 ```bash
-# 1. Create environment file
-cat > .env.monica << 'EOF'
+(
+  set -eC
+  umask 077
+  db_password=$(openssl rand -hex 24)
+  root_password=$(openssl rand -hex 24)
+  app_key=$(openssl rand -hex 16)
+  cat > .env.monica <<EOF
 COMPOSE_PROJECT_NAME=monica
 SERVICE_DOMAIN=monica.example.com
-DB_PASS=Swordfish
-DB_ROOT_PASS=Swordfish
-APP_KEY=replace_with_32_random_chars_now
+DB_PASS=$db_password
+DB_ROOT_PASS=$root_password
+APP_KEY=$app_key
 APP_DISABLE_SIGNUP=true
 EOF
+)
+```
 
-# 2. Deploy
+### Using bc CLI
+
+```bash
 bc monica up
-
-# 3. Check status
 bc monica ps
 ```
 
-> **Note:** Install the bc CLI with: `curl -fsSL https://raw.githubusercontent.com/beevelop/beecompose/main/scripts/install.sh | sudo bash`
-
-### Manual Deployment
+### Manual deployment
 
 ```bash
-# 1. Create environment file
-cat > .env.monica << 'EOF'
-COMPOSE_PROJECT_NAME=monica
-SERVICE_DOMAIN=monica.example.com
-DB_PASS=Swordfish
-DB_ROOT_PASS=Swordfish
-APP_KEY=replace_with_32_random_chars_now
-APP_DISABLE_SIGNUP=true
-EOF
-
-# 2. Deploy from GHCR
 docker compose -f oci://ghcr.io/beevelop/monica:latest --env-file .env.monica up -d --pull always
-
-# 3. Check status
 docker compose -f oci://ghcr.io/beevelop/monica:latest --env-file .env.monica ps
 ```
 
@@ -110,15 +102,15 @@ See [Service Dependency Graph](../../docs/DEPENDENCIES.md) for details.
 
 ## Environment Variables
 
-### Required (.env)
+### Required (.env.monica)
 
 | Variable | Description | Example |
 |----------|-------------|---------|
 | `SERVICE_DOMAIN` | Domain for Monica access | `monica.example.com` |
-| `DB_PASS` | MySQL password | `Swordfish` |
-| `DB_ROOT_PASS` | MySQL root password | `Swordfish` |
+| `DB_PASS` | MySQL password | Generate with `openssl rand -hex 24` |
+| `DB_ROOT_PASS` | MySQL root password | Generate with `openssl rand -hex 24` |
 
-### Optional (.env)
+### Optional (.env.monica)
 
 | Variable | Description | Default |
 |----------|-------------|---------|
@@ -203,7 +195,7 @@ Monica has a `start_period` of 60 seconds. Check logs with `docker logs monica`.
 Ensure MySQL is healthy: `docker logs monica-mysql`. The MySQL container has a 30-second start period.
 
 ### Missing APP_KEY error
-Generate a 32-character key and add it to .env.monica. The key is required for encryption.
+Restore your original key in `.env.monica`. A new key cannot decrypt existing data. Only generate a new key for an empty installation.
 
 ### Emails not sending
 Verify SMTP settings in .env.monica. Test with `MAIL_DRIVER=log` to debug without sending actual emails.
