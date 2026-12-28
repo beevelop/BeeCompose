@@ -32,6 +32,8 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
     environment:
+      # Keep the named volume in use on both sides of the PostgreSQL 18 layout change.
+      PGDATA: /var/lib/postgresql/data
       POSTGRES_DB: traceway
       POSTGRES_USER: traceway
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
