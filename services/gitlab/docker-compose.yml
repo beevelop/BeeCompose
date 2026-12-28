@@ -1,7 +1,7 @@
 name: gitlab
 services:
   database:
-    image: ${POSTGRES_IMAGE:-kkimurak/sameersbn-postgresql:19}
+    image: ${POSTGRES_IMAGE:-kkimurak/sameersbn-postgresql:18}
     container_name: gitlab-postgres
     volumes:
       - postgres_data:/var/lib/postgresql
