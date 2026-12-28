@@ -1,0 +1,64 @@
+x-silo: &silo
+  image: ${SILO_IMAGE:-pgsty/silo:RELEASE.2026-12-26T00-00-00Z}
+  volumes:
+    - silo_data:/data
+    - silo_config:/tmp/.silo
+  logging:
+    driver: "json-file"
+    options:
+      max-size: "500k"
+      max-file: "50"
+
+name: silo
+services:
+  silo:
+    container_name: silo
+    depends_on:
+      silo-volumes:
+        condition: service_completed_successfully
+    environment:
+      MINIO_ROOT_USER: ${SILO_ROOT_USER:-admin}
+      MINIO_ROOT_PASSWORD: ${SILO_ROOT_PASSWORD:-}
+      # Silo uses the upstream MINIO_* variables and runs as the existing data owner.
+      MINIO_USERNAME: silo
+      MINIO_GROUPNAME: silo
+      MINIO_UID: "1000"
+      MINIO_GID: "1000"
+    networks:
+      - traefik
+    command: server /data --console-address ":9001" --certs-dir /tmp/.silo/certs
+    restart: unless-stopped
+    healthcheck:
+      test: [ "CMD", "curl", "--noproxy", "*", "-fsS", "http://127.0.0.1:9000/minio/health/ready" ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.silo.rule=Host(`${SERVICE_DOMAIN:-example.com}`)"
+      - "traefik.http.routers.silo.entrypoints=websecure"
+      - "traefik.http.services.silo.loadbalancer.server.port=9000"
+      - "traefik.docker.network=traefik_default"
+    <<: *silo
+
+  silo-volumes:
+    network_mode: none
+    command: []
+    # Fresh Docker volumes start as root. Leave existing objects untouched.
+    entrypoint: [ "chown", "1000:1000", "/data", "/tmp/.silo" ]
+    restart: "no"
+    <<: *silo
+
+networks:
+  traefik:
+    name: traefik_default
+    external: true
+
+volumes:
+  silo_data:
+    name: ${SILO_DATA_VOLUME:-${COMPOSE_PROJECT_NAME:-silo}_data}
+    external: ${SILO_EXTERNAL_VOLUMES:-false}
+  silo_config:
+    name: ${SILO_CONFIG_VOLUME:-${COMPOSE_PROJECT_NAME:-silo}_config}
+    external: ${SILO_EXTERNAL_VOLUMES:-false}

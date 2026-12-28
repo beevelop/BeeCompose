@@ -612,9 +612,9 @@ updates:
 
   # Storage & Data
   - package-ecosystem: "docker-compose"
-    directory: "/services/minio"
+    directory: "/services/silo"
     groups:
-      minio-images:
+      silo-images:
         patterns: ["*"]
     schedule:
       interval: "weekly"
@@ -622,7 +622,7 @@ updates:
       time: "06:00"
       timezone: "UTC"
     commit-message:
-      prefix: "chore(MinIO)"
+      prefix: "chore(Silo)"
     labels:
       - "dependencies"
       - "docker"

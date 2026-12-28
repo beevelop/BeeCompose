@@ -453,7 +453,6 @@ cmd_list() {
   echo "  keycloak          - Identity and access management"
   echo "  libredesk         - Customer support and shared inbox"
   echo "  metabase          - Business intelligence and analytics"
-  echo "  minio             - S3-compatible object storage"
   echo "  monica            - Personal relationship management"
   echo "  mysql             - MySQL database server"
   echo "  n8n               - Workflow automation platform"
@@ -464,6 +463,7 @@ cmd_list() {
   echo "  rundeck           - Job scheduler and runbook automation"
   echo "  sentry            - Error tracking and performance monitoring"
   echo "  shields           - Self-hosted badge generation"
+  echo "  silo              - S3-compatible object storage"
   echo "  sonarqube         - Code quality inspection"
   echo "  statping          - Status page and uptime monitoring"
   echo "  traceway          - OpenTelemetry traces, metrics, logs and error tracking"
@@ -693,6 +693,10 @@ main() {
   local command="$2"
   shift 2
   
+  if [[ $service == minio && $BC_REGISTRY == ghcr.io/beevelop ]]; then
+    bc_warn "The minio artifact no longer receives updates. Migrate your volumes and .env file before using bc silo."
+  fi
+
   # Resolve version
   version=$(get_version "$version")
   

@@ -23,7 +23,6 @@ membership in the shared `traefik_default` network.
 | [keycloak](../services/keycloak/README.md) | keycloak, postgres | yes |
 | [libredesk](../services/libredesk/README.md) | db, libredesk, redis | yes |
 | [metabase](../services/metabase/README.md) | database, metabase | yes |
-| [minio](../services/minio/README.md) | minio, minio-volumes | yes |
 | [monica](../services/monica/README.md) | assets, monica, mysql, web | yes |
 | [mysql](../services/mysql/README.md) | mysql | no |
 | [n8n](../services/n8n/README.md) | n8n, postgres | yes |
@@ -34,6 +33,7 @@ membership in the shared `traefik_default` network.
 | [rundeck](../services/rundeck/README.md) | rundeck | yes |
 | [sentry](../services/sentry/README.md) | web, relay, postgres, pgbouncer, kafka, redis, clickhouse, snuba-api, symbolicator, workers and optional consumers | yes |
 | [shields](../services/shields/README.md) | shields, varnish | yes |
+| [silo](../services/silo/README.md) | silo, silo-volumes | yes |
 | [sonarqube](../services/sonarqube/README.md) | database, sonarqube | yes |
 | [statping](../services/statping/README.md) | postgres_statping, statping | yes |
 | [traefik](../services/traefik/README.md) | traefik, traefik-init | yes |

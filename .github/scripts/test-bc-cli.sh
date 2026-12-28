@@ -95,15 +95,20 @@ test_version() {
 # Test: bc list command
 test_list() {
   log "Testing bc list command..."
-  local output
-  if output=$("$BC_CLI" list 2>&1); then
-    if echo "$output" | grep -q "metabase"; then
-      pass "bc list works"
-    else
-      fail "bc list missing expected services"
-    fi
-  else
+  local output expected listed
+  if ! output=$("$BC_CLI" list); then
     fail "bc list failed"
+    return
+  fi
+  # Detect stale entries as well as missing or duplicate stacks after a rename.
+  expected=$(for file in "$REPO_ROOT"/services/*/docker-compose.yml; do
+    basename "$(dirname "$file")"
+  done | sort)
+  listed=$(awk '$2 == "-" {print $1}' <<< "$output" | sort)
+  if diff -u <(echo "$expected") <(echo "$listed"); then
+    pass "bc list matches all Compose stacks"
+  else
+    fail "bc list differs from the services directory"
   fi
 }
 
