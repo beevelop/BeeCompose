@@ -36,6 +36,7 @@ membership in the shared `traefik_default` network.
 | [silo](../services/silo/README.md) | silo, silo-volumes | yes |
 | [sonarqube](../services/sonarqube/README.md) | database, sonarqube | yes |
 | [statping](../services/statping/README.md) | postgres_statping, statping | yes |
+| [traceway](../services/traceway/README.md) | clickhouse, postgres, traceway | yes |
 | [traefik](../services/traefik/README.md) | traefik, traefik-init | yes |
 | [traefik-tunnel](../services/traefik-tunnel/README.md) | traefik, traefik-init | yes |
 | [tus](../services/tus/README.md) | tus | yes |

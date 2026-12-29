@@ -31,7 +31,7 @@ release unless the user already requested that action.
 - Put examples in `.env.example`. Keep actual credentials and keys out of Git.
   Treat files referenced by `env_file` as part of the published artifact.
 - Document both `bc` and manual Compose usage. For new stacks update the root
-  README, `scripts/bc` list and `.github/dependabot.yml`. Explain any runtime
+  README, `docs/DEPENDENCIES.md`, `scripts/bc` list and `.github/dependabot.yml`. Explain any runtime
   exclusion in a service-local `.ci-skip` file and add an offline check in
   `.github/scripts/test-service.sh`.
 
