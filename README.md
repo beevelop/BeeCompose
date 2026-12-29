@@ -2,7 +2,7 @@
 
 **Production-ready Docker Compose stacks, published as OCI artifacts.**
 
-BeeCompose provides curated Docker Compose configurations for 34 self-hosted services. Each service is published as an OCI artifact to GitHub Container Registry, enabling one-command deployment without cloning repositories.
+Deploy any stack in the [service catalog](#select-a-service-to-deploy) directly from GitHub Container Registry. Each package contains the Compose definition for one service and its dependencies.
 
 > **Note:** This README appears on all package pages because GitHub Container Registry
 > doesn't support per-package READMEs. For detailed documentation, see the service-specific
@@ -57,9 +57,9 @@ Review image scan results and upstream support status before exposing any servic
 1. Choose [public Traefik](services/traefik/README.md) or
    [tunnel mode](services/traefik-tunnel/README.md) for routed services.
    Both use `traefik_default`. Set up the proxy before starting a routed stack.
-2. Copy the service's `.env.example` to a private file such as `.env.metabase`.
-   Replace **all** example passwords, tokens and signing keys. Some stacks
-   have usable development defaults. Never expose them unchanged.
+2. Follow the service's setup guide to create a private file such as `.env.metabase`.
+   The values in `.env.example` and the built-in development defaults are public.
+   Replace all example credentials and keys before exposing the service.
 3. Review the service README for initialization and migration steps. Back up
    keys and volumes before upgrading. An OCI tag pins the Compose definition.
    Rolling image tags can still change when pulled.
@@ -90,7 +90,7 @@ Review image scan results and upstream support status before exposing any servic
 | [PostgreSQL](docs/POSTGRES_UPGRADE.md) | Pin the deployed major until a restore or `pg_upgrade` has been rehearsed. Explicit `PGDATA` preserves the mount path only. |
 | [MySQL, Directus and Monica](docs/MYSQL_UPGRADE.md) | Upgrade 8.4 through 9.7 LTS before 26.10. Preserve credentials and app keys. |
 | [Silo](./services/silo/README.md#upgrading-an-existing-store) | The former `minio` stack is now `silo`. Stop the old server, migrate the environment file and reconnect both volumes before starting Silo. |
-| [GitLab](./services/gitlab/README.md) | Stop at the latest 19.2 and 19.5 patches on the way from 19.1 to 19.7. Wait for background migrations at each stop. |
+| [GitLab](./services/gitlab/README.md) | Save the existing encrypted settings key before recreating the container. Stop at the latest 19.2 and 19.5 patches on the way from 19.1 to 19.7. Wait for background migrations at each stop. |
 | [Sentry](./services/sentry/README.md) | Plan Kafka and data store upgrades separately. Keep the broker and topic tooling aligned. |
 | [n8n](./services/n8n/README.md) | Review task runner settings and workflows before switching from 2.x to 3.x. |
 | [Zabbix](./services/zabbix/README.md) | Back up the database before server schema migration. Check the MariaDB version and collation. |
@@ -100,85 +100,61 @@ Review image scan results and upstream support status before exposing any servic
 
 ## Quick Start
 
-### Using bc CLI Helper (Recommended)
-
-Install the `bc` CLI helper for the best experience:
+Use Docker Engine 25+ and Docker Compose 2.34.0+ for the following commands.
+Deploy [one Traefik mode](#networking-modes) first. For an **empty** Metabase
+installation, set your domain and generate a private database password in Bash.
+Keep the original file and database credentials on upgrades.
 
 ```bash
-# Install bc CLI
-curl -fsSL https://raw.githubusercontent.com/beevelop/beecompose/main/scripts/install.sh | sudo bash
-
-# Create environment file
-cat > .env.metabase << 'EOF'
-COMPOSE_PROJECT_NAME=metabase
+(
+  set +x
+  set -eC
+  umask 077
+  password=$(openssl rand -hex 32)
+  cat > .env.metabase <<EOF
 SERVICE_DOMAIN=metabase.example.com
-DB_PASS=your-secure-password
+DB_PASS=$password
 EOF
-
-# Deploy
-bc metabase up
-
-# Check status
-bc metabase ps
-
-# View logs
-bc metabase logs -f
-
-# Stop
-bc metabase down
+)
 ```
 
-The `bc` CLI wraps Docker Compose with opinionated defaults - it always pulls the latest images and automatically uses `.env.<service>` files.
+Edit the domain before starting. Restrict access until you create the first
+admin account. Choose one deployment method and review the
+[Metabase upgrade notes](services/metabase/README.md#upgrade-notes) for
+existing data.
 
-> **Note:** The `bc` CLI is optional. You can always use `docker compose` directly as shown below.
+### Using bc CLI Helper (Recommended)
+
+[Install the helper](#bc-cli-installation) and run it from the directory
+containing `.env.metabase`.
+
+```bash
+bc metabase config --images
+bc metabase up --wait
+bc metabase ps
+```
 
 ### Deploy from GHCR (Manual)
 
-Deploy any service directly from GitHub Container Registry without cloning the repository:
-
 ```bash
-# 1. Create your environment file (check service README for required variables)
-cat > .env << 'EOF'
-COMPOSE_PROJECT_NAME=gitlab
-SERVICE_DOMAIN=gitlab.example.com
-DB_PASS=your-secure-password
-# ... see service README for all options
-EOF
-
-# 2. Deploy from OCI artifact
-docker compose -f oci://ghcr.io/beevelop/gitlab:latest --env-file .env up -d
-
-# 3. Check status
-docker compose -f oci://ghcr.io/beevelop/gitlab:latest --env-file .env ps
+docker compose -f oci://ghcr.io/beevelop/metabase:latest --env-file .env.metabase up -d --wait --pull always
+docker compose -f oci://ghcr.io/beevelop/metabase:latest --env-file .env.metabase ps
 ```
 
 ### Clone and Customize
 
-For customization or development:
-
-```bash
-git clone https://github.com/beevelop/beecompose.git
-cd beecompose/services/gitlab
-
-# Configure environment
-cp .env.example .env.production
-# Edit .env.production with your settings
-
-# Deploy
-docker compose --env-file .env.production up -d
-```
+To edit the definition or apply overrides, follow the
+[checkout instructions](docs/DEPLOYMENT.md#method-2-clone-and-customize).
 
 ## Prerequisites
 
-| Requirement | Minimum Version | Notes |
-|-------------|-----------------|-------|
-| Docker | 25.0+ | Required for OCI artifact support |
-| Docker Compose | v2.24+ | Bundled with Docker Desktop |
+| Component | Supported baseline | Check |
+|---|---|---|
+| Docker Engine | 25.0+ | `docker version` |
+| Docker Compose | 2.34.0+ | `docker compose version` |
 
-**Optional:** CloudFlare account for DNS-01 Let's Encrypt challenge (used by Traefik).
-
-> **Note:** OCI artifact deployment (`docker compose -f oci://...`) requires Docker 25.0 or later.
-> For older Docker versions, use the "Clone and Customize" method.
+The CLI uses OCI references and `up --yes`. Update the Compose plugin as well
+as Docker Engine. Each service guide lists its additional requirements.
 
 ## Common Operations
 
@@ -206,21 +182,19 @@ curl -fsSL https://raw.githubusercontent.com/beevelop/beecompose/main/scripts/in
 
 #### Pin OCI Version
 
-Create a `.beecompose` file to pin all services to a specific version:
+Choose a [BeeCompose release](docs/OCI_NAMING.md) containing the service you
+want. The following example pins this directory to an older release for
+inspection. Check the images and migration requirements before starting.
 
 ```bash
-# Create config
-bc init v26.1.6
-
-# Or manually
-echo "BEECOMPOSE_VERSION=v26.1.6" > .beecompose
+bc init v26.12.1
+bc metabase config --images
+bc -v latest metabase config --images
 ```
 
-Override per-command with `-v`:
-
-```bash
-bc -v latest metabase up
-```
+`bc init` preserves an existing `.beecompose` file. Edit its
+`BEECOMPOSE_VERSION` to change the pin. A shell variable of the same name
+takes precedence over the file. The `-v` flag overrides both.
 
 ### Manual Operations
 
@@ -238,7 +212,7 @@ When deploying from GHCR, include the OCI URL in each command:
 
 ```bash
 # Define convenience alias
-alias dc="docker compose -f oci://ghcr.io/beevelop/gitlab:latest --env-file .env"
+alias dc="docker compose -f oci://ghcr.io/beevelop/metabase:latest --env-file .env.metabase"
 
 # Now use it for all operations
 dc up -d
@@ -249,99 +223,34 @@ dc down
 
 ## Architecture
 
-All services are pre-configured for:
-
-- **Traefik v3** reverse proxy with automatic Let's Encrypt SSL (DNS-01 via CloudFlare)
-- **Named volumes** for data persistence (no bind mounts for OCI compatibility)
-- **Health checks** for container monitoring
-- **JSON logging** with size limits (500k max, 50 files)
-- **Restart policy** `unless-stopped` for reliability
+The [dependency table](docs/DEPENDENCIES.md) lists the containers and
+proxy needs for each stack. Stateful services use named volumes. The
+Traefik stacks also mount the Docker socket read-only. Only grant access
+to trusted administrators. Long-running containers restart unless stopped,
+and initialization jobs exit after setup.
 
 ### Traefik Integration
 
-Deploy Traefik first, then other services automatically connect via the `traefik_default` network:
-
-```bash
-# Deploy Traefik
-docker compose -f oci://ghcr.io/beevelop/traefik:latest --env-file .env.traefik up -d
-
-# Then deploy other services
-docker compose -f oci://ghcr.io/beevelop/gitlab:latest --env-file .env.gitlab up -d
-```
+Start the chosen proxy before any routed application. The proxy creates
+`traefik_default`, which applications join as an external network.
+Keep application routers on `websecure`. The entrypoint handles TLS policy.
 
 ### Networking Modes
 
-BeeCompose supports two networking modes for Traefik. Choose based on your security requirements and infrastructure setup.
+Choose one Traefik stack. Both variants use the same project and container
+names. Follow the [switching guide](services/cloudflared/README.md#switching-from-exposed-traefik)
+when moving an existing installation to a tunnel.
 
-#### Traefik Exposed Mode (Direct Internet Access)
+| | [Exposed Traefik](services/traefik/) | [Traefik Tunnel](services/traefik-tunnel/) |
+|---|---|---|
+| Proxy host ports | 80, 443 and loopback 8080 by default | None |
+| TLS | Let's Encrypt via Cloudflare DNS-01 | Cloudflare edge |
+| Credentials | Scoped Cloudflare DNS token | Tunnel token for [cloudflared](services/cloudflared/) |
+| Order | `bc traefik up --wait` | `bc traefik-tunnel up --wait` then `bc cloudflared up --wait` |
 
-Standard deployment with ports directly exposed to the internet. Traefik handles TLS termination using Let's Encrypt certificates via CloudFlare DNS-01 challenge.
-
-```
-Internet -> Traefik:443 (TLS) -> Services
-                |
-        Let's Encrypt certificates
-```
-
-| Aspect | Details |
-|--------|---------|
-| Ports exposed | 80, 443, 8080 |
-| TLS provider | Let's Encrypt (ACME DNS-01) |
-| Requires | CloudFlare API credentials |
-| Best for | Direct server access, traditional hosting |
-
-```bash
-# Deploy Traefik (exposed mode)
-docker compose -f oci://ghcr.io/beevelop/traefik:latest --env-file .env.traefik up -d
-
-# Deploy services
-docker compose -f oci://ghcr.io/beevelop/gitlab:latest --env-file .env.gitlab up -d
-```
-
-See [traefik README](services/traefik/README.md) for configuration details.
-
-#### Traefik Tunnel Mode (Zero-Trust via Cloudflare)
-
-Security-hardened deployment with zero public port exposure. All traffic flows through Cloudflare Tunnel, with TLS terminated at Cloudflare's edge network.
-
-```
-Internet -> Cloudflare Edge (TLS) -> cloudflared -> traefik:80 -> Services
-                                          |
-                              (Docker internal network only)
-```
-
-| Aspect | Details |
-|--------|---------|
-| Ports exposed | **None** |
-| TLS provider | Cloudflare Edge |
-| Requires | Cloudflare Tunnel token |
-| Best for | Zero-trust security, hiding origin IP, NAT/firewall environments |
-
-```bash
-# 1. Deploy Traefik (tunnel mode - no exposed ports)
-docker compose -f oci://ghcr.io/beevelop/traefik-tunnel:latest --env-file .env.traefik up -d
-
-# 2. Deploy cloudflared (configure tunnel token in .env)
-docker compose -f oci://ghcr.io/beevelop/cloudflared:latest --env-file .env.cloudflared up -d
-
-# 3. Deploy services as normal
-docker compose -f oci://ghcr.io/beevelop/gitlab:latest --env-file .env.gitlab up -d
-```
-
-See [traefik-tunnel README](services/traefik-tunnel/README.md) and [cloudflared README](services/cloudflared/README.md) for setup instructions.
-
-#### Mode Comparison
-
-| Feature | Exposed Mode | Tunnel Mode |
-|---------|--------------|-------------|
-| Host ports | 80, 443, 8080 | None |
-| TLS certificates | Let's Encrypt (auto-managed) | Cloudflare Edge (no management) |
-| Origin IP visible | Yes | No (hidden behind Cloudflare) |
-| CloudFlare API required | Yes | No |
-| Tunnel token required | No | Yes |
-| Service labels | Identical | Identical |
-
-**Important:** Service labels work unchanged in both modes. Do not include `tls=true` or `tls.certresolver` in service labels - TLS is configured at the Traefik entrypoint level.
+Prepare the private files in the linked guides before starting. A tunnel
+does not close host ports published by application stacks. Check GitLab
+SSH, Confluence Synchrony, Graylog ingestion and Zabbix separately.
 
 ## Project Structure
 
@@ -371,6 +280,7 @@ beecompose/
 | Document | Description |
 |----------|-------------|
 | [Deployment Guide](docs/DEPLOYMENT.md) | Complete deployment walkthrough |
+| [OCI naming and version pins](docs/OCI_NAMING.md) | Choose a release and check its images and volumes |
 | [Backup Guide](docs/BACKUP.md) | Backup and restore procedures |
 | [Testing Guide](docs/TESTING.md) | Testing procedures and validation |
 | [CI/CD Pipeline](.github/CI-CD.md) | Pipeline architecture and usage |
@@ -398,7 +308,7 @@ Pull requests are welcome! Please:
 ## Notes
 
 - **Placeholder Values:** Examples use `example.com`, `bee` (username), and `Swordfish` (password)
-- **OCI artifacts are compose files**, not container images - they define how to deploy services
+- **OCI artifacts** contain the Compose definitions used to deploy services
 - **Service READMEs** contain all configuration details - always check them before deploying
 
 ## License

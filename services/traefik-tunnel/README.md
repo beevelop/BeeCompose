@@ -1,8 +1,8 @@
 # Traefik Tunnel
 
-> **OCI Artifact** - Deploy directly from GitHub Container Registry
-
-Traefik reverse proxy configured for **Cloudflare Tunnel mode only**. No ports are exposed to the host - all traffic flows through Cloudflare Tunnel via cloudflared.
+Traefik listens for HTTP from [cloudflared](../cloudflared/) on the shared
+Docker network. Cloudflare terminates public TLS. The proxy publishes no host
+ports. Deploy it from GitHub Container Registry with Compose or `bc`.
 
 ## Upgrading to Traefik 3.8
 
@@ -12,83 +12,59 @@ its routers in error instead of silently using the default TLS settings.
 Recreate the init container and proxy together to regenerate the static
 configuration. Use Traefik 3.8.2 or newer with this configuration.
 
-## Why Traefik-Tunnel?
-
-This is a dedicated, security-hardened configuration for Cloudflare Tunnel deployments:
-
-| Feature | traefik (exposed) | traefik-tunnel |
-|---------|-------------------|----------------|
-| Ports exposed | 80, 443, 8080 | **None** |
-| TLS provider | Let's Encrypt | Cloudflare Edge |
-| Internet accessible | Yes | No (tunnel only) |
-| Requires CloudFlare API | Yes | No |
-
-## Architecture
-
-```
-Internet -> Cloudflare Edge (TLS) -> cloudflared -> traefik:80 -> Services
-                                          |
-                               (Docker internal network only)
-```
-
-- **No host ports exposed** - Traefik only listens on Docker's internal network
-- **cloudflared** connects to `http://traefik:80` via Docker network
-- **TLS terminated at Cloudflare Edge** - No certificate management needed
-- **Existing service labels work unchanged** - `websecure` entrypoint maps to port 80
-
 ## Quick Start
 
-### Using bc CLI (Recommended)
+Use Docker Compose with OCI artifact support. The optional
+[`bc` CLI](../../README.md#using-bc-cli-helper-recommended) and manual
+commands below read the same private env files. Choose one method.
+
+This stack creates `traefik_default` and listens on `traefik:80` inside
+Docker. It shares the default Compose project and container names with
+[exposed Traefik](../traefik/). For an existing installation, use the
+[migration steps](../cloudflared/README.md#switching-from-exposed-traefik).
+
+### Prepare the dashboard credentials
+
+In a private deployment directory, replace `traefik.example.com` with
+your dashboard hostname. Run the following in Bash with `htpasswd`
+installed. It prompts for a password and creates a new file without
+overwriting an existing regular file. The single quotes in the generated
+env file preserve dollar signs in the bcrypt hash.
 
 ```bash
-# 1. Create environment file
-cat > .env.traefik-tunnel << 'EOF'
-TRAEFIK_DOMAIN=traefik.example.com
-TRAEFIK_AUTH='admin:replace-with-htpasswd-output'
-EOF
-cat > .env.cloudflared << 'EOF'
-CF_TUNNEL_TOKEN=your_tunnel_token_here
-EOF
-
-# 2. Deploy Traefik (tunnel mode)
-bc traefik-tunnel up
-
-# 3. Deploy cloudflared
-bc cloudflared up
-
-# 4. Deploy your service (e.g., Metabase)
-bc metabase up
+(
+  set +x
+  set -eC
+  umask 077
+  auth=$(htpasswd -nB admin)
+  printf "TRAEFIK_DOMAIN=%s\nTRAEFIK_AUTH='%s'\n" 'traefik.example.com' "$auth" > .env.traefik-tunnel
+)
 ```
 
-> **Note:** Install the bc CLI with: `curl -fsSL https://raw.githubusercontent.com/beevelop/beecompose/main/scripts/install.sh | sudo bash`
-
-### Manual Deployment
+### Using bc
 
 ```bash
-# 1. Create environment file
-cat > .env.traefik-tunnel << 'EOF'
-TRAEFIK_DOMAIN=traefik.example.com
-TRAEFIK_AUTH='admin:replace-with-htpasswd-output'
-EOF
-cat > .env.cloudflared << 'EOF'
-CF_TUNNEL_TOKEN=your_tunnel_token_here
-EOF
-
-# 2. Deploy Traefik (tunnel mode)
-docker compose -f oci://ghcr.io/beevelop/traefik-tunnel:latest --env-file .env.traefik-tunnel up -d --pull always
-
-# 3. Deploy cloudflared
-docker compose -f oci://ghcr.io/beevelop/cloudflared:latest --env-file .env.cloudflared up -d --pull always
-
-# 4. Deploy your service (e.g., Metabase)
-docker compose -f oci://ghcr.io/beevelop/metabase:latest --env-file .env.metabase up -d --pull always
+bc traefik-tunnel up --wait --wait-timeout 120
+bc traefik-tunnel ps
 ```
 
-## Prerequisites
+### Using Docker Compose
 
-- Docker 25.0+ (required for OCI artifact support)
-- Docker Compose v2.24+
-- Cloudflare Tunnel configured in Zero Trust Dashboard
+```bash
+docker compose -f oci://ghcr.io/beevelop/traefik-tunnel:latest --env-file .env.traefik-tunnel up -d --pull always --wait --wait-timeout 120
+docker compose -f oci://ghcr.io/beevelop/traefik-tunnel:latest --env-file .env.traefik-tunnel ps
+```
+
+### Connect Cloudflare
+
+After `traefik-init` exits successfully and `traefik` is healthy, follow the
+[cloudflared instructions](../cloudflared/) to create a tunnel, protect
+private hostnames with Access, store the token in `.env.cloudflared` and
+start the connector. Use HTTP to `traefik:80` and preserve the original
+Host header. Only publish the dashboard hostname if you need it.
+
+The proxy and connector publish no host ports. Review host ports on
+other application stacks separately.
 
 ## Environment Variables
 
@@ -97,38 +73,19 @@ docker compose -f oci://ghcr.io/beevelop/metabase:latest --env-file .env.metabas
 | `COMPOSE_PROJECT_NAME` | `traefik` | Docker Compose project name |
 | `TRAEFIK_IMAGE` | `traefik:v3.8.3` | Traefik image reference |
 | `TRAEFIK_DOMAIN` | `traefik.example.com` | Domain for dashboard (via tunnel) |
-| `TRAEFIK_AUTH` | `admin:$$apr1$$changeme` | Basic auth for dashboard |
+| `TRAEFIK_AUTH` | Replace the placeholder | Full htpasswd entry for dashboard Basic Auth |
 
-### Generating Dashboard Credentials
+## Volumes and logs
 
-Run `htpasswd -nB admin` and paste the full output between single quotes in
-the private env file, for example `TRAEFIK_AUTH='admin:...'`. Single quotes
-keep dollar signs literal.
-
-## Volumes
-
-| Volume | Purpose |
-|--------|---------|
-| `traefik_config` | Traefik configuration files |
-| `traefik_logs_data` | Access and error logs |
-
-## Cloudflare Tunnel Configuration
-
-In Zero Trust Dashboard (https://one.dash.cloudflare.com) → Networks → Tunnels → Public Hostname:
-
-| Subdomain | Domain | Type | URL |
-|-----------|--------|------|-----|
-| app | example.com | HTTP | traefik:80 |
-| traefik | example.com | HTTP | traefik:80 |
-
-> **Important:** Use `HTTP` type and `traefik:80` as the URL. TLS is handled by Cloudflare Edge, not Traefik.
+The `traefik_config` volume holds the generated static configuration.
+The tunnel proxy writes logs to the container output. Run
+`bc traefik-tunnel logs -f` to follow them.
 
 ## Service Labels
 
-Service labels are identical for both traefik modes. TLS is handled at the entrypoint level:
-
-- **Exposed mode:** Let's Encrypt via `certResolver: letsencrypt` at entrypoint
-- **Tunnel mode:** No TLS (Cloudflare Edge handles it)
+Keep application routers on `websecure` in both modes. Exposed Traefik
+enables TLS at that entrypoint. In tunnel mode the same entrypoint listens
+on HTTP port 80. Omit router-level TLS and certificate resolver labels.
 
 ```yaml
 labels:
@@ -139,37 +96,19 @@ labels:
   - "traefik.docker.network=traefik_default"
 ```
 
-> **Note:** Do NOT include `tls=true` or `tls.certresolver` labels. TLS configuration is managed at the Traefik entrypoint level, ensuring services work in both exposed and tunnel modes without modification.
+## Common operations
 
-## Common Operations
-
-### Using bc CLI
-
-```bash
-bc traefik-tunnel logs -f     # View logs
-bc traefik-tunnel restart     # Restart
-bc traefik-tunnel down        # Stop
-bc traefik-tunnel update      # Pull and recreate
-```
-
-### Using docker compose directly
+Use `bc traefik-tunnel ps` to check the proxy. Use `bc traefik-tunnel update`
+to pull and recreate both the proxy and its configuration job. The same
+operation with Compose is
 
 ```bash
-# Define alias
-alias dc="docker compose -f oci://ghcr.io/beevelop/traefik-tunnel:latest --env-file .env.traefik-tunnel"
-
-# View logs
-dc logs -f
-
-# Restart
-dc restart
-
-# Stop
-dc down
-
-# Update
-dc pull && dc up -d
+docker compose -f oci://ghcr.io/beevelop/traefik-tunnel:latest --env-file .env.traefik-tunnel up -d --pull always --force-recreate --wait
 ```
+
+For a full teardown, stop and remove the connector and other attached
+containers first. `bc traefik-tunnel down` also tries to remove the shared
+network.
 
 ## Troubleshooting
 
@@ -188,22 +127,11 @@ Ensure services have `traefik.enable=true` label and are connected to `traefik_d
 ### Dashboard not accessible
 
 1. Add a public hostname in Cloudflare Tunnel for the dashboard domain
-2. Verify the htpasswd value is single-quoted in the env file.
-
-## Comparison with traefik (exposed)
-
-Use **traefik-tunnel** when:
-- Deploying behind Cloudflare Tunnel
-- You want zero public port exposure
-- You don't need direct Let's Encrypt certificates
-
-Use **traefik** (exposed) when:
-- You need direct internet access to ports 80/443
-- You're using Let's Encrypt with DNS-01 challenge
-- You're not using Cloudflare Tunnel
+2. Visit `https://<your-dashboard-host>/dashboard/` including the trailing slash.
+3. Verify Access permissions and the single-quoted htpasswd entry in the env file.
 
 ## Links
 
 - [Traefik Documentation](https://doc.traefik.io/traefik/)
-- [Cloudflare Tunnel Docs](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/)
+- [Cloudflare Tunnel Docs](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/)
 - [traefik (exposed mode)](../traefik/)

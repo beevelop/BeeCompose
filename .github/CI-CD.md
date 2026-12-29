@@ -6,7 +6,7 @@
 Dependabot, release tooling, lint configuration and the root README.
 
 - DCLint checks Compose source. The coverage check compares service folders
-  with the README, CLI and per-stack Dependabot directories.
+  with the README, stack dependency table, CLI and per-stack Dependabot directories.
 - The CLI job runs release-version tests and the shell test suite.
 - [OCI validation](../scripts/validate-all-oci.sh) renders and dry-runs publication for every stack,
   including those with a runtime exclusion. The image inventory includes

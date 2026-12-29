@@ -31,7 +31,7 @@ Sentry 26.x is a multi-service stack. Application images come from GHCR. Infrast
 
 ## Prerequisites
 
-- Docker 25.0+, Docker Compose v2.24+
+- Docker 25.0+, Docker Compose v2.34.0+
 - Traefik running with `traefik_default` network
 
 ## Deployment

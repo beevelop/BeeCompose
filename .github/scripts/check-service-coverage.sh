@@ -6,8 +6,9 @@
 #   1. README.md - Services table (user-facing documentation)
 #   2. scripts/bc - cmd_list() function (CLI helper service list)
 #   3. .github/dependabot.yml - Per-service docker-compose monitoring
+#   4. docs/DEPENDENCIES.md - Stack components and shared proxy membership
 #
-# Usage: ./scripts/check-service-coverage.sh [--fix-hints]
+# Usage: ./.github/scripts/check-service-coverage.sh [--fix-hints]
 #
 # Exit codes:
 #   0 - All services are properly documented everywhere
@@ -100,6 +101,22 @@ check_readme() {
   return 0
 }
 
+check_dependencies() {
+  header "Checking docs/DEPENDENCIES.md stack links"
+  local inventory="$REPO_ROOT/docs/DEPENDENCIES.md"
+  if [[ ! -s "$inventory" ]]; then
+    fail "Missing stack dependency table"
+    return
+  fi
+  if diff -u <(get_all_services) <(
+    sed -nE 's@^\| \[([a-z0-9-]+)\]\(\.\./services/\1/README\.md\) \|.*@\1@p' "$inventory" | sort
+  ); then
+    pass "One link per stack"
+  else
+    fail "Update stack names and README links in docs/DEPENDENCIES.md"
+  fi
+}
+
 # Check scripts/bc cmd_list() function
 check_bc_cli() {
   header "Checking scripts/bc cmd_list()"
@@ -159,13 +176,16 @@ check_dependabot() {
         cat << EOF
   - package-ecosystem: "docker-compose"
     directory: "/services/$service"
+    groups:
+      ${service}-images:
+        patterns: ["*"]
     schedule:
       interval: "weekly"
       day: "tuesday"
       time: "06:00"
       timezone: "UTC"
     commit-message:
-      prefix: "$(echo "$service" | sed 's/.*/\u&/')"
+      prefix: "chore($service)"
     labels:
       - "dependencies"
       - "docker"
@@ -213,7 +233,7 @@ show_summary() {
     echo -e "${RED}${BOLD}CRITICAL: Service registrations are out of sync!${NC}"
     echo ""
     echo "Required coverage (MUST match service count):"
-    echo "  - README.md services table"
+    echo "  - README.md services table and docs/DEPENDENCIES.md stack links"
     echo "  - scripts/bc cmd_list() function"
     echo ""
     echo "  - dependabot.yml docker-compose entries"
@@ -232,6 +252,7 @@ main() {
   echo -e "${BOLD}=======================================${NC}"
   
   check_readme
+  check_dependencies
   check_bc_cli
   check_dependabot
   

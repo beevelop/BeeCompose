@@ -53,7 +53,7 @@ docker compose -f oci://ghcr.io/beevelop/phpmyadmin:latest --env-file .env.phpmy
 ## Prerequisites
 
 - Docker 25.0+ (required for OCI artifact support)
-- Docker Compose v2.24+
+- Docker Compose v2.34.0+
 - Traefik reverse proxy (see [traefik](../traefik/))
 - MySQL or MariaDB server to manage
 

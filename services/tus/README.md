@@ -47,7 +47,7 @@ docker compose -f oci://ghcr.io/beevelop/tus:latest --env-file .env.tus ps
 ## Prerequisites
 
 - Docker 25.0+ (required for OCI artifact support)
-- Docker Compose v2.24+
+- Docker Compose v2.34.0+
 - Traefik reverse proxy (see [traefik](../traefik/))
 
 ## Architecture
