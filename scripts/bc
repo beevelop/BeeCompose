@@ -71,9 +71,8 @@ check_docker_version() {
   local docker_version
   docker_version=$(docker version --format '{{.Server.Version}}' 2>/dev/null || echo "0.0.0")
   
-  local major minor
+  local major
   major=$(echo "$docker_version" | cut -d. -f1)
-  minor=$(echo "$docker_version" | cut -d. -f2)
   
   if [[ "$major" -lt 25 ]]; then
     bc_error "Docker 25.0+ required for OCI artifact support (found: $docker_version)"
@@ -89,12 +88,10 @@ check_compose_version() {
   local compose_version
   compose_version=$(docker compose version --short 2>/dev/null || echo "0.0.0")
   
-  local major minor
-  major=$(echo "$compose_version" | cut -d. -f1)
-  minor=$(echo "$compose_version" | cut -d. -f2)
-  
-  if [[ "$major" -lt 2 ]] || { [[ "$major" -eq 2 ]] && [[ "$minor" -lt 24 ]]; }; then
-    bc_error "Docker Compose v2.24+ required for OCI artifact support (found: $compose_version)"
+  # OCI references need Compose 2.30 and "up --yes" needs 2.34.
+  if [[ ! $compose_version =~ ^v?([0-9]+)\.([0-9]+)(\.|$) ]] ||
+     (( BASH_REMATCH[1] < 2 || (BASH_REMATCH[1] == 2 && BASH_REMATCH[2] < 34) )); then
+    bc_error "Docker Compose v2.34.0+ required for bc (found: $compose_version)"
     bc_error "Please upgrade Docker Compose"
     return 1
   fi
@@ -361,7 +358,7 @@ cmd_config() {
   local env_file
   env_file=$(get_env_file "$service")
   
-  bc_log "Configuration for ${BOLD}${service}${NC} (${version})"
+  bc_log "Configuration for ${BOLD}${service}${NC} (${version})" >&2
   
   local cmd=(docker compose -f "$oci_url")
   [[ -n "$env_file" ]] && cmd+=(--env-file "$env_file")
@@ -477,7 +474,8 @@ cmd_list() {
   bc_log "Full docs: https://github.com/beevelop/beecompose"
 }
 
-cmd_upgrade() {
+# The cleanup trap runs before the local installer path goes out of scope.
+cmd_upgrade() (
   local install_url="https://raw.githubusercontent.com/beevelop/beecompose/main/scripts/install.sh"
   
   bc_log "Upgrading bc CLI to latest version..."
@@ -492,6 +490,10 @@ cmd_upgrade() {
     return 1
   fi
   
+  if [[ ! "$bc_path" -ef "${BASH_SOURCE[0]}" ]]; then
+    bc_error "Refusing to overwrite a different bc in PATH: $bc_path"
+    return 1
+  fi
   bc_debug "Current bc location: $bc_path"
   
   # Download and run the installer
@@ -530,8 +532,8 @@ cmd_upgrade() {
   fi
   
   bc_success "Upgrade complete!"
-  bc_log "New version: $(bc version 2>/dev/null | head -1 || echo 'unknown')"
-}
+  bc_log "New version: $("$bc_path" version 2>/dev/null | sed -n '1p' || echo 'unknown')"
+)
 
 cmd_version() {
   echo "bc (BeeCompose CLI) version $BC_VERSION"
@@ -592,10 +594,10 @@ CONFIGURATION:
 EXAMPLES:
     bc metabase up                   Start Metabase
     bc gitlab logs -f                Follow GitLab logs
-    bc -v v26.1.6 sentry up          Start Sentry with specific version
+    bc -v v26.12.1 sentry up         Start Sentry with specific version
     bc traefik ps                    Check Traefik status
     bc n8n exec n8n sh               Shell into n8n container
-    bc init v26.1.6                  Create config pinned to v26.1.6
+    bc init v26.12.1                 Create config pinned to v26.12.1
 
 SETUP:
     1. Create environment file:
