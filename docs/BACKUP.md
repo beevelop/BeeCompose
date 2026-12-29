@@ -1,286 +1,135 @@
-# Backup Guide
+# Backup and recovery
 
-This guide covers backup and restore procedures for BeeCompose services using Docker named volumes.
+**Rehearse a restore before upgrading.** Keep the original data volumes,
+private env files, keys, application settings, image digests and pinned
+Compose artifact together. Use a separate host for recovery tests.
+Several stacks use fixed container names and published ports, so changing
+only the project name may still affect the original installation.
 
-## Overview
+## Identify the source
 
-All BeeCompose services use Docker named volumes for persistent data. This ensures data is:
-- Managed by Docker (not tied to host paths)
-- Portable across environments
-- Compatible with OCI artifact deployment
-
-## Identify Service Volumes
-
-List all volumes for a specific service:
-
-```bash
-# List volumes by project name
-docker volume ls --filter "name=gitlab"
-
-# Example output:
-# DRIVER    VOLUME NAME
-# local     gitlab_app_data
-# local     gitlab_postgres_data
-# local     gitlab_redis_data
-```
-
-## Backup Methods
-
-### Method 1: Tar Archive (Simple)
-
-Best for: Quick backups, single volumes, development environments.
+Use the deployed definition, project name and private env file throughout.
+For OCI, include the original pinned `-f oci://...` and project options.
+For example, from a service directory with Bash and `jq` installed, run
 
 ```bash
-# Backup a single volume
-docker run --rm \
-  -v gitlab_postgres_data:/data:ro \
-  -v $(pwd)/backups:/backup \
-  alpine tar czf /backup/gitlab_postgres_$(date +%Y%m%d_%H%M%S).tar.gz -C /data .
-
-# Backup all volumes for a service
-for vol in $(docker volume ls -q --filter "name=gitlab"); do
-  docker run --rm \
-    -v ${vol}:/data:ro \
-    -v $(pwd)/backups:/backup \
-    alpine tar czf /backup/${vol}_$(date +%Y%m%d_%H%M%S).tar.gz -C /data .
-done
+docker compose --env-file .env.local config --format json |
+  jq -e '{project: .name, volumes: (.volumes | map_values(.name))}'
 ```
 
-### Method 2: Database-Specific Dumps
-
-Best for: Databases (PostgreSQL, MySQL, MongoDB). Provides consistent, application-aware backups.
-
-#### PostgreSQL
+Compare those physical names with the **actual mounts** of the relevant
+container. For example, inspect Vaultwarden's `/data` mount with
 
 ```bash
-# Dump database
-docker compose exec postgres pg_dump -U ${POSTGRES_USER} ${POSTGRES_DB} > backup.sql
-
-# Dump with compression
-docker compose exec postgres pg_dump -U ${POSTGRES_USER} ${POSTGRES_DB} | gzip > backup.sql.gz
-
-# Restore
-cat backup.sql | docker compose exec -T postgres psql -U ${POSTGRES_USER} ${POSTGRES_DB}
+docker inspect bitwarden --format '{{range .Mounts}}{{println .Destination .Name}}{{end}}'
 ```
 
-#### MySQL
+A name filter can include unrelated projects. Mounting a guessed volume
+with `docker run -v` can silently create an empty source. Stop if anything
+is missing or unexpected.
+
+## Capture a consistent backup
+
+Pause writes, scheduled jobs and workers. For a database dump, keep the
+database running. For a filesystem archive, cleanly stop every process
+writing to the files first. Never tar the data directory of a running
+database. Coordinate database, attachment, queue and object store backups.
+
+Run each example in a fresh private directory. The examples create files
+with restricted permissions and refuse to overwrite existing files.
+A failed command may still leave a partial file. On error, discard that
+backup attempt and start again in another directory.
+
+### Application files
+
+This example requires a stopped `bitwarden` container with the verified
+`/data` mount. Keep the container until the archive is checked. Copy the
+whole directory so SQLite sidecar files and attachments stay together.
 
 ```bash
-# Dump database
-docker compose exec mysql mysqldump -u root -p${MYSQL_ROOT_PASSWORD} ${MYSQL_DATABASE} > backup.sql
-
-# Dump all databases
-docker compose exec mysql mysqldump -u root -p${MYSQL_ROOT_PASSWORD} --all-databases > all_databases.sql
-
-# Restore
-cat backup.sql | docker compose exec -T mysql mysql -u root -p${MYSQL_ROOT_PASSWORD} ${MYSQL_DATABASE}
+(
+  set -eCo pipefail
+  umask 077
+  test "$(docker inspect bitwarden --format '{{.State.Status}}')" = exited
+  docker cp -a bitwarden:/data/. - | gzip > bitwarden-data.tar.gz
+  tar -tzf bitwarden-data.tar.gz > /dev/null
+)
 ```
 
-#### MongoDB
+Verify that the archive contains the expected database and files. If you
+use Restic, back up these consistent archives and database dumps to a
+separate encrypted repository. Keep its credentials outside the backup.
+
+### PostgreSQL
+
+For a single-owner Metabase database, see the
+[PostgreSQL backup and restore procedure](POSTGRES_UPGRADE.md#example-for-a-single-owner-database).
+It captures globals separately and restores to a new volume. Use your actual
+database service, user and database name. These differ across stacks.
+Connect directly to PostgreSQL when using a connection pool.
+
+### MySQL
+
+The following Bash example dumps a single InnoDB application database.
+Set `container` to `mysql`, `directus-mysql` or `monica-mysql` and replace
+`myapp` with the actual database name. Verify free space for the dump on
+both the host and the container's temporary filesystem. Run the command
+interactively and enter the current root password at the prompt.
 
 ```bash
-# Dump database
-docker compose exec mongodb mongodump --out /backup
-
-# Copy from container
-docker cp $(docker compose ps -q mongodb):/backup ./mongodb_backup
-
-# Restore
-docker cp ./mongodb_backup $(docker compose ps -q mongodb):/backup
-docker compose exec mongodb mongorestore /backup
+(
+  set -eC
+  umask 077
+  container=mysql
+  database=myapp
+  work=$(docker exec "$container" mktemp -d /tmp/beecompose.XXXXXXXX)
+  [[ $work == /tmp/beecompose.???????? ]]
+  trap 'docker exec "$container" rm -f "$work/app.sql" && docker exec "$container" rmdir "$work"' EXIT
+  docker exec -it "$container" mysqldump -u root -p \
+    --single-transaction --routines --events --triggers --set-gtid-purged=OFF \
+    --result-file="$work/app.sql" --databases "$database"
+  docker exec "$container" cat "$work/app.sql" > app.sql
+  test -s app.sql
+)
 ```
 
-#### Redis
+The password prompt stays out of the SQL file. Capture accounts and grants
+separately. Avoid schema changes during the dump. For nontransactional
+tables, replication or point-in-time recovery, plan the required locking,
+binary logs and GTID handling with your DBA. Rehearse the import on an
+empty isolated server with the necessary accounts and privileges. Review
+the dump before importing. It selects the original database and may replace
+tables. See the [MySQL upgrade path](MYSQL_UPGRADE.md) for staged upgrades.
 
-```bash
-# Trigger RDB save
-docker compose exec redis redis-cli BGSAVE
+### Other stores
 
-# Copy RDB file
-docker cp $(docker compose ps -q redis):/data/dump.rdb ./redis_backup.rdb
+- **MongoDB.** Quiesce writes before a standalone `mongodump`. Restore with
+  compatible Database Tools into an empty isolated instance. For replica
+  sets, use a coordinated snapshot or an oplog-aware backup.
+- **Redis.** Check persistence settings. For RDB snapshots, wait for
+  `BGSAVE` to finish successfully and confirm a new save in `INFO persistence`
+  before copying. Preserve the full AOF directory when enabled. Redis may
+  prefer AOF over RDB at startup.
+- **GitLab.** Follow the [stack guidance](../services/gitlab/) for the
+  application backup. Save secrets and configuration separately and copy
+  backups off the application volume.
+- **Sentry.** Follow the [multi-store procedure](../services/sentry/README.md#upgrading-existing-stores).
+  An application export alone cannot recover event storage and queues.
 
-# Restore (replace file before starting)
-docker cp ./redis_backup.rdb $(docker compose ps -q redis):/data/dump.rdb
-docker compose restart redis
-```
+## Verify and recover
 
-### Method 3: Restic (Production)
-
-Best for: Production environments, scheduled backups, remote storage, deduplication.
-
-```bash
-# Initialize repository (first time only)
-docker run --rm \
-  -v restic_repo:/repo \
-  -e RESTIC_PASSWORD=your_secure_password \
-  restic/restic init -r /repo
-
-# Backup a volume
-docker run --rm \
-  -v gitlab_postgres_data:/data:ro \
-  -v restic_repo:/repo \
-  -e RESTIC_PASSWORD=your_secure_password \
-  restic/restic -r /repo backup /data --tag gitlab --tag postgres
-
-# List snapshots
-docker run --rm \
-  -v restic_repo:/repo \
-  -e RESTIC_PASSWORD=your_secure_password \
-  restic/restic -r /repo snapshots
-
-# Restore from snapshot
-docker run --rm \
-  -v gitlab_postgres_data:/data \
-  -v restic_repo:/repo \
-  -e RESTIC_PASSWORD=your_secure_password \
-  restic/restic -r /repo restore latest --target /data --tag postgres
-```
-
-#### Restic with S3-compatible storage such as Silo
-
-```bash
-# Backup to S3-compatible storage
-docker run --rm \
-  -v gitlab_postgres_data:/data:ro \
-  -e RESTIC_PASSWORD=your_secure_password \
-  -e AWS_ACCESS_KEY_ID=your_key \
-  -e AWS_SECRET_ACCESS_KEY=your_secret \
-  restic/restic -r s3:https://s3.example.com/bucket/path backup /data
-```
-
-## Restore Procedures
-
-### Restore Tar Archive
-
-```bash
-# Stop the service first
-docker compose down
-
-# Clear existing volume (if needed)
-docker volume rm gitlab_postgres_data
-docker volume create gitlab_postgres_data
-
-# Restore from backup
-docker run --rm \
-  -v gitlab_postgres_data:/data \
-  -v $(pwd)/backups:/backup:ro \
-  alpine tar xzf /backup/gitlab_postgres_20240121_120000.tar.gz -C /data
-
-# Start service
-docker compose up -d
-```
-
-### Restore Database Dump
-
-```bash
-# Start only database container
-docker compose up -d postgres
-
-# Wait for database to be ready
-sleep 10
-
-# Restore dump
-cat backup.sql | docker compose exec -T postgres psql -U ${POSTGRES_USER} ${POSTGRES_DB}
-
-# Start remaining services
-docker compose up -d
-```
-
-## Automated Backup Script
-
-Create `backup.sh` in your service directory:
-
-```bash
-#!/bin/bash
-set -euo pipefail
-
-SERVICE="${1:-$(basename $(pwd))}"
-BACKUP_DIR="${BACKUP_DIR:-./backups}"
-DATE=$(date +%Y%m%d_%H%M%S)
-
-mkdir -p "$BACKUP_DIR"
-
-echo "=== Backing up ${SERVICE} ==="
-
-# Backup all volumes for this project
-for vol in $(docker volume ls -q --filter "name=${SERVICE}"); do
-  echo "Backing up volume: ${vol}"
-  docker run --rm \
-    -v ${vol}:/data:ro \
-    -v $(pwd)/${BACKUP_DIR}:/backup \
-    alpine tar czf /backup/${vol}_${DATE}.tar.gz -C /data .
-done
-
-echo "=== Backup complete ==="
-ls -lh "$BACKUP_DIR"/*_${DATE}.tar.gz
-```
-
-## Backup Schedule Recommendations
-
-| Data Type | Frequency | Retention |
-|-----------|-----------|-----------|
-| Databases | Daily | 30 days |
-| Application data | Daily | 14 days |
-| Configuration | Weekly | 90 days |
-| Full system | Weekly | 4 weeks |
-
-## Pre-Upgrade Backup
-
-Always backup before upgrading a service:
-
-```bash
-# 1. Create backup
-./backup.sh
-
-# 2. Pull new images
-docker compose pull
-
-# 3. Upgrade
-docker compose up -d
-
-# 4. Verify health
-docker compose ps
-```
-
-## Disaster Recovery Checklist
-
-1. **Verify backups exist and are readable**
-   ```bash
-   ls -la backups/
-   tar tzf backups/latest.tar.gz | head
-   ```
-
-2. **Test restore procedure** (on staging first)
-
-3. **Document recovery steps** for each service
-
-4. **Store backups off-site** (S3, remote server, etc.)
-
-5. **Encrypt sensitive backups**
-   ```bash
-   gpg --symmetric --cipher-algo AES256 backup.tar.gz
-   ```
-
-## Service-Specific Notes
-
-### GitLab
-
-GitLab has built-in backup functionality:
-
-```bash
-docker compose exec gitlab bundle exec rake gitlab:backup:create
-```
-
-Backups are stored in `/home/git/data/backups/` (mapped to `gitlab_app_data` volume).
-
-### Sentry
-
-Use Sentry's export command:
-
-```bash
-docker compose exec sentry sentry export > sentry_backup.json
-```
-
-### Databases with Replication
-
-For replicated databases, always backup from the primary node to ensure consistency.
+1. Check command exit codes, archive contents, checksums and file ownership.
+   Back up encryption keys separately. Keep encrypted copies off-host with
+   retention matched to your recovery objectives.
+2. On an isolated host, provision **new, empty** destination volumes. Use
+   compatible database and application versions. Keep external delivery,
+   jobs and public routing disabled.
+3. Restore data and settings, preserving numeric owners, permissions and
+   any required filesystem metadata. Keep application writers stopped until
+   the stores have passed their own checks.
+4. Verify row counts, permissions, attachments, application login and a test
+   write. Recreate the test containers and verify persistence. Record the
+   recovery time and repeat the exercise after major changes.
+5. For a production cutover, pause writes and take a final consistent backup.
+   Retain the old stack and volumes for rollback. Reconcile any subsequent
+   writes before switching back.

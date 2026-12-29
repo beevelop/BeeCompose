@@ -11,14 +11,26 @@ A pin in the shell takes precedence over that file.
 
 1. Keep the old Compose definition, image digests, passwords and application
    secrets. Preserve Monica's `APP_KEY` and Directus's `DIRECTUS_SECRET`.
-   Confirm the resolved image, project name and existing data volume with
-   `docker compose --env-file .env.local config --images` and
-   `docker compose --env-file .env.local config --volumes` from the service
-   directory. Use your actual private env file throughout.
-2. Quiesce writes and take a consistent database backup, including grants,
-   routines, events and triggers. Also back up Directus uploads and extensions
-   or the standalone MySQL configuration volume. Rehearse a restore and both
-   upgrade steps on a separate host before changing production.
+   Use the deployed Compose definition, project and private env file for the backup.
+   Compare the physical names below with the running container. The logical
+   volume keys from `config --volumes` alone cannot identify the data store.
+   In the service directory, with `jq` installed, run
+
+   ```bash
+   docker compose --env-file .env.local config --format json |
+     jq -e '{project: .name, image: .services.mysql.image, volumes: (.volumes | map_values(.name))}'
+   docker inspect --format '{{range .Mounts}}{{println .Destination .Name}}{{end}}' \
+     "$(docker compose --env-file .env.local ps -q mysql)"
+   ```
+
+   Stop if the volume at `/var/lib/mysql` differs or you cannot confirm
+   the source. When using OCI, include the original pinned `-f oci://...`
+   and project options on both Compose commands.
+2. Quiesce writes and take a [consistent database backup](BACKUP.md#mysql).
+   Include grants, routines, events and triggers. Also save Directus uploads and
+   extensions, [Monica uploads](../services/monica/README.md#upgrading-from-apache)
+   or the standalone MySQL configuration volume as applicable. Rehearse the
+   restore and both upgrades on a separate host before changing production.
 3. Run MySQL Shell's
    [upgrade checker](https://dev.mysql.com/doc/mysql-shell/9.7/en/mysql-shell-utilities-upgrade.html)
    against each source for the intended target. Resolve findings before proceeding.
@@ -29,9 +41,13 @@ A pin in the shell takes precedence over that file.
 ## Upgrade one database at a time
 
 All three stacks name the database service `mysql`. Work in the same project
-and directory as the running installation. For OCI deployments, include the
-same pinned `-f oci://...` and project options on each command.
+and directory as the running installation. For OCI deployments, use the
+pinned target artifact with the original project options.
 Keep application containers and external writers stopped during both steps.
+The commands below require a **target** Compose definition that honors
+`MYSQL_IMAGE`. Older definitions using `MYSQL_TAG` or `MYSQL_VERSION` ignore
+that setting. Check `MYSQL_IMAGE=mysql:9.7 docker compose --env-file .env.local config --images`
+and verify the destination volume again before proceeding. Repeat for 26.10.
 
 ```bash
 docker compose --env-file .env.local stop -t 120

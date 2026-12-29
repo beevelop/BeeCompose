@@ -144,13 +144,14 @@ dc down
 
 # Update
 dc pull && dc up -d
-
-# Backup database
-docker exec mysql mysqldump -u root -p --all-databases > backup.sql
-
-# Restore database
-docker exec -i mysql mysql -u root -p < backup.sql
 ```
+
+## Backup and restore
+
+Use the [MySQL backup procedure](../../docs/BACKUP.md#mysql) to dump an
+application database with an interactive password prompt. Save accounts,
+grants and the `mysql_config` volume separately. Test the restore on an
+isolated server with a fresh volume before changing the original database.
 
 ## Troubleshooting
 
