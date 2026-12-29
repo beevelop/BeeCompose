@@ -22,39 +22,35 @@ Set `REGISTRY_STORAGE_DELETE_ENABLED=false` to disable API deletion.
 
 ## Quick Start
 
-### Using bc CLI (Recommended)
+For a new installation, set your hostname in a private `.env.registry`.
+Keep the existing project name and credentials on upgrades. Only set
+`REGISTRY_IMAGE` to pin a specific image. Remove an old pin to follow the
+stack's current default.
 
 ```bash
-# 1. Create environment file
-cat > .env.registry << 'EOF'
+(
+  set -eC
+  umask 077
+  cat > .env.registry <<'EOF'
 COMPOSE_PROJECT_NAME=registry
 SERVICE_DOMAIN=registry.example.com
-REGISTRY_IMAGE=registry:3.1.5
 EOF
-
-# 2. Deploy
-bc registry up
-
-# 3. Check status
-bc registry ps
+)
 ```
 
-> **Note:** Install the bc CLI with: `curl -fsSL https://raw.githubusercontent.com/beevelop/beecompose/main/scripts/install.sh | sudo bash`
+Choose one method after creating the registry user and setting the hostname.
+
+### Using bc CLI
+
+```bash
+bc registry up
+bc registry ps
+```
 
 ### Manual Deployment
 
 ```bash
-# 1. Create environment file
-cat > .env.registry << 'EOF'
-COMPOSE_PROJECT_NAME=registry
-SERVICE_DOMAIN=registry.example.com
-REGISTRY_IMAGE=registry:3.1.5
-EOF
-
-# 2. Deploy from GHCR
 docker compose -f oci://ghcr.io/beevelop/registry:latest --env-file .env.registry up -d --pull always
-
-# 3. Check status
 docker compose -f oci://ghcr.io/beevelop/registry:latest --env-file .env.registry ps
 ```
 
@@ -156,11 +152,40 @@ dc pull && dc up -d
 
 ### Garbage Collection
 
-Remove unreferenced blobs to reclaim disk space:
+Use this procedure only for the bundled Distribution 3 filesystem layout
+on a single host. For custom storage, mounts or configuration, follow the
+[Distribution guide](https://distribution.github.io/distribution/about/garbage-collection/)
+for your backend.
+
+Schedule downtime. Check the actual mounts, stop all writers and back up
+the data and auth volumes. Keep the stopped container so the preview can
+use its exact image and mounts. Run the following in Bash.
 
 ```bash
-docker exec -it registry bin/registry garbage-collect /etc/docker/registry/config.yml
+docker inspect registry --format '{{range .Mounts}}{{println .Destination .Name}}{{end}}'
+docker stop registry
 ```
+
+After confirming the registry is stopped and the backup is complete, review
+the proposed deletions with read-only mounts. An empty registry with no
+repositories needs no collection. If the registry reports a missing
+repository path on a populated instance, stop and check the mounts.
+
+```bash
+(
+  set -e
+  image=$(docker inspect registry --format '{{.Image}}')
+  test "$(docker inspect registry --format '{{.State.Status}}')" = exited
+  docker run --rm --network none --volumes-from registry:ro \
+    --entrypoint /bin/registry "$image" garbage-collect \
+    --dry-run /etc/distribution/config.yml
+)
+```
+
+To proceed after review, keep writes stopped and repeat the preview command
+with `--volumes-from registry:rw` and without `--dry-run`. This deletes
+unreferenced data. When finished or if you only wanted a preview, run
+`docker start registry` and verify an authenticated pull.
 
 ## Troubleshooting
 
@@ -169,7 +194,7 @@ docker exec -it registry bin/registry garbage-collect /etc/docker/registry/confi
 Ensure the htpasswd file exists and has correct permissions:
 
 ```bash
-docker exec -it registry cat /auth/htpasswd
+docker exec registry sh -ec 'test -s /auth/htpasswd && test -r /auth/htpasswd'
 ```
 
 ### Push Denied / Unauthorized
