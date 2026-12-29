@@ -21,9 +21,9 @@ mail.host: 'smtp'
 # system.url-prefix: 'https://sentry.example.com'
 
 # Internal URL for container-to-container communication. Do not change.
-system.internal-url-prefix: 'http://web:9000'
+system.internal-url-prefix: 'http://sentry-web-internal:9000'
 
-# Secret key — set via SENTRY_SYSTEM_SECRET_KEY environment variable instead.
+# Secret key — set via the SENTRY_SECRET_KEY environment variable instead.
 # system.secret-key: '!!changeme!!'
 
 ################
