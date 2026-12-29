@@ -16,50 +16,49 @@ configuration. Use Traefik 3.8.2 or newer with this configuration.
 
 ## Quick Start
 
-### Using bc CLI (Recommended)
+For a new deployment, prepare `.env.traefik` in a private directory. Use
+Bash with `htpasswd` installed. Enter a dashboard password when prompted,
+then paste a scoped Cloudflare API token. The file preserves the bcrypt
+hash literally. Retain the existing file when upgrading.
 
 ```bash
-# 1. Create environment file
-cat > .env.traefik << 'EOF'
-COMPOSE_PROJECT_NAME=traefik
+(
+  set +x
+  set -eC
+  umask 077
+  auth=$(htpasswd -nB admin)
+  IFS= read -rsp 'Cloudflare DNS token: ' token
+  printf '\n'
+  test -n "$token"
+  cat > .env.traefik <<EOF
 TRAEFIK_DOMAIN=traefik.example.com
 TRAEFIK_EMAIL=admin@example.com
-TRAEFIK_AUTH='admin:$apr1$your_hashed_password'
-CF_DNS_API_TOKEN=your_zone_scoped_token
+TRAEFIK_AUTH='$auth'
+CF_DNS_API_TOKEN=$token
 EOF
-
-# 2. Deploy
-bc traefik up
-
-# 3. Check status
-bc traefik ps
+)
 ```
 
-> **Note:** Install the bc CLI with: `curl -fsSL https://raw.githubusercontent.com/beevelop/beecompose/main/scripts/install.sh | sudo bash`
+Set your own domain and email before deploying. Choose one method.
+
+### Using bc CLI
+
+```bash
+bc traefik up --wait
+bc traefik ps
+```
 
 ### Manual Deployment
 
 ```bash
-# 1. Create environment file
-cat > .env.traefik << 'EOF'
-COMPOSE_PROJECT_NAME=traefik
-TRAEFIK_DOMAIN=traefik.example.com
-TRAEFIK_EMAIL=admin@example.com
-TRAEFIK_AUTH='admin:$apr1$your_hashed_password'
-CF_DNS_API_TOKEN=your_zone_scoped_token
-EOF
-
-# 2. Deploy from GHCR
-docker compose -f oci://ghcr.io/beevelop/traefik:latest --env-file .env.traefik up -d --pull always
-
-# 3. Check status
+docker compose -f oci://ghcr.io/beevelop/traefik:latest --env-file .env.traefik up -d --wait --pull always
 docker compose -f oci://ghcr.io/beevelop/traefik:latest --env-file .env.traefik ps
 ```
 
 ## Prerequisites
 
 - Docker 25.0+ (required for OCI artifact support)
-- Docker Compose v2.24+
+- Docker Compose v2.34.0+
 - CloudFlare account with API access for DNS-01 challenge
 - Domain with DNS managed by CloudFlare
 
@@ -94,7 +93,7 @@ can use `CLOUDFLARE_EMAIL` and `CLOUDFLARE_API_KEY` instead.
 |----------|---------|-------------|
 | `TRAEFIK_HTTP_PORT` | `80` | HTTP port |
 | `TRAEFIK_HTTPS_PORT` | `443` | HTTPS port |
-| `TRAEFIK_DASHBOARD_BIND` | `127.0.0.1` | Dashboard host interface |
+| `TRAEFIK_DASHBOARD_BIND` | `127.0.0.1` | Dashboard and ping host interface |
 | `TRAEFIK_DASHBOARD_PORT` | `8080` | Dashboard port |
 
 ### Generating Dashboard Credentials
@@ -117,7 +116,7 @@ keep dollar signs literal.
 |------|---------|
 | 80 | HTTP (redirects to HTTPS) |
 | 443 | HTTPS |
-| 8080 | Traefik dashboard |
+| 8080 | Dashboard and ping on loopback by default |
 
 ## Common Operations
 
@@ -155,12 +154,15 @@ dc pull && dc up -d
 
 Check CloudFlare API credentials and ensure the domain's DNS is managed by CloudFlare:
 ```bash
-dc logs traefik | grep -i acme
+docker exec traefik grep -i acme /var/log/traefik/traefik.log
 ```
 
 ### Dashboard 401 Unauthorized
 
-Verify the htpasswd value is single-quoted in the env file.
+Use the configured Host header on loopback. For example, on the Docker
+host run `curl -u admin -H 'Host: traefik.example.com' http://127.0.0.1:8080/dashboard/`
+with the correct hostname. Verify the htpasswd value is single-quoted in
+the env file. Keep this HTTP entrypoint private.
 
 ### Services not discovered
 
@@ -168,11 +170,8 @@ Ensure services have `traefik.enable=true` label and are connected to `traefik_d
 
 ## Cloudflare Tunnel
 
-For deployments behind Cloudflare Tunnel (no public port exposure), use [traefik-tunnel](../traefik-tunnel/) instead:
-
-```bash
-docker compose -f oci://ghcr.io/beevelop/traefik-tunnel:latest --env-file .env.traefik up -d
-```
+Follow the [migration guide](../cloudflared/README.md#switching-from-exposed-traefik)
+before switching modes. Both proxies share the default project and container names.
 
 ## Links
 

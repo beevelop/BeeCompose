@@ -77,7 +77,7 @@ docker compose -f oci://ghcr.io/beevelop/monica:latest --env-file .env.monica ps
 ## Prerequisites
 
 - Docker 25.0+ (required for OCI artifact support)
-- Docker Compose v2.24+
+- Docker Compose v2.34.0+
 - Traefik reverse proxy (see [traefik](../traefik/))
 
 ## Dependencies

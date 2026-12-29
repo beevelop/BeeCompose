@@ -1,184 +1,73 @@
-# OCI Artifact Naming Convention
+# BeeCompose OCI tags
 
-**Status:** Active  
-**Version:** 1.0.0  
-**Updated:** 2026-01-21
+A BeeCompose artifact is a Docker Compose definition. Its name matches the
+directory under `services/`. Find the exact path in the
+[service catalog](../README.md#select-a-service-to-deploy).
 
-This document defines the naming and versioning standards for BeeCompose OCI artifacts published to GitHub Container Registry (GHCR).
+| Reference | What it selects |
+|---|---|
+| `oci://ghcr.io/beevelop/metabase:latest` | The most recently published Metabase stack |
+| `oci://ghcr.io/beevelop/metabase:v26.12.1` | The stack from BeeCompose release `v26.12.1` |
+| `metabase/metabase:v0.66.3.4` | An application container image used by a stack |
 
-## Registry URL
+The [publisher](../.github/workflows/publish-oci.yml) updates `latest` after
+successful main CI. Publishing a GitHub release updates both its release tag
+and `latest`. A maintainer can also dispatch publication manually for a chosen
+stack or tag. Application versions and private environment files do not set
+the artifact tag.
 
-All BeeCompose OCI artifacts are published to:
+## Choose a release
 
-```
-ghcr.io/beevelop/<service>:<version>
-```
+Use the [BeeCompose release list](https://github.com/beevelop/BeeCompose/releases)
+and check that the stack existed under that name at that release. For example,
+use `silo` only on revisions that include the [rename and volume migration](../services/silo/README.md#upgrading-an-existing-store).
+Use the old artifact and environment file to stop an existing `minio` project.
 
-## Naming Pattern
-
-### Service Names
-
-Service names in GHCR match the directory names in `services/`:
-
-| Directory | OCI Artifact |
-|-----------|--------------|
-| `services/gitlab/` | `ghcr.io/beevelop/gitlab` |
-| `services/traefik/` | `ghcr.io/beevelop/traefik` |
-| `services/bitwarden/` | `ghcr.io/beevelop/bitwarden` |
-
-### Version Tags
-
-Versions are extracted from the service's `.env` file, specifically from the first `*_VERSION` variable found.
-
-**Examples:**
-
-| Service | `.env` Variable | OCI Tag |
-|---------|-----------------|---------|
-| GitLab | `GITLAB_VERSION=18.8.0` | `ghcr.io/beevelop/gitlab:v18.8.0` |
-| Traefik | `TRAEFIK_VERSION=v3.7` | `ghcr.io/beevelop/traefik:v3.7` |
-| Metabase | `METABASE_VERSION=v0.58.2` | `ghcr.io/beevelop/metabase:v0.58.2` |
-
-## Versioning Rules
-
-### 1. Version Prefix Normalization
-
-If the version starts with a number, add a `v` prefix:
+Inspect the images before starting. The example below compares release
+`v26.12.1` with `latest` without starting containers or printing credentials.
+Use your actual private environment file.
 
 ```bash
-# Input: 18.8.0
-# Output: v18.8.0
-
-# Input: v3.6
-# Output: v3.6 (unchanged)
+for tag in v26.12.1 latest; do
+  printf '%s\n' "$tag"
+  docker compose -f "oci://ghcr.io/beevelop/metabase:$tag" \
+    --env-file .env.metabase --profile '*' config --images
+done
 ```
 
-### 2. Latest Tag
+Image defaults and override names can change across releases.
+[Review the migration table](IMAGE_OVERRIDES.md) before switching.
+Pinning an artifact selects a Compose definition. Images using rolling
+tags such as `latest` can still change. Record the deployed image digests
+and back up state before an upgrade.
 
-Every push to the `main` branch publishes a `latest` tag:
+## Pin the CLI
 
-```
-ghcr.io/beevelop/gitlab:latest
-ghcr.io/beevelop/gitlab:v18.8.0
-```
-
-### 3. Development Tags
-
-Pushes to the `develop` branch use the format:
-
-```
-ghcr.io/beevelop/gitlab:develop-<short-sha>
-```
-
-Example: `ghcr.io/beevelop/gitlab:develop-abc1234`
-
-### 4. Special Cases
-
-| Case | Tag Format | Example |
-|------|------------|---------|
-| Date-based versions | Use as-is with `v` prefix | `v2025-01-20` |
-| Release candidates | Include full suffix | `v18.8.0-rc1` |
-| Alpine/variant tags | Preserve suffix | `v3.88.0-alpine` |
-
-## Volume Naming Convention
-
-Named volumes use the pattern:
-
-```
-${COMPOSE_PROJECT_NAME:-<service>}_<purpose>
-```
-
-### Standard Volume Purposes
-
-| Purpose | Description | Example |
-|---------|-------------|---------|
-| `_data` | Primary application data | `gitlab_data` |
-| `_postgres_data` | PostgreSQL database | `gitlab_postgres_data` |
-| `_redis_data` | Redis cache/data | `gitlab_redis_data` |
-| `_mysql_data` | MySQL database | `directus_mysql_data` |
-| `_config` | Configuration files | `traefik_config` |
-| `_logs` | Log files | `traefik_logs` |
-| `_acme` | Let's Encrypt certificates | `traefik_acme` |
-
-### Examples
-
-```yaml
-volumes:
-  postgres_data:
-    name: ${COMPOSE_PROJECT_NAME:-gitlab}_postgres_data
-  app_data:
-    name: ${COMPOSE_PROJECT_NAME:-gitlab}_app_data
-  redis_data:
-    name: ${COMPOSE_PROJECT_NAME:-gitlab}_redis_data
-```
-
-## Usage Examples
-
-### Deploy from GHCR
+In a deployment directory, `bc init v26.12.1` creates a `.beecompose` file
+if none exists. Edit its `BEECOMPOSE_VERSION` to change an existing pin.
+An exported `BEECOMPOSE_VERSION` overrides the file, and `-v` takes priority
+over both. With neither, the CLI uses `latest`.
 
 ```bash
-# Using specific version
-docker compose \
-  -f oci://ghcr.io/beevelop/gitlab:v18.8.0 \
-  --env-file .env.production \
-  up -d
-
-# Using latest
-docker compose \
-  -f oci://ghcr.io/beevelop/gitlab:latest \
-  --env-file .env.production \
-  up -d
+bc -v latest metabase config --images
+bc -v v26.12.1 metabase config --images
 ```
 
-### List Available Versions
+## Keep the right volumes
+
+Keep the same project name and check the resolved Docker volume names
+before recreating a service. Moving a project or changing a volume override
+can make an existing database appear empty. Compare the configured names
+with the volumes mounted in the running deployment.
 
 ```bash
-# Using GitHub CLI
-gh api user/packages/container/gitlab/versions \
-  --jq '.[].metadata.container.tags[]'
-
-# Using Docker
-docker manifest inspect ghcr.io/beevelop/gitlab:latest
+docker compose -f oci://ghcr.io/beevelop/metabase:latest \
+  --env-file .env.metabase config --format json |
+  jq '{name, volumes: (.volumes | map_values(.name))}'
+docker inspect metabase-postgres \
+  --format '{{range .Mounts}}{{println .Destination .Name}}{{end}}'
 ```
 
-### Pull OCI Artifact
-
-```bash
-# Pull compose manifest
-docker compose \
-  -f oci://ghcr.io/beevelop/gitlab:v18.8.0 \
-  config
-```
-
-## Complete Service Registry
-
-| Service | OCI URL |
-|---------|---------|
-| bitwarden | `ghcr.io/beevelop/bitwarden` |
-| cabot | `ghcr.io/beevelop/cabot` |
-| confluence | `ghcr.io/beevelop/confluence` |
-| crowd | `ghcr.io/beevelop/crowd` |
-| dependency-track | `ghcr.io/beevelop/dependency-track` |
-| directus | `ghcr.io/beevelop/directus` |
-| duckling | `ghcr.io/beevelop/duckling` |
-| gitlab | `ghcr.io/beevelop/gitlab` |
-| graylog | `ghcr.io/beevelop/graylog` |
-| huginn | `ghcr.io/beevelop/huginn` |
-| jira | `ghcr.io/beevelop/jira` |
-| keycloak | `ghcr.io/beevelop/keycloak` |
-| metabase | `ghcr.io/beevelop/metabase` |
-| monica | `ghcr.io/beevelop/monica` |
-| mysql | `ghcr.io/beevelop/mysql` |
-| nexus | `ghcr.io/beevelop/nexus` |
-| phpmyadmin | `ghcr.io/beevelop/phpmyadmin` |
-| redash | `ghcr.io/beevelop/redash` |
-| registry | `ghcr.io/beevelop/registry` |
-| rundeck | `ghcr.io/beevelop/rundeck` |
-| sentry | `ghcr.io/beevelop/sentry` |
-| shields | `ghcr.io/beevelop/shields` |
-| silo | `ghcr.io/beevelop/silo` |
-| sonarqube | `ghcr.io/beevelop/sonarqube` |
-| statping | `ghcr.io/beevelop/statping` |
-| traefik | `ghcr.io/beevelop/traefik` |
-| tus | `ghcr.io/beevelop/tus` |
-| weblate | `ghcr.io/beevelop/weblate` |
-| zabbix | `ghcr.io/beevelop/zabbix` |
+A matching volume name does not make a database major upgrade safe.
+Read the [upgrade notes](../README.md#upgrade-notes) and rehearse a restore
+on a separate volume first.

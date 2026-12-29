@@ -47,7 +47,7 @@ docker compose -f oci://ghcr.io/beevelop/dependency-track:latest --env-file .env
 ## Prerequisites
 
 - Docker 25.0+ (required for OCI artifact support)
-- Docker Compose v2.24+
+- Docker Compose v2.34.0+
 - Traefik reverse proxy (see [traefik](../traefik/))
 - Minimum 4GB RAM recommended (8GB for larger deployments)
 

@@ -61,7 +61,7 @@ docker compose -f oci://ghcr.io/beevelop/registry:latest --env-file .env.registr
 ## Prerequisites
 
 - Docker 25.0+ (required for OCI artifact support)
-- Docker Compose v2.24+
+- Docker Compose v2.34.0+
 - Traefik reverse proxy (see [traefik](../traefik/))
 
 ## Architecture
