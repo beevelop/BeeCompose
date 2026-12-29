@@ -3,6 +3,118 @@
 All notable changes to BeeCompose will be documented in this file.
 
 
+## [26.12.2](https://github.com/beevelop/BeeCompose/compare/v26.12.1...v26.12.2) (2026-12-29)
+
+### ⚠ BREAKING CHANGES
+
+* **compose:** expose full image defaults to Dependabot ([#114](https://github.com/beevelop/BeeCompose/issues/114))
+* **silo:** rename the MinIO stack to Silo ([#174](https://github.com/beevelop/BeeCompose/issues/174))
+
+### Features
+
+* **traceway:** add a self-hosted OpenTelemetry stack ([#109](https://github.com/beevelop/BeeCompose/issues/109)) ([9d8a346](https://github.com/beevelop/BeeCompose/commit/9d8a346b43df3b7edda3d6ea2303c67f922c544e))
+
+### Bug Fixes
+
+* **atlassian:** wait for PostgreSQL and document supported database versions ([#152](https://github.com/beevelop/BeeCompose/issues/152)) ([ea3fd46](https://github.com/beevelop/BeeCompose/commit/ea3fd4609c379374be571669279057db4db1f510))
+* **bitwarden:** expose the 1.38 recovery policy and disable sample admin access ([#151](https://github.com/beevelop/BeeCompose/issues/151)) ([b0abfac](https://github.com/beevelop/BeeCompose/commit/b0abfacecbae5fb3550304daffff27d83b69e4eb))
+* **bitwarden:** start Vaultwarden without SMTP credentials ([#183](https://github.com/beevelop/BeeCompose/issues/183)) ([558abe5](https://github.com/beevelop/BeeCompose/commit/558abe52af8f68bc6c6aba52927a4e9f2293d516))
+* **cabot:** keep Celery reply queues working on RabbitMQ 4.4 ([#149](https://github.com/beevelop/BeeCompose/issues/149)) ([8ab1c48](https://github.com/beevelop/BeeCompose/commit/8ab1c48896c6e5562dccd81cc21159836056d4f3))
+* **claude-code:** update beevelop/claude to v2026.12.3 ([#170](https://github.com/beevelop/BeeCompose/issues/170)) ([4e02df0](https://github.com/beevelop/BeeCompose/commit/4e02df0b22cab1ec740c2d981752f2fef557a719))
+* **cli:** handle upgrades safely and check Compose compatibility ([#179](https://github.com/beevelop/BeeCompose/issues/179)) ([88ea941](https://github.com/beevelop/BeeCompose/commit/88ea941fbe0d948f4c76af59cbe2ba8721eee002))
+* **compose:** expose full image defaults to Dependabot ([#114](https://github.com/beevelop/BeeCompose/issues/114)) ([8e2ce9b](https://github.com/beevelop/BeeCompose/commit/8e2ce9bd6cec977f823980ceffd8861422aa1573))
+* **gitlab:** support a persistent key for encrypted settings ([#180](https://github.com/beevelop/BeeCompose/issues/180)) ([64af18a](https://github.com/beevelop/BeeCompose/commit/64af18a7959f2d5f8a71cf1c06b81bdd2f3608e6))
+* **gitlab:** use Puma and align SSH, backup and SMTP defaults with 19.7 ([#153](https://github.com/beevelop/BeeCompose/issues/153)) ([966b00e](https://github.com/beevelop/BeeCompose/commit/966b00e7b62b8a88614396be29a5436ecd1772ac))
+* **graylog:** document the MongoDB 8.3 migration and expose the allocator setting ([#162](https://github.com/beevelop/BeeCompose/issues/162)) ([8851cad](https://github.com/beevelop/BeeCompose/commit/8851cad76bb50b09506029d437cc7e59d4eca4a2))
+* **jira:** update to 11.3.15 with the Tomcat security patch ([#164](https://github.com/beevelop/BeeCompose/issues/164)) ([887f1a8](https://github.com/beevelop/BeeCompose/commit/887f1a8cc581479ca66d4d0917b8440933d233aa))
+* **minio:** move the single-server stack to the maintained Silo image ([#171](https://github.com/beevelop/BeeCompose/issues/171)) ([e5b129b](https://github.com/beevelop/BeeCompose/commit/e5b129b30db72460618d8ab2d31c911bb24441ea))
+* **monica:** serve the official Alpine PHP-FPM image through nginx ([#172](https://github.com/beevelop/BeeCompose/issues/172)) ([8201c2a](https://github.com/beevelop/BeeCompose/commit/8201c2a0c8e8594e298e5927327aadc5534a423c))
+* **monitoring:** initialize Zabbix with binary collation and document database upgrades ([#147](https://github.com/beevelop/BeeCompose/issues/147)) ([6827f95](https://github.com/beevelop/BeeCompose/commit/6827f951d98f702fd4d78c555e40f53bd96bd5c7))
+* **mysql:** document the 9.7 LTS bridge and keep Directus MCP OAuth opt-in ([#144](https://github.com/beevelop/BeeCompose/issues/144)) ([16df45b](https://github.com/beevelop/BeeCompose/commit/16df45bcf38f31c1c814dd3a4c63567697771a1f))
+* **phpmyadmin:** reduce image vulnerabilities with the LinuxServer build ([#166](https://github.com/beevelop/BeeCompose/issues/166)) ([5f54cd2](https://github.com/beevelop/BeeCompose/commit/5f54cd29f3f6adcfd5eb5aeca06b7efaa2224b1c))
+* **postgres:** keep named data volumes active across the image layout change ([#142](https://github.com/beevelop/BeeCompose/issues/142)) ([c54a2d4](https://github.com/beevelop/BeeCompose/commit/c54a2d4036f150d0a1d2a7cfd32eb756ba8b103b))
+* **postgres:** probe the serving TCP listener with intact database arguments ([#161](https://github.com/beevelop/BeeCompose/issues/161)) ([86af028](https://github.com/beevelop/BeeCompose/commit/86af028d7c8881373555df53b898a118d9f0ec9c))
+* **redash:** run query workers alongside the scheduler and verify RQ registration ([#157](https://github.com/beevelop/BeeCompose/issues/157)) ([5dee6ce](https://github.com/beevelop/BeeCompose/commit/5dee6ceab77c41c5711131a6686d026e82a0ff4f))
+* **release:** supply CalVer before generating the changelog on tagged commits ([f1de55b](https://github.com/beevelop/BeeCompose/commit/f1de55b271ebd99bfbcd3cc9120ea9ecbfdf71e2))
+* **rundeck:** expose the storage password and document 6.x migration checks ([#154](https://github.com/beevelop/BeeCompose/issues/154)) ([25a441c](https://github.com/beevelop/BeeCompose/commit/25a441c2ee2f91724bbbf29ca8538630f7848319))
+* **sentry:** align Kafka broker and initialization tools on 8.4.1 ([#143](https://github.com/beevelop/BeeCompose/issues/143)) ([89e4377](https://github.com/beevelop/BeeCompose/commit/89e4377bd3203f2800b59d344c2c0ceacf4e4856))
+* **sentry:** prepare storage and health checks for the grouped update ([#145](https://github.com/beevelop/BeeCompose/issues/145)) ([91dbbb4](https://github.com/beevelop/BeeCompose/commit/91dbbb43d0c462f106fabdf724092897002e95e9))
+* **sentry:** preserve the stored KRaft cluster ID across Kafka upgrades ([#158](https://github.com/beevelop/BeeCompose/issues/158)) ([5b309d7](https://github.com/beevelop/BeeCompose/commit/5b309d743b2cfe2e0c3efa50d74ac1abe31153e2))
+* **sentry:** restore Vroom access to SeaweedFS profiles ([#167](https://github.com/beevelop/BeeCompose/issues/167)) ([72c0966](https://github.com/beevelop/BeeCompose/commit/72c0966ea88b9283fc40c708113b27b26bc8c01a))
+* **sentry:** route the dashboard to web and deliver errors through managed Relay ([#186](https://github.com/beevelop/BeeCompose/issues/186)) ([f09ea00](https://github.com/beevelop/BeeCompose/commit/f09ea00096c62cd84b26a030ea5ee134b6c93b62))
+* **sentry:** update SeaweedFS to 4.59 with large disk storage ([#165](https://github.com/beevelop/BeeCompose/issues/165)) ([94400b0](https://github.com/beevelop/BeeCompose/commit/94400b0e1e9c242ea0fd2b8326f8e57546110996))
+* **sentry:** upgrade Snuba and ClickHouse together and group Compose updates by service ([#110](https://github.com/beevelop/BeeCompose/issues/110)) ([a12d802](https://github.com/beevelop/BeeCompose/commit/a12d8029787975615e4341e3ebbf982ed3152af1))
+* **services:** update n8n runner settings and PostgreSQL readiness for maintenance upgrades ([#148](https://github.com/beevelop/BeeCompose/issues/148)) ([5cbe802](https://github.com/beevelop/BeeCompose/commit/5cbe80233b1e4c3eb0d178c6152f9e844e37d136))
+* **shields:** update beevelop/shields to v2026.12.2 ([#168](https://github.com/beevelop/BeeCompose/issues/168)) ([aedfe91](https://github.com/beevelop/BeeCompose/commit/aedfe91a19ab9f41d302d051b100535307b34bf9))
+* **shields:** update beevelop/varnish to v2026.12.1 ([#169](https://github.com/beevelop/BeeCompose/issues/169)) ([fbbc919](https://github.com/beevelop/BeeCompose/commit/fbbc919f6b7bc14e94dd77aacf68bd8ed7983b27))
+* **silo:** support Compose 5 OCI publishing and validate dry runs ([#177](https://github.com/beevelop/BeeCompose/issues/177)) ([98b2d47](https://github.com/beevelop/BeeCompose/commit/98b2d47cfa977fd275c2325ca20da4ebbe10a896))
+* **sonarqube:** use the configured PostgreSQL database and test its schema ([#146](https://github.com/beevelop/BeeCompose/issues/146)) ([fbe1510](https://github.com/beevelop/BeeCompose/commit/fbe15108abac5a107c8e619a12780922aa6a6db2))
+* **traefik-tunnel:** preserve public HTTPS for proxied applications ([#185](https://github.com/beevelop/BeeCompose/issues/185)) ([069a1ea](https://github.com/beevelop/BeeCompose/commit/069a1eab1dadc6b0b7d253fcaa46a97dfb3430bc))
+* **traefik:** validate backend TLS options in both proxy modes ([#150](https://github.com/beevelop/BeeCompose/issues/150)) ([2cd53a8](https://github.com/beevelop/BeeCompose/commit/2cd53a8c98dd62ed630cf1c77f7664493d5ed502))
+
+### Refactoring
+
+* **silo:** rename the MinIO stack to Silo ([#174](https://github.com/beevelop/BeeCompose/issues/174)) ([9501a62](https://github.com/beevelop/BeeCompose/commit/9501a624586a6624ae32de71e4e3a9c708922824))
+
+### Documentation
+
+* align deployment, release pins and recovery with published stacks ([#182](https://github.com/beevelop/BeeCompose/issues/182)) ([215a9e2](https://github.com/beevelop/BeeCompose/commit/215a9e21d02a36a37cc66707c2c4fa43d03ebdf0))
+* flag database upgrade paths and registry compatibility before deployment ([#155](https://github.com/beevelop/BeeCompose/issues/155)) ([63ef48e](https://github.com/beevelop/BeeCompose/commit/63ef48eab890c16dd6723b05bb925b001b1eaca6))
+* generate private first-run credentials and fix Weblate configuration ([#181](https://github.com/beevelop/BeeCompose/issues/181)) ([3544835](https://github.com/beevelop/BeeCompose/commit/35448357b15c156013084ddf66204bebf2b08672))
+* **registry:** fix Distribution 3 maintenance and align the example hostname ([#184](https://github.com/beevelop/BeeCompose/issues/184)) ([4842332](https://github.com/beevelop/BeeCompose/commit/48423323450a9d0cb8deb10063858959639f0df8))
+
+### Maintenance
+
+* **Bitwarden:** bump vaultwarden/server from 1.37.5 to 1.38.0 in /services/bitwarden in the bitwarden-images group ([#123](https://github.com/beevelop/BeeCompose/issues/123)) ([dd9df1d](https://github.com/beevelop/BeeCompose/commit/dd9df1dd8d24207e644069d97f7beb4c3de92a97))
+* **Cabot:** bump the cabot-images group across 1 directory with 2 updates ([#135](https://github.com/beevelop/BeeCompose/issues/135)) ([f36466b](https://github.com/beevelop/BeeCompose/commit/f36466b93d92c1e177b11bac1b45f6a049111a03))
+* **Cloudflared:** bump cloudflare/cloudflared from 2026.12.0 to 2026.12.2 in /services/cloudflared in the cloudflared-images group ([#116](https://github.com/beevelop/BeeCompose/issues/116)) ([6cb86f8](https://github.com/beevelop/BeeCompose/commit/6cb86f82dd2a78fad82574a7296b6f3cf7cd7347))
+* **confluence:** pin PostgreSQL to supported 17.12 Alpine ([#124](https://github.com/beevelop/BeeCompose/issues/124)) ([37cdd25](https://github.com/beevelop/BeeCompose/commit/37cdd25e17f82c8ba91e1157bee0b170a6bed03a))
+* **crowd:** pin PostgreSQL to supported 17.12 Alpine ([#119](https://github.com/beevelop/BeeCompose/issues/119)) ([ad993c9](https://github.com/beevelop/BeeCompose/commit/ad993c9c7c425db3496fe9ea100af4faf0811f54))
+* **Directus:** bump the directus-images group in /services/directus with 2 updates ([#132](https://github.com/beevelop/BeeCompose/issues/132)) ([456d4fb](https://github.com/beevelop/BeeCompose/commit/456d4fb524266f9122bd6c2b809ce1ef5cab3ec8))
+* **gitlab:** upgrade GitLab to 19.7.0, PostgreSQL to 18 and Redis to 8 ([#139](https://github.com/beevelop/BeeCompose/issues/139)) ([5ef066a](https://github.com/beevelop/BeeCompose/commit/5ef066a087c770a47c42c6aa3393de87680906a4))
+* **Graylog:** bump mongo from 8.0 to 8.3 in /services/graylog in the graylog-images group ([#160](https://github.com/beevelop/BeeCompose/issues/160)) ([61a89e9](https://github.com/beevelop/BeeCompose/commit/61a89e916107b998d819f98b0c9dc7df607396dc))
+* **graylog:** update Graylog to 7.2.3-1 on compatible database images ([#133](https://github.com/beevelop/BeeCompose/issues/133)) ([22d1945](https://github.com/beevelop/BeeCompose/commit/22d19454a38dc36a97775ae495339ea936129936))
+* **Huginn:** bump postgres from 17-alpine to 19-alpine in /services/huginn in the huginn-images group ([#126](https://github.com/beevelop/BeeCompose/issues/126)) ([18dc065](https://github.com/beevelop/BeeCompose/commit/18dc0653121cad3f0e9ba3cc3136e892f4ae3a92))
+* **jira:** pin PostgreSQL to supported 17.12 Alpine ([#117](https://github.com/beevelop/BeeCompose/issues/117)) ([a0861ad](https://github.com/beevelop/BeeCompose/commit/a0861adaacf0ff7f6bf53fc6a6513406cf0830e3))
+* **keycloak:** upgrade to 26.8.4-2 with PostgreSQL 18 ([#121](https://github.com/beevelop/BeeCompose/issues/121)) ([031345a](https://github.com/beevelop/BeeCompose/commit/031345a4c94c2ca790195bd9d4d316aa665b8f13))
+* **LibreDesk:** bump the libredesk-images group in /services/libredesk with 2 updates ([#129](https://github.com/beevelop/BeeCompose/issues/129)) ([473833c](https://github.com/beevelop/BeeCompose/commit/473833cbdb7f05be40600cd7ceca70d4e9982d93))
+* **Metabase:** bump metabase/metabase from v0.66.3.3 to v0.66.3.4 in /services/metabase in the metabase-images group ([#175](https://github.com/beevelop/BeeCompose/issues/175)) ([65635b3](https://github.com/beevelop/BeeCompose/commit/65635b3887740efeef28fbb97dd0937654ee2758))
+* **Metabase:** bump the metabase-images group in /services/metabase with 2 updates ([#127](https://github.com/beevelop/BeeCompose/issues/127)) ([d4fb53f](https://github.com/beevelop/BeeCompose/commit/d4fb53f82a8b0d774c6a487c6d8525bb892e8d76))
+* **Monica:** bump mysql from 8.4 to 26.10 in /services/monica in the monica-images group ([#136](https://github.com/beevelop/BeeCompose/issues/136)) ([994301d](https://github.com/beevelop/BeeCompose/commit/994301d3392835928c428fed59610ae0df63a4d9))
+* **MySQL:** bump mysql from 8.4 to 26.10 in /services/mysql in the mysql-images group ([#141](https://github.com/beevelop/BeeCompose/issues/141)) ([4168e51](https://github.com/beevelop/BeeCompose/commit/4168e51c11699210526599b97cdaeec6b314102d))
+* **n8n:** upgrade to 3.7.6 with PostgreSQL 18 Alpine ([#130](https://github.com/beevelop/BeeCompose/issues/130)) ([e08e637](https://github.com/beevelop/BeeCompose/commit/e08e637252c0c8384868e9e72dfb0690eea38085))
+* **Redash:** bump the redash-images group across 1 directory with 3 updates ([#137](https://github.com/beevelop/BeeCompose/issues/137)) ([42d0b19](https://github.com/beevelop/BeeCompose/commit/42d0b19f1707acde953b1235718f26d0212eb0a9))
+* **Registry:** bump registry from 3.1.4 to 3.1.5 in /services/registry in the registry-images group ([#125](https://github.com/beevelop/BeeCompose/issues/125)) ([3fe19ea](https://github.com/beevelop/BeeCompose/commit/3fe19eac684a79d2bb3f50489de84acfabefefeb))
+* **Rundeck:** bump jordan/rundeck from 5.20.1 to 6.4.0 in /services/rundeck in the rundeck-images group ([#138](https://github.com/beevelop/BeeCompose/issues/138)) ([3cf9408](https://github.com/beevelop/BeeCompose/commit/3cf9408d5a3fd7d0cf0c5699e2a45712a99c8fda))
+* **Sentry:** bump clickhouse/clickhouse-server from 26.12.6.9-alpine to 26.12.7.8-alpine in /services/sentry in the sentry-images group ([#163](https://github.com/beevelop/BeeCompose/issues/163)) ([b4eaae7](https://github.com/beevelop/BeeCompose/commit/b4eaae7035192c28cbe5052db7f3fd798b319719))
+* **Sentry:** bump getsentry/relay from 26.11.0 to 26.12.0 in /services/sentry ([#102](https://github.com/beevelop/BeeCompose/issues/102)) ([d573763](https://github.com/beevelop/BeeCompose/commit/d573763c7542fe8355f7f5365e63bfbc8a33916e))
+* **Sentry:** bump getsentry/relay from 26.12.0 to 26.12.2 in /services/sentry ([#106](https://github.com/beevelop/BeeCompose/issues/106)) ([89becb4](https://github.com/beevelop/BeeCompose/commit/89becb4cf8852ee166bf4b04d9259de9405cae1f))
+* **Sentry:** bump getsentry/sentry from 26.11.0 to 26.12.0 in /services/sentry ([#104](https://github.com/beevelop/BeeCompose/issues/104)) ([2182f7e](https://github.com/beevelop/BeeCompose/commit/2182f7e19eeeafd18b3731f59cb24bf517e260fd))
+* **Sentry:** bump getsentry/sentry from 26.12.0 to 26.12.2 in /services/sentry ([#111](https://github.com/beevelop/BeeCompose/issues/111)) ([4c452ca](https://github.com/beevelop/BeeCompose/commit/4c452cad5d0434ea51ebec3ef08317e9762923cb))
+* **Sentry:** bump getsentry/symbolicator from 26.11.0 to 26.12.0 in /services/sentry ([#103](https://github.com/beevelop/BeeCompose/issues/103)) ([8a910c1](https://github.com/beevelop/BeeCompose/commit/8a910c18be194574a8cdb417795ca6f740abc139))
+* **Sentry:** bump getsentry/symbolicator from 26.12.0 to 26.12.2 in /services/sentry ([#112](https://github.com/beevelop/BeeCompose/issues/112)) ([d26505a](https://github.com/beevelop/BeeCompose/commit/d26505ae7c2dbcb4cf6e65e081aff133febfb3bb))
+* **Sentry:** bump getsentry/taskbroker from 26.11.0 to 26.12.2 in /services/sentry in the sentry-images group ([#113](https://github.com/beevelop/BeeCompose/issues/113)) ([064bfce](https://github.com/beevelop/BeeCompose/commit/064bfcef181a0d67e39f81cb652ee6c8cb7b3bce))
+* **Sentry:** bump getsentry/uptime-checker from 26.11.0 to 26.12.2 in /services/sentry ([#107](https://github.com/beevelop/BeeCompose/issues/107)) ([553c57b](https://github.com/beevelop/BeeCompose/commit/553c57b1a3a87741546a6735d21c0db56a5da15e))
+* **Sentry:** bump getsentry/vroom from 26.11.0 to 26.12.2 in /services/sentry ([#108](https://github.com/beevelop/BeeCompose/issues/108)) ([8abf412](https://github.com/beevelop/BeeCompose/commit/8abf41270458b0785d0a644e1cb348fd4dba210c))
+* **Sentry:** bump the sentry-images group in /services/sentry with 5 updates ([#140](https://github.com/beevelop/BeeCompose/issues/140)) ([6848f25](https://github.com/beevelop/BeeCompose/commit/6848f25796df230448217dd43a096a726f8c9fc3))
+* **sonarqube:** upgrade PostgreSQL to supported 18 Alpine ([#120](https://github.com/beevelop/BeeCompose/issues/120)) ([d6c82b0](https://github.com/beevelop/BeeCompose/commit/d6c82b0caf6a75e07378ee949c8be8b5d9ce09ae))
+* **Statping:** bump postgres from 17-alpine to 19-alpine in /services/statping in the statping-images group ([#122](https://github.com/beevelop/BeeCompose/issues/122)) ([1eec567](https://github.com/beevelop/BeeCompose/commit/1eec567fee5288f0f54b011e815aca5536a62164))
+* **Traceway:** bump the traceway-images group in /services/traceway with 2 updates ([#128](https://github.com/beevelop/BeeCompose/issues/128)) ([dafa2dd](https://github.com/beevelop/BeeCompose/commit/dafa2dda2df524c788075a3af4168fb632ec1109))
+* **Traefik-Tunnel:** bump traefik from v3.7.22 to v3.8.3 in /services/traefik-tunnel in the traefik-tunnel-images group ([#134](https://github.com/beevelop/BeeCompose/issues/134)) ([4e93d9b](https://github.com/beevelop/BeeCompose/commit/4e93d9b34170fad5b092b80151120f8606362b14))
+* **Traefik:** bump traefik from v3.7.22 to v3.8.3 in /services/traefik in the traefik-images group ([#115](https://github.com/beevelop/BeeCompose/issues/115)) ([d4d9e65](https://github.com/beevelop/BeeCompose/commit/d4d9e656eb012f03286d5da86b487e14f4fe9946))
+* **Weblate:** bump the weblate-images group in /services/weblate with 2 updates ([#131](https://github.com/beevelop/BeeCompose/issues/131)) ([8cedc91](https://github.com/beevelop/BeeCompose/commit/8cedc91cd002273d2ad68bc0c3a95cbd4efa7835))
+* **zabbix:** upgrade server and web to 8.0.1 with MariaDB 13.0 ([#118](https://github.com/beevelop/BeeCompose/issues/118)) ([4676d38](https://github.com/beevelop/BeeCompose/commit/4676d388605f61304c6e589363eebe3bbe7d404e))
+
+### Build
+
+* **deps:** bump release-it from 21.2.0 to 21.3.0 in the release-tooling group ([#105](https://github.com/beevelop/BeeCompose/issues/105)) ([86f4f7d](https://github.com/beevelop/BeeCompose/commit/86f4f7d2b05bf3deb0f4fec2ea15e582cb978f95))
+
+### CI/CD
+
+* **dependabot:** keep grouped updates within service support ranges ([#156](https://github.com/beevelop/BeeCompose/issues/156)) ([6f84cd3](https://github.com/beevelop/BeeCompose/commit/6f84cd3dc3e29dd5ed0e4bc3494ee7479cb6162a))
+* **dependabot:** keep Monica nginx updates on the stable 1.30 series ([#178](https://github.com/beevelop/BeeCompose/issues/178)) ([47dbb9c](https://github.com/beevelop/BeeCompose/commit/47dbb9cf3772544c8bc311b1540895157a2e4cff))
+* retry image downloads within the existing smoke test timeout ([#159](https://github.com/beevelop/BeeCompose/issues/159)) ([9fc03ae](https://github.com/beevelop/BeeCompose/commit/9fc03aede5b678837deca6f0db6ad565534f21d8))
+
 ## [26.12.1](https://github.com/beevelop/BeeCompose/compare/v26.12.0...v26.12.1) (2026-12-15)
 
 ### ⚠ BREAKING CHANGES
