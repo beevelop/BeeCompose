@@ -358,7 +358,7 @@ cmd_config() {
   local env_file
   env_file=$(get_env_file "$service")
   
-  bc_log "Configuration for ${BOLD}${service}${NC} (${version})"
+  bc_log "Configuration for ${BOLD}${service}${NC} (${version})" >&2
   
   local cmd=(docker compose -f "$oci_url")
   [[ -n "$env_file" ]] && cmd+=(--env-file "$env_file")

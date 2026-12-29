@@ -198,8 +198,8 @@ test_versions() {
     fail "bc init did not pin the expected version"
   fi
   if output=$("$BC_CLI" metabase config) &&
-     [[ $output == *"metabase:v26.12.1 config" ]]; then
-    pass "Version from .beecompose"
+     [[ $output == "compose -f oci://ghcr.io/beevelop/metabase:v26.12.1 config" ]]; then
+    pass "Version from .beecompose and clean config output"
   else
     fail "Version from .beecompose missing"
   fi
