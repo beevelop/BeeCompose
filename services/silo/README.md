@@ -60,6 +60,7 @@ Use Docker Compose with OCI artifact support and a [Traefik](../traefik/) deploy
 
 ```bash
 (
+  set +x
   set -eC
   umask 077
   password=$(openssl rand -hex 32)

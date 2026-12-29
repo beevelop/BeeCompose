@@ -123,11 +123,15 @@ See [Service Dependency Graph](../../docs/DEPENDENCIES.md) for details.
 
 ## Post-Deployment
 
-1. **Access Admin Console**: Navigate to `https://keycloak.example.com`
-2. **Login**: Use the admin credentials configured in `KEYCLOAK_USER` and `KEYCLOAK_PASSWORD`
-3. **Create Realm**: Create a new realm for your applications (or use the master realm for testing)
-4. **Configure Clients**: Add OAuth2/OIDC clients for your applications
-5. **User Federation**: Configure LDAP or other identity providers if needed
+1. Open the admin console at your configured hostname. Sign in with
+   `KEYCLOAK_USER` and `KEYCLOAK_PASSWORD` from the private file.
+2. In the `master` realm, create a named permanent administrator and grant
+   the required administrative roles. Verify access in a separate session.
+3. Use the permanent account to delete the
+   [temporary bootstrap administrator](https://www.keycloak.org/server/bootstrap-admin-recovery).
+   Keep the private bootstrap values protected in case of reinitialization.
+4. Create a separate realm for applications. Configure OAuth2 or OIDC
+   clients and any required identity providers there.
 
 ## Common Operations
 

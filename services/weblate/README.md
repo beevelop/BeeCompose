@@ -34,6 +34,7 @@ The command refuses to overwrite an existing file.
 
 ```bash
 (
+  set +x
   set -eC
   umask 077
   db_password=$(openssl rand -hex 32)

@@ -44,6 +44,7 @@ Create a private `.env.monica` file with unique credentials and replace the exam
 
 ```bash
 (
+  set +x
   set -eC
   umask 077
   db_password=$(openssl rand -hex 24)
