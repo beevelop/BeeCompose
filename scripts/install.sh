@@ -98,10 +98,10 @@ check_permissions() {
 }
 
 # Install the bc binary
-install_bc() {
+install_bc() (
   local tmp_file
   tmp_file=$(mktemp)
-  trap "rm -f $tmp_file" EXIT
+  trap 'rm -f -- "$tmp_file"' EXIT
   
   log "Downloading bc from ${REPO_URL}/${VERSION}..."
   
@@ -126,7 +126,7 @@ install_bc() {
   
   # Reset trap since we moved the file
   trap - EXIT
-}
+)
 
 # Verify installation
 verify_installation() {

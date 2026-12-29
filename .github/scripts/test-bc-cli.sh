@@ -37,6 +37,83 @@ fail() {
   TESTS_FAILED=$((TESTS_FAILED + 1))
 }
 
+# Exercise the real CLI and installer with no network, Docker daemon or system install.
+setup_fixture() {
+  TEST_DIR=$(mktemp -d)
+  TEST_DIR=$(cd "$TEST_DIR" && pwd)
+  trap 'rm -rf -- "$TEST_DIR"' EXIT
+  export TMPDIR="$TEST_DIR/temp files"
+  mkdir -p "$TEST_DIR/bin" "$TMPDIR"
+  cd "$TEST_DIR"
+  unset BEECOMPOSE_VERSION BEECOMPOSE_REGISTRY BEECOMPOSE_DEBUG BC_VERSION
+  unset TEST_COMPOSE_VERSION FAIL_BC_DOWNLOAD
+  export PATH="$TEST_DIR/bin:$PATH" REPO_ROOT
+  cat > bin/docker <<'EOF'
+#!/usr/bin/env bash
+case "$*" in
+  'version --format '*) echo 25.0.0 ;;
+  'compose version --short') echo "${TEST_COMPOSE_VERSION:-2.34.0}" ;;
+  'compose -f '*) echo "$*" ;;
+  *) exit 1 ;;
+esac
+EOF
+  cat > bin/curl <<'EOF'
+#!/usr/bin/env bash
+case "$2" in
+  */scripts/install.sh) cp "$REPO_ROOT/scripts/install.sh" "$4" ;;
+  */scripts/bc)
+    [[ -z ${FAIL_BC_DOWNLOAD:-} ]] || exit 1
+    cp "$REPO_ROOT/scripts/bc" "$4" ;;
+  *) exit 1 ;;
+esac
+EOF
+  chmod +x bin/docker bin/curl
+}
+
+test_upgrade() {
+  local output
+  cp "$BC_CLI" bin/bc
+  echo '# Before upgrade' >> bin/bc
+  if output=$(bin/bc upgrade 2>&1) &&
+     [[ $output == *"New version: bc (BeeCompose CLI) version "* && $output != *unknown* ]] &&
+     cmp -s bin/bc "$BC_CLI" && [[ -z $(ls -A "$TMPDIR") ]]; then
+    pass "Upgrade reports the installed version and removes temporary files"
+  else
+    fail "Upgrade failed or left temporary files: $output"
+  fi
+  if FAIL_BC_DOWNLOAD=1 bin/bc upgrade >/dev/null 2>&1 ||
+     [[ -n $(ls -A "$TMPDIR") ]] || ! cmp -s bin/bc "$BC_CLI"; then
+    fail "Failed download must preserve the CLI and clean up"
+  else
+    pass "Failed download preserves the CLI and cleans up"
+  fi
+  if output=$("$BC_CLI" upgrade 2>&1) ||
+     [[ $output != *"Refusing to overwrite"* ]]; then
+    fail "Upgrade must never overwrite a different bc in PATH"
+  else
+    pass "Upgrade refuses a different bc in PATH"
+  fi
+}
+
+test_compose_compatibility() {
+  local version output
+  for version in 2.33.1 unknown; do
+    if output=$(TEST_COMPOSE_VERSION="$version" "$BC_CLI" metabase up 2>&1) ||
+       [[ $output != *"v2.34.0+ required"* ]]; then
+      fail "Expected Compose $version to be rejected"
+      return
+    fi
+  done
+  for version in 2.34.0 v2.40.3-desktop.1 5.8.1; do
+    if ! output=$(TEST_COMPOSE_VERSION="$version" "$BC_CLI" metabase up 2>&1) ||
+       [[ $output != *"compose -f oci://ghcr.io/beevelop/metabase:latest up -d --pull always --yes"* ]]; then
+      fail "Expected Compose $version to start the OCI stack"
+      return
+    fi
+  done
+  pass "Compose version checks match OCI and up --yes requirements"
+}
+
 # Test: bc exists and is executable
 test_bc_exists() {
   log "Testing bc script exists and is executable..."
@@ -112,88 +189,31 @@ test_list() {
   fi
 }
 
-# Test: bc init creates config file
-test_init() {
-  log "Testing bc init command..."
-  local tmp_dir
-  tmp_dir=$(mktemp -d)
-  trap "rm -rf $tmp_dir" RETURN
-  
-  pushd "$tmp_dir" > /dev/null
-  
-  if "$BC_CLI" init v26.1.6 2>&1; then
-    if [[ -f .beecompose ]]; then
-      if grep -q "BEECOMPOSE_VERSION=v26.1.6" .beecompose; then
-        pass "bc init creates config with correct version"
-      else
-        fail "bc init config missing correct version"
-      fi
-    else
-      fail "bc init did not create .beecompose file"
-    fi
-  else
-    fail "bc init failed"
-  fi
-  
-  popd > /dev/null
-}
-
-# Test: Version resolution from .beecompose file
-test_version_from_config() {
-  log "Testing version resolution from .beecompose file..."
-  local tmp_dir
-  tmp_dir=$(mktemp -d)
-  trap "rm -rf $tmp_dir" RETURN
-  
-  pushd "$tmp_dir" > /dev/null
-  
-  echo "BEECOMPOSE_VERSION=v1.2.3" > .beecompose
-  
-  # Use debug mode to see version resolution
+# Verify the resolved tag on the actual Docker arguments.
+test_versions() {
   local output
-  if output=$(BEECOMPOSE_DEBUG=1 "$BC_CLI" metabase config 2>&1 || true); then
-    if echo "$output" | grep -q "v1.2.3"; then
-      pass "Version resolution from .beecompose works"
-    else
-      fail "Version not read from .beecompose file"
-    fi
+  if "$BC_CLI" init v26.12.1 && grep -Fxq 'BEECOMPOSE_VERSION=v26.12.1' .beecompose; then
+    pass "bc init creates a pinned config"
   else
-    fail "Version resolution test failed"
+    fail "bc init did not pin the expected version"
   fi
-  
-  popd > /dev/null
-}
-
-# Test: Version override via -v flag
-test_version_override() {
-  log "Testing version override via -v flag..."
-  
-  # Use debug mode to see version resolution
-  local output
-  if output=$(BEECOMPOSE_DEBUG=1 "$BC_CLI" -v v99.9.9 metabase config 2>&1 || true); then
-    if echo "$output" | grep -q "v99.9.9"; then
-      pass "Version override via -v flag works"
-    else
-      fail "Version override not applied"
-    fi
+  if output=$("$BC_CLI" metabase config) &&
+     [[ $output == *"metabase:v26.12.1 config" ]]; then
+    pass "Version from .beecompose"
   else
-    fail "Version override test failed"
+    fail "Version from .beecompose missing"
   fi
-}
-
-# Test: Environment variable override
-test_env_version() {
-  log "Testing version from BEECOMPOSE_VERSION env..."
-  
-  local output
-  if output=$(BEECOMPOSE_VERSION=v88.8.8 BEECOMPOSE_DEBUG=1 "$BC_CLI" metabase config 2>&1 || true); then
-    if echo "$output" | grep -q "v88.8.8"; then
-      pass "BEECOMPOSE_VERSION environment variable works"
-    else
-      fail "BEECOMPOSE_VERSION not applied"
-    fi
+  if output=$(BEECOMPOSE_VERSION=v88.8.8 "$BC_CLI" metabase config) &&
+     [[ $output == *"metabase:v88.8.8 config" ]]; then
+    pass "Environment overrides .beecompose"
   else
-    fail "Environment variable test failed"
+    fail "Environment override missing"
+  fi
+  if output=$(BEECOMPOSE_VERSION=v88.8.8 "$BC_CLI" -v v99.9.9 metabase config) &&
+     [[ $output == *"metabase:v99.9.9 config" ]]; then
+    pass "Command line overrides environment and .beecompose"
+  else
+    fail "Command line override missing"
   fi
 }
 
@@ -244,16 +264,16 @@ main() {
   echo "==================================="
   echo ""
   
+  setup_fixture
   test_bc_exists
   test_syntax
   test_help
   test_help_flag
   test_version
   test_list
-  test_init
-  test_version_from_config
-  test_version_override
-  test_env_version
+  test_compose_compatibility
+  test_versions
+  test_upgrade
   test_missing_service
   test_shellcheck
   
