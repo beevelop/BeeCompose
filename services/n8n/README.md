@@ -80,7 +80,7 @@ docker compose -f oci://ghcr.io/beevelop/n8n:latest --env-file .env.n8n ps
 ## Prerequisites
 
 - Docker 25.0+ (required for OCI artifact support)
-- Docker Compose v2.24+
+- Docker Compose v2.34.0+
 - Traefik reverse proxy (see [traefik](../traefik/))
 
 ## Dependencies

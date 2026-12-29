@@ -94,7 +94,7 @@ docker compose -f oci://ghcr.io/beevelop/cabot:latest --env-file .env.cabot ps
 ## Prerequisites
 
 - Docker 25.0+ (required for OCI artifact support)
-- Docker Compose v2.24+
+- Docker Compose v2.34.0+
 - Traefik reverse proxy (see [traefik](../traefik/))
 
 ## Dependencies
@@ -246,7 +246,7 @@ dc down
 dc pull && dc up -d
 
 # Run Django management commands
-docker exec -it cabot-web cabot <command>
+docker exec -it cabot-web cabot help
 ```
 
 ## Troubleshooting
