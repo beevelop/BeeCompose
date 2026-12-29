@@ -112,6 +112,10 @@ expected=$(jq '.services | map_values(.restart)' <<< "$model")
 docker inspect "${containers[@]}" |
   jq -e --argjson expected "$expected" -f .github/scripts/container-status.jq
 
+if [[ $service == traefik-tunnel ]]; then
+  bash .github/scripts/test-traefik-tunnel.sh "${compose[@]}"
+fi
+
 if [[ $service == traceway ]]; then
   # Exercise the seeded account and verify an OTLP write reached ClickHouse.
   http=("${compose[@]}" exec -T traceway wget -Y off -qO- --header "Content-Type: application/json")

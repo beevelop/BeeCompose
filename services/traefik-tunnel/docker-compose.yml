@@ -18,6 +18,7 @@ services:
     depends_on:
       traefik-init:
         condition: service_completed_successfully
+        restart: true
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
       - traefik_config:/etc/traefik:ro
@@ -79,11 +80,16 @@ services:
           # Named 'websecure' so existing service labels work unchanged
           websecure:
             address: ":80"
+            http:
+              middlewares:
+                - tunnel-https@file
         
         # No ACME/Let's Encrypt - TLS at Cloudflare edge
         # Service labels are identical to exposed mode (no tls labels needed)
         
         providers:
+          file:
+            filename: /etc/traefik/tunnel-headers.yml
           docker:
             exposedByDefault: false
             network: traefik_default
@@ -93,6 +99,19 @@ services:
         
         accessLog: {}
         EOFCONFIG
+
+        # The edge enforces HTTPS. Keep the normal filtering of client-supplied
+        # forwarding headers. Use a file so /ping works before Docker discovery.
+        cat > /config/tunnel-headers.yml << 'EOFHEADERS'
+        http:
+          middlewares:
+            tunnel-https:
+              headers:
+                customRequestHeaders:
+                  X-Forwarded-Proto: https
+                  X-Forwarded-Port: "443"
+                  Forwarded: ""
+        EOFHEADERS
         
         echo ""
         echo "=== Generated Configuration ==="

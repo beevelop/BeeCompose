@@ -24,7 +24,10 @@ private directory containing the deployment env files. The optional
    before adding a published route. Allow the intended identities and
    require device posture checks where appropriate. A published route
    without an Access policy may be reachable by anyone.
-3. Start [Traefik Tunnel](../traefik-tunnel/README.md#quick-start) first.
+3. Enforce HTTPS on port 443 for each tunnel hostname with Cloudflare’s
+   **Always Use HTTPS** or an equivalent redirect. The tunnel proxy reports
+   HTTPS to applications even though the connector uses HTTP internally.
+4. Start [Traefik Tunnel](../traefik-tunnel/README.md#quick-start) first.
    It creates the external network this connector needs. If you already
    run exposed Traefik, follow the [migration steps](#switching-from-exposed-traefik).
 

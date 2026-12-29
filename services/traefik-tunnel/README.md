@@ -4,6 +4,13 @@ Traefik listens for HTTP from [cloudflared](../cloudflared/) on the shared
 Docker network. Cloudflare terminates public TLS. The proxy publishes no host
 ports. Deploy it from GitHub Container Registry with Compose or `bc`.
 
+**Require public HTTPS on port 443 before publishing or upgrading.**
+Enable [Always Use HTTPS](https://developers.cloudflare.com/ssl/edge-certificates/additional-options/always-use-https/)
+at Cloudflare or enforce an equivalent redirect for each tunnel hostname.
+Keep the internal origin at `http://traefik:80`. Traefik sets
+`X-Forwarded-Proto: https` and `X-Forwarded-Port: 443` for applications and
+removes the incoming `Forwarded` header. Keep the Docker network private.
+
 ## Upgrading to Traefik 3.8
 
 Both modes enable [strict HTTP backend transport checks](https://doc.traefik.io/traefik/v3.8/migrate/v3/#strict-http-servers-transport).
@@ -77,7 +84,8 @@ other application stacks separately.
 
 ## Volumes and logs
 
-The `traefik_config` volume holds the generated static configuration.
+The `traefik_config` volume holds the generated static configuration and
+the header middleware.
 The tunnel proxy writes logs to the container output. Run
 `bc traefik-tunnel logs -f` to follow them.
 
