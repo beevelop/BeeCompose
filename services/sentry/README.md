@@ -8,7 +8,7 @@ Sentry 26.x is a multi-service stack. Application images come from GHCR. Infrast
 
 | Layer | Services |
 |---|---|
-| **Ingress** | Relay (Traefik-fronted) |
+| **Ingress** | Traefik routes the UI and application API to web, and ingestion to Relay |
 | **Application** | web, events/attachments consumers, task workers, sentry-cleanup |
 | **Snuba** | snuba-api, Kafka consumers, replacer and subscription schedulers |
 | **Symbolicator** | symbolicator + symbolicator-cleanup |
@@ -21,10 +21,11 @@ Sentry 26.x is a multi-service stack. Application images come from GHCR. Infrast
 | **Uptime** (feature-complete only) | uptime-checker |
 
 `kafka-init` creates the core error-processing and taskworker topics idempotently before Snuba services start.
+`relay-init` runs once before web starts and exits after preparing Relay's identity.
 
 ### Profiles
 
-| Profile | Containers | RAM |
+| Profile | Running containers after initialization | RAM |
 |---|---|---|
 | `errors-only` (default) | 27 | ~8 GB |
 | `feature-complete` | 52 | ~16 GB |
@@ -42,10 +43,17 @@ Settings use named volumes and inline Compose configs — no bind-mounted direct
 
 ### 2. Configure environment
 
+Run the commands below from `services/sentry/`. Both Compose and `bc` can
+use the same private file. For a fresh installation, create it once.
+
 ```bash
-cp .env.example .env.local
-# Edit .env.local with your domain and settings
+(umask 077 && cp -n .env.example .env.sentry)
+# Edit .env.sentry with your domain and settings
 ```
+
+If your existing private file is `.env.local`, preserve it and run
+`ln -s .env.local .env.sentry` once if `.env.sentry` is absent. Check the
+settings before switching from a local Compose file to a published version.
 
 ### 3. Prepare Kafka, ClickHouse and Relay
 
@@ -61,7 +69,7 @@ ID on the running broker. If the broker is stopped, read the same file from
 a read-only copy of its data volume.
 
 ```sh
-docker compose --env-file .env.local exec -T kafka cat /var/lib/kafka/data/meta.properties
+docker compose --env-file .env.sentry exec -T kafka cat /var/lib/kafka/data/meta.properties
 ```
 
 Set `SENTRY_KAFKA_CLUSTER_ID` in your private env file to the exact value
@@ -98,14 +106,64 @@ If still on 25.3, upgrade to 25.8 on the previous stack first, following
 [upstream's upgrade sequence](https://github.com/getsentry/self-hosted/blob/26.12.2/install/upgrade-clickhouse.sh).
 Remove any Altinity override before starting the new image. To override the
 default, set `CLICKHOUSE_IMAGE` to a complete official image reference.
-Verify the version with `docker compose --env-file .env.local exec clickhouse clickhouse-client -q 'SELECT version()'`
+Verify the version with `docker compose --env-file .env.sentry exec clickhouse clickhouse-client -q 'SELECT version()'`
 after starting ClickHouse. For rollback, restore the backup with the previous
 stack instead of starting the old image on upgraded data.
 
-Set a unique `CLICKHOUSE_PASSWORD` in `.env.local` for ClickHouse and Snuba.
+Set a unique `CLICKHOUSE_PASSWORD` in `.env.sentry` for ClickHouse and Snuba.
 For an existing installation, use the configured password and check any
-custom user configuration before migrating. Relay uses proxy mode with
-an inline configuration and needs no managed credentials.
+custom user configuration before migrating.
+
+#### Relay identity and ingestion
+
+Relay runs in managed processing mode. It authenticates to Sentry web and
+sends events to Kafka using Redis for processing. The network-disabled
+`relay-init` job uses the pinned Sentry image to generate credentials only
+if missing. The secret stays in `sentry-relay-config`, mounted only by
+the initializer and Relay. Web reads the public identity from
+`sentry-relay-public`.
+
+On upgrade, stop ingestion and back up the existing configuration volumes
+securely. The previous proxy configuration could acknowledge events
+without delivering them to Kafka. Remove any proxy-mode overrides. Preserve
+any existing `credentials.json` in `sentry-relay-config`. It must be a regular
+file owned by UID 65532 with mode 0600. If initialization rejects an existing
+identity, restore a valid backup or correct the ownership and permissions.
+Avoid printing credentials or committing them to Git.
+
+Web disables open Relay registration. If you have other trusted Relays,
+preserve their public identities in `SENTRY_RELAY_STATIC_AUTH` in
+`sentry.conf.py`. Check for a conflicting `relay.static_auth` YAML override
+that would replace the combined mapping. After startup, confirm that Relay
+is healthy and a test error appears in its project before resuming traffic.
+
+#### HTTPS routing
+
+Set `SERVICE_DOMAIN` to your public hostname without a scheme and set Sentry's
+public URL prefix to `https://<your-hostname>` during setup. Ensure your
+Traefik entrypoint forwards the original Host and `X-Forwarded-Proto: https`.
+For a tunnel, enforce HTTPS at Cloudflare and update the
+[Traefik tunnel stack](../traefik-tunnel/) first. Django uses secure cookies.
+
+The [upstream routing rules](https://github.com/getsentry/self-hosted/blob/26.12.2/nginx.conf)
+send `/api/store/`, positive numeric project paths such as `/api/42/envelope/`
+and `/api/0/relays/` to Relay on port 3000. Web serves login, the rest of the
+API and static files on port 9000. Traefik maps `/_assets/` to
+`/_static/dist/sentry/`. Neither port needs a host binding.
+
+On upgrade, remove any old catch-all route to Relay. Replace `http://web:9000`
+in custom Relay or `system.internal-url-prefix` settings with
+`http://sentry-web-internal:9000`. The `web` name can refer to another
+stack on `traefik_default`. Include the public hostname and
+`sentry-web-internal` in custom `ALLOWED_HOSTS` settings. If Docker injects
+HTTP proxies, add `sentry-web-internal`, `127.0.0.1` and `0.0.0.0` to Relay's
+`NO_PROXY` and `no_proxy` lists. Include `taskbroker` for the taskworker
+so it can build Relay project configurations over gRPC. Preserve the
+`sentry-relay-config` volume.
+Compose mounts the inline configuration at `/work/.relay/config.yml`.
+
+After completing any migrations below, recreate **both** web and Relay
+with the updated stack. Check login, static assets and delivery of a test event.
 
 The stack reads `/etc/sentry/sentry.conf.py` when present. Sentry loads
 `/etc/sentry/config.yml` directly, so YAML options take precedence over
@@ -115,13 +173,13 @@ the Compose Kafka broker and enables the full feature set whenever
 
 ### 4. Configure the Sentry secret key
 
-For an upgrade, preserve the current key from `sentry.env`. Only generate a new key for a fresh installation.
+For an upgrade, preserve the current key from your existing deployment. Only generate a new key for a fresh installation.
 
 ```bash
 openssl rand -hex 32
 ```
 
-Copy the output into `.env.local` as `SENTRY_SECRET_KEY`.
+Copy the output into `.env.sentry` as `SENTRY_SECRET_KEY`.
 
 ### 5. Run database migrations
 
@@ -167,21 +225,21 @@ for upgrades. On a fresh database initialize
 Snuba and create Kafka topics before starting consumers.
 
 ```bash
-docker compose --env-file .env.local run --rm snuba-api bootstrap --force
-docker compose --env-file .env.local run --rm web upgrade --noinput --create-kafka-topics
+docker compose --env-file .env.sentry run --rm snuba-api bootstrap --force
+docker compose --env-file .env.sentry run --rm web upgrade --noinput --create-kafka-topics
 ```
 
 ### 6. Create an admin user
 
 ```bash
-docker compose --env-file .env.local run --rm web createuser --email admin@example.com --superuser
+docker compose --env-file .env.sentry run --rm web createuser --email admin@example.com --superuser
 ```
 
 ### 7. Start the stack
 
 #### Profile storage (feature-complete only)
 
-Set `COMPOSE_PROFILES=feature-complete` in `.env.local`. SeaweedFS allocates
+Set `COMPOSE_PROFILES=feature-complete` in `.env.sentry`. SeaweedFS allocates
 volumes from free disk space in roughly 30 GiB units. Leave room for both
 profile data and metadata. Check the logs for `No writable volumes` even
 if the health check passes. If Docker injects proxies, include `seaweedfs`
@@ -190,14 +248,14 @@ in the `NO_PROXY` and `no_proxy` lists for Vroom and Sentry.
 On a **fresh installation**, start SeaweedFS and check its buckets.
 
 ```sh
-docker compose --env-file .env.local up -d --wait seaweedfs
-printf '%s\n' 's3.bucket.list' | docker compose --env-file .env.local exec -T seaweedfs weed shell
+docker compose --env-file .env.sentry up -d --wait seaweedfs
+printf '%s\n' 's3.bucket.list' | docker compose --env-file .env.sentry exec -T seaweedfs weed shell
 ```
 
 Only if `profiles` is absent, create it with the default S3 identity.
 
 ```sh
-printf '%s\n' 's3.bucket.create -name=profiles -owner=admin-sentry' | docker compose --env-file .env.local exec -T seaweedfs weed shell
+printf '%s\n' 's3.bucket.create -name=profiles -owner=admin-sentry' | docker compose --env-file .env.sentry exec -T seaweedfs weed shell
 ```
 
 Verify that Sentry's [`filestore.profiles-backend` and `filestore.profiles-options`](https://github.com/getsentry/self-hosted/blob/26.12.2/sentry/config.example.yml#L104-L114)
@@ -217,16 +275,16 @@ Run the command for your chosen profile. For the default profile, leave
 
 ```bash
 # Errors-only (default, 27 containers)
-docker compose --env-file .env.local up -d
+docker compose --env-file .env.sentry up -d
 
 # Feature-complete (52 containers)
-COMPOSE_PROFILES=feature-complete docker compose --env-file .env.local up -d
+COMPOSE_PROFILES=feature-complete docker compose --env-file .env.sentry up -d
 ```
 
 For `feature-complete`, verify the profiling service after startup.
 
 ```sh
-docker compose --env-file .env.local exec -T vroom /bin/vroom healthcheck
+docker compose --env-file .env.sentry exec -T vroom /bin/vroom healthcheck
 ```
 
 This checks Vroom itself. To verify the storage connection, send a test
@@ -235,6 +293,8 @@ upgrade, also check that a previously stored profile still opens.
 
 ### With bc CLI
 
+After initialization, run from the directory containing `.env.sentry`.
+
 ```bash
 bc sentry up
 ```
@@ -242,7 +302,7 @@ bc sentry up
 ### Direct OCI deployment
 
 ```bash
-docker compose -f oci://ghcr.io/beevelop/sentry:latest --env-file .env.local up -d
+docker compose -f oci://ghcr.io/beevelop/sentry:latest --env-file .env.sentry up -d
 ```
 
 ## Directory Structure
@@ -258,8 +318,9 @@ services/sentry/
    entrypoint.sh           # Container entrypoint reference
 ```
 
-> **Named volumes:** All runtime config is stored in Docker named volumes (`sentry-config`,
-> `sentry-relay-config`, etc.). No bind-mounted host directories are required.
+> **Named volumes** hold persistent configuration, including `sentry-config`
+> and `sentry-relay-config`. Compose mounts the inline settings and Relay
+> configuration separately. No bind-mounted host directories are required.
 
 ## Environment Variables
 
@@ -270,7 +331,7 @@ services/sentry/
 | `SENTRY_EVENT_RETENTION_DAYS` | `90` | Days to retain event data |
 | `SENTRY_MAIL_HOST` | — | FQDN for outbound mail (e.g. `sentry.example.com`) |
 | `SENTRY_TASKWORKER_CONCURRENCY` | `4` | Parallel task worker processes |
-| `SENTRY_SECRET_KEY` | — | **Required.** Django secret key (set in `.env.local`) |
+| `SENTRY_SECRET_KEY` | — | **Required.** Django secret key (set in `.env.sentry`) |
 
 ## Worker changes in 26.11
 

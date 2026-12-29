@@ -60,8 +60,16 @@ rendered configs containing secrets.
 
 The GitHub runner initializes fresh Redash and Sentry databases, then waits
 up to eight minutes for Compose readiness. It checks every container again
-after 15 seconds. Services without a probe must be running. This does not
-test external routing, logins, long-running workloads or recovery. Services marked
+after 15 seconds. Services without a probe must be running.
+
+The Sentry job sends one synthetic error to Relay and checks for its event
+ID on the local Kafka ingest topic using a separate consumer group. Run
+this check only on a disposable stack. It creates a real test event. Confirm
+that an event appears in the intended project separately after deployment.
+Hosted checks do not cover public DNS, external sign-in, long-running
+workloads or recovery.
+
+Services marked
 `.ci-skip` run an offline image version check instead of starting the stack.
 Claude Code and cloudflared need credentials and
 exposed Traefik needs ACME credentials. The results distinguish binary checks

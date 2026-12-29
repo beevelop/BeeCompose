@@ -1,3 +1,3 @@
-# This file has been superseded by sentry/sentry.conf.py
-# The 26.x docker-compose.yml bind-mounts the entire ./sentry/ directory to /etc/sentry.
-# Edit sentry/sentry.conf.py for Django/Sentry configuration.
+# Legacy reference only. Compose loads its inline sentry-settings configuration.
+# For custom Django settings, install sentry/sentry.conf.py as /etc/sentry/sentry.conf.py
+# in the sentry-config volume. Editing files in this checkout does not update the volume.
