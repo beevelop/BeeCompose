@@ -24,58 +24,79 @@ This is a **Docker Compose OCI artifact**, not a traditional Docker image. It co
 
 ## Quick Start
 
-### Using bc CLI (Recommended)
+**New installations only.** Keep existing data, the public domain and
+private settings on upgrades. If you do not use mail, remove unused
+`SMTP_*` entries, including blank values. Vaultwarden treats an empty
+`SMTP_HOST` as a configured mail server and can refuse to start.
+
+Restrict access to your IP or private network during setup. In a private
+deployment directory, use Bash and OpenSSL to create `.env.bitwarden`.
+This generates a temporary admin token so you can invite the first user
+with public registration closed and mail disabled. The command refuses
+to overwrite an existing file.
 
 ```bash
-# 1. Create environment file
-cat > .env.bitwarden << 'EOF'
+(
+  set +x
+  set -eC
+  umask 077
+  admin_token=$(openssl rand -hex 32)
+  cat > .env.bitwarden <<EOF
 COMPOSE_PROJECT_NAME=bitwarden
 SERVICE_DOMAIN=bitwarden.example.com
-ADMIN_TOKEN=
-SMTP_HOST=smtp.example.com
-SMTP_FROM=noreply@example.com
-SMTP_PORT=465
-SMTP_SECURITY=force_tls
-SMTP_USERNAME=noreply@example.com
-SMTP_PASSWORD=Swordfish
+SIGNUPS_ALLOWED=false
+ADMIN_TOKEN=$admin_token
 EOF
-
-# 2. Deploy
-bc bitwarden up
-
-# 3. Check status
-bc bitwarden ps
+)
 ```
 
-> **Note:** Install the bc CLI with: `curl -fsSL https://raw.githubusercontent.com/beevelop/beecompose/main/scripts/install.sh | sudo bash`
+Set `SERVICE_DOMAIN` to your public hostname. Choose one deployment method.
+The subshell clears exported mail, admin token and signup settings so
+Compose reads these values from your file. Use the same precautions on
+subsequent deployments.
+
+### Using bc CLI
+
+[Install the CLI](../../README.md#bc-cli-installation) if needed.
+
+```bash
+(
+  unset ADMIN_TOKEN SIGNUPS_ALLOWED SMTP_HOST SMTP_FROM SMTP_PORT SMTP_SECURITY SMTP_USERNAME SMTP_PASSWORD
+  bc bitwarden up
+  bc bitwarden ps
+)
+```
 
 ### Manual Deployment
 
 ```bash
-# 1. Create environment file
-cat > .env.bitwarden << 'EOF'
-COMPOSE_PROJECT_NAME=bitwarden
-SERVICE_DOMAIN=bitwarden.example.com
-ADMIN_TOKEN=
-SMTP_HOST=smtp.example.com
-SMTP_FROM=noreply@example.com
-SMTP_PORT=465
-SMTP_SECURITY=force_tls
-SMTP_USERNAME=noreply@example.com
-SMTP_PASSWORD=Swordfish
-EOF
-
-# 2. Deploy from GHCR
-docker compose -f oci://ghcr.io/beevelop/bitwarden:latest --env-file .env.bitwarden up -d --pull always
-
-# 3. Check status
-docker compose -f oci://ghcr.io/beevelop/bitwarden:latest --env-file .env.bitwarden ps
+(
+  unset ADMIN_TOKEN SIGNUPS_ALLOWED SMTP_HOST SMTP_FROM SMTP_PORT SMTP_SECURITY SMTP_USERNAME SMTP_PASSWORD
+  docker compose -f oci://ghcr.io/beevelop/bitwarden:latest --env-file .env.bitwarden up -d --pull always
+  docker compose -f oci://ghcr.io/beevelop/bitwarden:latest --env-file .env.bitwarden ps
+)
 ```
+
+### Create the first account
+
+1. Open `https://bitwarden.example.com/admin` on your domain. Use the
+   temporary token in `.env.bitwarden` to invite your own email address.
+   Avoid saving settings in the panel during setup. Doing so can persist
+   the temporary token in `/data/config.json`.
+2. With SMTP disabled, no invitation email is sent. Immediately register
+   at `https://bitwarden.example.com/#/signup` on your domain using the
+   exact address you invited. Keep access restricted until you have
+   claimed the account.
+3. Remove `ADMIN_TOKEN` from `.env.bitwarden` and repeat the same deployment
+   block. Verify that `/admin` returns HTTP 404 and public registration
+   remains closed before allowing other traffic. Back up the data volume
+   and private settings securely. The registration link can still appear
+   so invited users can create their accounts.
 
 ## Prerequisites
 
 - Docker 25.0+ (required for OCI artifact support)
-- Docker Compose v2.24+
+- Docker Compose v2.34.0+
 - Traefik reverse proxy (see [traefik](../traefik/))
 
 ## Architecture
@@ -98,12 +119,12 @@ docker compose -f oci://ghcr.io/beevelop/bitwarden:latest --env-file .env.bitwar
 |----------|-------------|---------|
 | `COMPOSE_PROJECT_NAME` | Docker Compose project name | `bitwarden` |
 | `ADMIN_TOKEN` | Admin panel access token (leave empty to disable) | _(empty)_ |
-| `SMTP_HOST` | SMTP server hostname | _(empty)_ |
-| `SMTP_FROM` | Email sender address | _(empty)_ |
+| `SMTP_HOST` | SMTP server hostname | Unset |
+| `SMTP_FROM` | Email sender address | Unset |
 | `SMTP_PORT` | SMTP server port | `587` |
 | `SMTP_SECURITY` | SMTP security (`starttls`, `force_tls`, `off`) | `starttls` |
-| `SMTP_USERNAME` | SMTP authentication username | _(empty)_ |
-| `SMTP_PASSWORD` | SMTP authentication password | _(empty)_ |
+| `SMTP_USERNAME` | SMTP authentication username | Unset |
+| `SMTP_PASSWORD` | SMTP authentication password | Unset |
 
 ### Registration and password hints
 
@@ -121,19 +142,20 @@ docker compose -f oci://ghcr.io/beevelop/bitwarden:latest --env-file .env.bitwar
 
 ## Post-Deployment
 
-1. **Access the web vault** at `https://bitwarden.example.com`
+### Email delivery
 
-2. **Enable admin panel** (optional):
-   - Generate a secure token: `openssl rand -base64 48`
-   - Set `ADMIN_TOKEN` in your environment file
-   - Access admin panel at `https://bitwarden.example.com/admin`
+For email verification and email-based two-factor authentication, set
+`SMTP_HOST` and `SMTP_FROM` together in `.env.bitwarden`. Match the port
+and security mode to your provider. For authenticated SMTP, set both
+`SMTP_USERNAME` and `SMTP_PASSWORD`. Omit both keys for a trusted relay
+without authentication. Reapply the deployment block and test delivery.
 
-3. **Create first user**:
-   - Since signups are disabled, use the admin panel to invite users
-   - Or temporarily enable signups via admin panel
+### Ongoing admin access
 
-4. **Configure email** (recommended):
-   - Set all `SMTP_*` variables for email verification and 2FA
+If you need to keep the panel enabled, follow Vaultwarden's
+[admin token hardening instructions](https://github.com/dani-garcia/vaultwarden/wiki/Enabling-admin-page#secure-the-admin_token).
+Single-quote the Argon2 hash in `.env.bitwarden` to preserve its dollar
+signs. Keep the original token in your password manager.
 
 ## Common Operations
 
@@ -169,6 +191,11 @@ dc pull && dc up -d
 
 ### Admin panel not accessible
 Ensure `ADMIN_TOKEN` is set. An empty token disables the admin panel entirely.
+
+### Admin panel still enabled
+If you saved settings in the panel, follow Vaultwarden’s
+[steps to disable admin access](https://github.com/dani-garcia/vaultwarden/wiki/Enabling-admin-page#disabling-the-admin-page).
+A saved `admin_token` in `/data/config.json` overrides the environment.
 
 ### Emails not sending
 Verify SMTP settings. Test with `SMTP_SECURITY=starttls` first, then try `force_tls` for port 465.
