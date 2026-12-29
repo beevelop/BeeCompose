@@ -16,82 +16,63 @@ Drain queued tasks before recreating Redis. This stack has no named
 Redis volume. Keep the Weblate data volume and database backup together.
 Check a repository update and translation task after restarting the workers.
 
-Earlier versions passed `ADMIN_PASSWORD` and `SECRET_KEY` to Weblate under
-unused names. Leave both new overrides unset on upgrade to preserve the admin
-password and the generated key in the data volume. Review mail settings and
-registration policy before restarting. These now reach Weblate.
+Earlier versions passed `ADMIN_PASSWORD` and `SECRET_KEY` under unused names.
+Keep `WEBLATE_ADMIN_PASSWORD` unset for an existing administrator. Preserve
+any active `WEBLATE_SECRET_KEY` or leave it unset if Weblate generated its
+key in the data volume. Review mail settings and registration policy before
+restarting.
 
 ## Quick Start
 
-### Using bc CLI (Recommended)
+**New installations only.** Keep the existing database credentials, admin
+account and application key on upgrades. The stack reads `.env.weblate` for
+both deployment methods. Transfer your mail and registration settings there
+if you followed the earlier two-file instructions.
+
+In a private deployment directory, use Bash and OpenSSL to create `.env.weblate`.
+The command refuses to overwrite an existing file.
 
 ```bash
-# 1. Create environment file
-cat > .env.weblate << 'EOF'
+(
+  set -eC
+  umask 077
+  db_password=$(openssl rand -hex 32)
+  admin_password=$(openssl rand -hex 24)
+  cat > .env.weblate <<EOF
 COMPOSE_PROJECT_NAME=weblate
 SERVICE_DOMAIN=weblate.example.com
-DB_NAME=weblate
-DB_USER=weblate
-DB_PASS=Swordfish
-EOF
-
-# 2. Create weblate.env for additional settings
-cat > weblate.env << 'EOF'
-# For first boot only. Remove this setting after setup.
-WEBLATE_ADMIN_PASSWORD=replace_with_a_unique_password
+DB_PASS=$db_password
+WEBLATE_ADMIN_PASSWORD=$admin_password
 WEBLATE_ADMIN_NAME=admin
 WEBLATE_ADMIN_EMAIL=admin@example.com
-WEBLATE_EMAIL=noreply@example.com
 REGISTRATION_OPEN=False
-EMAIL_HOST=smtp.example.com
-EMAIL_HOST_USER=noreply@example.com
-EMAIL_HOST_PASSWORD=Swordfish
-EMAIL_PORT=465
-DATABASE_PORT_5432_TCP_ADDR=postgres
-DATABASE_PORT_5432_TCP_PORT=5432
+WEBLATE_EMAIL=noreply@example.com
+EMAIL_HOST=
+EMAIL_HOST_USER=
+EMAIL_HOST_PASSWORD=
+EMAIL_PORT=587
 EOF
-
-# 3. Deploy
-bc weblate up
-
-# 4. Check status
-bc weblate ps
+)
 ```
 
-> **Note:** Install the bc CLI with: `curl -fsSL https://raw.githubusercontent.com/beevelop/beecompose/main/scripts/install.sh | sudo bash`
+Set `SERVICE_DOMAIN`, `WEBLATE_ADMIN_EMAIL` and `WEBLATE_EMAIL` to your own
+values. Enter your SMTP settings before sending notifications. Leave public
+registration disabled unless you explicitly want it.
+Back up the file securely and choose one deployment method below.
+
+### Using bc CLI
+
+[Install the CLI](../../README.md#bc-cli-installation) if needed.
+
+```bash
+bc weblate up
+bc weblate ps
+```
 
 ### Manual Deployment
 
 ```bash
-# 1. Create environment file
-cat > .env.weblate << 'EOF'
-COMPOSE_PROJECT_NAME=weblate
-SERVICE_DOMAIN=weblate.example.com
-DB_NAME=weblate
-DB_USER=weblate
-DB_PASS=Swordfish
-EOF
-
-# 2. Create weblate.env for additional settings
-cat > weblate.env << 'EOF'
-# For first boot only. Remove this setting after setup.
-WEBLATE_ADMIN_PASSWORD=replace_with_a_unique_password
-WEBLATE_ADMIN_NAME=admin
-WEBLATE_ADMIN_EMAIL=admin@example.com
-WEBLATE_EMAIL=noreply@example.com
-REGISTRATION_OPEN=False
-EMAIL_HOST=smtp.example.com
-EMAIL_HOST_USER=noreply@example.com
-EMAIL_HOST_PASSWORD=Swordfish
-EMAIL_PORT=465
-DATABASE_PORT_5432_TCP_ADDR=postgres
-DATABASE_PORT_5432_TCP_PORT=5432
-EOF
-
-# 3. Deploy from GHCR
 docker compose -f oci://ghcr.io/beevelop/weblate:latest --env-file .env.weblate up -d --pull always
-
-# 4. Check status
 docker compose -f oci://ghcr.io/beevelop/weblate:latest --env-file .env.weblate ps
 ```
 
@@ -124,34 +105,24 @@ See [Service Dependency Graph](../../docs/DEPENDENCIES.md) for details.
 
 ## Environment Variables
 
-### Required (.env)
+### Required (.env.weblate)
 
 | Variable | Description | Example |
 |----------|-------------|---------|
 | `SERVICE_DOMAIN` | Domain for Weblate | `weblate.example.com` |
-| `DB_PASS` | PostgreSQL password | `Swordfish` |
+| `DB_PASS` | PostgreSQL password | Generated in the quick start |
 
-### Optional (.env)
+### Optional (.env.weblate)
 
 | Variable | Description | Default |
 |----------|-------------|---------|
 | `COMPOSE_PROJECT_NAME` | Docker Compose project name | `weblate` |
 | `DB_NAME` | PostgreSQL database name | `weblate` |
 | `DB_USER` | PostgreSQL username | `weblate` |
-
-### Required (weblate.env)
-
-| Variable | Description | Example |
-|----------|-------------|---------|
 | `WEBLATE_SECRET_KEY` | Optional Django secret override | Generated in the data volume |
 | `WEBLATE_ADMIN_PASSWORD` | Resets the admin password on every start when set | Unset |
 | `WEBLATE_ADMIN_EMAIL` | Admin email address | `admin@example.com` |
-
-### Optional (weblate.env)
-
-| Variable | Description | Default |
-|----------|-------------|---------|
-| `WEBLATE_ADMIN_NAME` | Admin username | `admin` |
+| `WEBLATE_ADMIN_NAME` | Admin display name | `admin` |
 | `WEBLATE_EMAIL` | Outgoing email address | `noreply@example.com` |
 | `WEBLATE_DEBUG` | Enable debug mode | `0` |
 | `WEBLATE_LOCK_DOWN` | Lock down public access | `false` |
@@ -172,9 +143,14 @@ See [Service Dependency Graph](../../docs/DEPENDENCIES.md) for details.
 
 1. **Wait for initialization** - First startup takes several minutes (migrations, search index)
 2. **Access Weblate** at `https://weblate.example.com`
-3. **Login as admin** using credentials from `weblate.env`
-4. **Configure projects** and connect version control repositories
-5. **Set up notifications** and translation workflows
+3. Sign in as `admin` with the temporary password from `.env.weblate` and
+   change it in Weblate. Store the new password in your password manager.
+4. **Remove `WEBLATE_ADMIN_PASSWORD` from `.env.weblate`** and unset it in
+   your shell. Reapply the same `up` command so Compose recreates the
+   container without the override. Verify that the new password works.
+   Leaving the override in place resets the password on each start.
+5. Check that public signup is closed and test outbound email before
+   inviting translators.
 
 ### Initial Setup Checklist
 
@@ -226,15 +202,15 @@ dc logs -f weblate
 ```
 
 ### Email not sending
-Verify SMTP settings in `weblate.env` and test with:
+Verify SMTP settings in `.env.weblate` and test with:
 ```bash
 dc exec weblate weblate sendtestemail admin@example.com
 ```
 
 ### Git push/pull failures
-Ensure SSH keys are properly configured and the Git host is trusted:
+Verify the Git host's fingerprint against its published keys before accepting it. Test GitHub access from the container.
 ```bash
-dc exec weblate ssh-keyscan github.com >> /app/data/home/.ssh/known_hosts
+dc exec weblate ssh -T git@github.com
 ```
 
 ### Container not healthy

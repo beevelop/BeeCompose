@@ -33,49 +33,47 @@ webhook before resuming scheduled runs.
 
 ## Quick Start
 
-### Using bc CLI (Recommended)
+**New installations only.** Generate a key only for an empty store.
+An existing deployment needs its original `N8N_ENCRYPTION_KEY`, database
+credentials and data volume. Restrict access until you create the owner
+account.
+
+In a private deployment directory, use Bash and OpenSSL to create `.env.n8n`.
+The command refuses to overwrite an existing file.
 
 ```bash
-# 1. Generate encryption key (CRITICAL - save this securely!)
-openssl rand -base64 32
-
-# 2. Create environment file
-cat > .env.n8n << 'EOF'
+(
+  set -eC
+  umask 077
+  db_password=$(openssl rand -hex 32)
+  encryption_key=$(openssl rand -base64 32)
+  cat > .env.n8n <<EOF
 COMPOSE_PROJECT_NAME=n8n
 SERVICE_DOMAIN=n8n.example.com
-DB_PASS=your-secure-password
-N8N_ENCRYPTION_KEY=your-generated-key-from-step-1
+DB_PASS=$db_password
+N8N_ENCRYPTION_KEY=$encryption_key
 TZ=UTC
 EOF
-
-# 3. Deploy
-bc n8n up
-
-# 4. Check status
-bc n8n ps
+)
 ```
 
-> **Note:** Install the bc CLI with: `curl -fsSL https://raw.githubusercontent.com/beevelop/beecompose/main/scripts/install.sh | sudo bash`
+Set `SERVICE_DOMAIN` and the time zone before starting. Back up the file
+securely alongside your database and data volume. Choose one deployment
+method below.
+
+### Using bc CLI
+
+[Install the CLI](../../README.md#bc-cli-installation) if needed.
+
+```bash
+bc n8n up
+bc n8n ps
+```
 
 ### Manual Deployment
 
 ```bash
-# 1. Generate encryption key (CRITICAL - save this securely!)
-openssl rand -base64 32
-
-# 2. Create environment file
-cat > .env.n8n << 'EOF'
-COMPOSE_PROJECT_NAME=n8n
-SERVICE_DOMAIN=n8n.example.com
-DB_PASS=your-secure-password
-N8N_ENCRYPTION_KEY=your-generated-key-from-step-1
-TZ=UTC
-EOF
-
-# 3. Deploy from GHCR
 docker compose -f oci://ghcr.io/beevelop/n8n:latest --env-file .env.n8n up -d --pull always
-
-# 4. Check status
 docker compose -f oci://ghcr.io/beevelop/n8n:latest --env-file .env.n8n ps
 ```
 
@@ -109,8 +107,8 @@ See [Service Dependency Graph](../../docs/DEPENDENCIES.md) for details.
 | Variable | Description | Example |
 |----------|-------------|---------|
 | `SERVICE_DOMAIN` | Domain for n8n access (used for webhooks) | `n8n.example.com` |
-| `DB_PASS` | PostgreSQL password | `Swordfish` |
-| `N8N_ENCRYPTION_KEY` | Encryption key for credentials (generate with `openssl rand -base64 32`) | `abc123...` |
+| `DB_PASS` | PostgreSQL password | Generated in the quick start |
+| `N8N_ENCRYPTION_KEY` | Encryption key for credentials (generate with `openssl rand -base64 32`) | Generated in the quick start |
 
 ### Optional
 
@@ -137,7 +135,7 @@ See [Service Dependency Graph](../../docs/DEPENDENCIES.md) for details.
 
 The `N8N_ENCRYPTION_KEY` is **critical** for securing stored credentials:
 
-- Generate with: `openssl rand -base64 32`
+- Generate once when creating a new store with `openssl rand -base64 32`.
 - Store securely (password manager, secrets vault)
 - **Loss of this key = loss of all stored credentials**
 - All API keys, OAuth tokens, and passwords in n8n are encrypted with this key
