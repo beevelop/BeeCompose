@@ -37,6 +37,7 @@ to overwrite an existing file.
 
 ```bash
 (
+  set +x
   set -eC
   umask 077
   admin_token=$(openssl rand -hex 32)
@@ -95,7 +96,7 @@ subsequent deployments.
 ## Prerequisites
 
 - Docker 25.0+ (required for OCI artifact support)
-- Docker Compose v2.24+
+- Docker Compose v2.34.0+
 - Traefik reverse proxy (see [traefik](../traefik/))
 
 ## Architecture
