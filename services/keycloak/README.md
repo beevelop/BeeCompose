@@ -28,43 +28,45 @@ existing administrator.
 
 ## Quick Start
 
-### Using bc CLI (Recommended)
+**New installations only.** Keep the existing PostgreSQL credentials and realm
+data on upgrades. The bootstrap password cannot reset an existing admin
+account.
+
+In a private deployment directory, use Bash and OpenSSL to create `.env.keycloak`.
+The command refuses to overwrite an existing file.
 
 ```bash
-# 1. Create environment file
-cat > .env.keycloak << 'EOF'
+(
+  set -eC
+  umask 077
+  db_password=$(openssl rand -hex 32)
+  admin_password=$(openssl rand -hex 24)
+  cat > .env.keycloak <<EOF
 COMPOSE_PROJECT_NAME=keycloak
 SERVICE_DOMAIN=keycloak.example.com
-POSTGRES_PASS=Swordfish
+POSTGRES_PASS=$db_password
 KEYCLOAK_USER=admin
-KEYCLOAK_PASSWORD=Swordfish
+KEYCLOAK_PASSWORD=$admin_password
 EOF
-
-# 2. Deploy
-bc keycloak up
-
-# 3. Check status
-bc keycloak ps
+)
 ```
 
-> **Note:** Install the bc CLI with: `curl -fsSL https://raw.githubusercontent.com/beevelop/beecompose/main/scripts/install.sh | sudo bash`
+Set `SERVICE_DOMAIN` to your domain before starting.
+Back up the file securely and choose one deployment method below.
+
+### Using bc CLI
+
+[Install the CLI](../../README.md#bc-cli-installation) if needed.
+
+```bash
+bc keycloak up
+bc keycloak ps
+```
 
 ### Manual Deployment
 
 ```bash
-# 1. Create environment file
-cat > .env.keycloak << 'EOF'
-COMPOSE_PROJECT_NAME=keycloak
-SERVICE_DOMAIN=keycloak.example.com
-POSTGRES_PASS=Swordfish
-KEYCLOAK_USER=admin
-KEYCLOAK_PASSWORD=Swordfish
-EOF
-
-# 2. Deploy from GHCR
 docker compose -f oci://ghcr.io/beevelop/keycloak:latest --env-file .env.keycloak up -d --pull always
-
-# 3. Check status
 docker compose -f oci://ghcr.io/beevelop/keycloak:latest --env-file .env.keycloak ps
 ```
 
@@ -98,9 +100,9 @@ See [Service Dependency Graph](../../docs/DEPENDENCIES.md) for details.
 | Variable | Description | Example |
 |----------|-------------|---------|
 | `SERVICE_DOMAIN` | Domain for Keycloak access | `keycloak.example.com` |
-| `POSTGRES_PASS` | PostgreSQL password | `Swordfish` |
+| `POSTGRES_PASS` | PostgreSQL password | Generated in the quick start |
 | `KEYCLOAK_USER` | Keycloak admin username | `admin` |
-| `KEYCLOAK_PASSWORD` | Keycloak admin password | `Swordfish` |
+| `KEYCLOAK_PASSWORD` | Keycloak admin password | Generated in the quick start |
 
 ### Optional
 
