@@ -43,6 +43,7 @@ The command refuses to overwrite an existing file.
 
 ```bash
 (
+  set +x
   set -eC
   umask 077
   db_password=$(openssl rand -hex 32)
@@ -82,7 +83,7 @@ docker compose -f oci://ghcr.io/beevelop/redash:latest --env-file .env.redash ps
 ## Prerequisites
 
 - Docker 25.0+ (required for OCI artifact support)
-- Docker Compose v2.24+
+- Docker Compose v2.34.0+
 - Traefik reverse proxy (see [traefik](../traefik/))
 
 ## Dependencies

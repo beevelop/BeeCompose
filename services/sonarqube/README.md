@@ -30,61 +30,50 @@ port 9000 over a private connection and visit the setup path directly.
 
 ## Quick Start
 
-### Using bc CLI (Recommended)
+**New installations only.** Keep the existing private file and database
+credentials on upgrades. In a private directory, use Bash and OpenSSL to
+create `.env.sonarqube`. This refuses to overwrite an existing regular file.
 
 ```bash
-# 1. Prepare host system (required for Elasticsearch)
-sudo sysctl -w vm.max_map_count=524288
-sudo sysctl -w fs.file-max=131072
-
-# 2. Create environment file
-cat > .env.sonarqube << 'EOF'
+(
+  set +x
+  set -eC
+  umask 077
+  db_pass=$(openssl rand -hex 32)
+  cat > .env.sonarqube <<EOF
 COMPOSE_PROJECT_NAME=sonarqube
 SERVICE_DOMAIN=sonarqube.example.com
-DB_PASS=replace_with_a_unique_password
+DB_PASS=$db_pass
 EOF
-# Set DB_PASS in .env.sonarqube before starting.
-
-# 3. Deploy
-bc sonarqube up
-
-# 4. Check status
-bc sonarqube ps
+)
 ```
 
-> **Note:** Install the bc CLI with: `curl -fsSL https://raw.githubusercontent.com/beevelop/beecompose/main/scripts/install.sh | sudo bash`
+Set `SERVICE_DOMAIN` to your hostname. Restrict access until you finish the
+initial account setup. Check the host limits below before starting. Back up the file and choose one method.
+
+### Using bc CLI
+
+```bash
+bc sonarqube up
+bc sonarqube ps
+```
 
 ### Manual Deployment
 
 ```bash
-# 1. Prepare host system (required for Elasticsearch)
-sudo sysctl -w vm.max_map_count=524288
-sudo sysctl -w fs.file-max=131072
-
-# 2. Create environment file
-cat > .env.sonarqube << 'EOF'
-COMPOSE_PROJECT_NAME=sonarqube
-SERVICE_DOMAIN=sonarqube.example.com
-DB_PASS=replace_with_a_unique_password
-EOF
-# Set DB_PASS in .env.sonarqube before starting.
-
-# 3. Deploy from GHCR
 docker compose -f oci://ghcr.io/beevelop/sonarqube:latest --env-file .env.sonarqube up -d --pull always
-
-# 4. Check status
 docker compose -f oci://ghcr.io/beevelop/sonarqube:latest --env-file .env.sonarqube ps
 ```
 
 ## Prerequisites
 
 - Docker 25.0+ (required for OCI artifact support)
-- Docker Compose v2.24+
+- Docker Compose v2.34.0+
 - Traefik reverse proxy (see [traefik](../traefik/))
 - Minimum 4GB RAM
 - System configuration:
   ```bash
-  # Add to /etc/sysctl.conf for persistence
+  # Minimum values. Keep higher existing limits.
   vm.max_map_count=524288
   fs.file-max=131072
   ```
@@ -97,7 +86,7 @@ This service includes all required backing stores:
 |------------|-----------|---------|
 | PostgreSQL | sonarqube-db | Analysis data storage |
 
-**Note:** Database uses hardcoded credentials (`sonar`/`sonar`) for simplicity.
+The application and PostgreSQL use the same `DB_USER` and `DB_PASS` values.
 
 See [Service Dependency Graph](../../docs/DEPENDENCIES.md) for details.
 

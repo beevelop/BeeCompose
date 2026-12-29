@@ -38,6 +38,7 @@ The command refuses to overwrite an existing file.
 
 ```bash
 (
+  set +x
   set -eC
   umask 077
   admin_password=$(openssl rand -hex 24)
@@ -78,7 +79,7 @@ docker compose -f oci://ghcr.io/beevelop/directus:latest --env-file .env.directu
 ## Prerequisites
 
 - Docker 25.0+ (required for OCI artifact support)
-- Docker Compose v2.24+
+- Docker Compose v2.34.0+
 - Traefik reverse proxy (see [traefik](../traefik/))
 
 ## Dependencies

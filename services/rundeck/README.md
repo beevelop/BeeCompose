@@ -40,6 +40,7 @@ The command refuses to overwrite an existing file.
 
 ```bash
 (
+  set +x
   set -eC
   umask 077
   admin_password=$(openssl rand -hex 24)
@@ -75,7 +76,7 @@ docker compose -f oci://ghcr.io/beevelop/rundeck:latest --env-file .env.rundeck 
 ## Prerequisites
 
 - Docker 25.0+ (required for OCI artifact support)
-- Docker Compose v2.24+
+- Docker Compose v2.34.0+
 - Traefik reverse proxy (see [traefik](../traefik/))
 
 ## Architecture
@@ -151,7 +152,7 @@ Add the following to `rundeck-config.properties` (inside `rundeck_config` volume
 grails.mail.host=smtp.example.com
 grails.mail.port=25
 grails.mail.username=noreply@example.com
-grails.mail.password=Swordfish
+grails.mail.password=<your-private-smtp-password>
 ```
 
 ### Adding Nodes

@@ -40,48 +40,47 @@ previous server, web and database versions.
 
 ## Quick Start
 
-### Using bc CLI (Recommended)
+**New installations only.** Keep the existing private file and database
+credentials on upgrades. In a private directory, use Bash and OpenSSL to
+create `.env.zabbix`. This refuses to overwrite an existing regular file.
 
 ```bash
-# 1. Create environment file
-cat > .env.zabbix << 'EOF'
+(
+  set +x
+  set -eC
+  umask 077
+  db_pass=$(openssl rand -hex 32)
+  db_root_pass=$(openssl rand -hex 32)
+  cat > .env.zabbix <<EOF
 COMPOSE_PROJECT_NAME=zabbix
 SERVICE_DOMAIN=zabbix.example.com
-DB_PASS=Swordfish
-DB_ROOT_PASS=Swordfish
+DB_PASS=$db_pass
+DB_ROOT_PASS=$db_root_pass
 EOF
-
-# 2. Deploy
-bc zabbix up
-
-# 3. Check status
-bc zabbix ps
+)
 ```
 
-> **Note:** Install the bc CLI with: `curl -fsSL https://raw.githubusercontent.com/beevelop/beecompose/main/scripts/install.sh | sudo bash`
+Set `SERVICE_DOMAIN` to your hostname. Restrict access until you finish the
+initial account setup. Review the separately published server port before starting. Back up the file and choose one method.
+
+### Using bc CLI
+
+```bash
+bc zabbix up
+bc zabbix ps
+```
 
 ### Manual Deployment
 
 ```bash
-# 1. Create environment file
-cat > .env.zabbix << 'EOF'
-COMPOSE_PROJECT_NAME=zabbix
-SERVICE_DOMAIN=zabbix.example.com
-DB_PASS=Swordfish
-DB_ROOT_PASS=Swordfish
-EOF
-
-# 2. Deploy from GHCR
 docker compose -f oci://ghcr.io/beevelop/zabbix:latest --env-file .env.zabbix up -d --pull always
-
-# 3. Check status
 docker compose -f oci://ghcr.io/beevelop/zabbix:latest --env-file .env.zabbix ps
 ```
 
 ## Prerequisites
 
 - Docker 25.0+ (required for OCI artifact support)
-- Docker Compose v2.24+
+- Docker Compose v2.34.0+
 - Traefik reverse proxy (see [traefik](../traefik/))
 
 ## Dependencies
@@ -109,8 +108,8 @@ See [Service Dependency Graph](../../docs/DEPENDENCIES.md) for details.
 | Variable | Description | Example |
 |----------|-------------|---------|
 | `SERVICE_DOMAIN` | Domain for Zabbix web interface | `zabbix.example.com` |
-| `DB_PASS` | MariaDB user password | `Swordfish` |
-| `DB_ROOT_PASS` | MariaDB root password | `Swordfish` |
+| `DB_PASS` | MariaDB user password | Generate with `openssl rand -hex 32` |
+| `DB_ROOT_PASS` | MariaDB root password | Generate with `openssl rand -hex 32` |
 
 ### Optional
 
