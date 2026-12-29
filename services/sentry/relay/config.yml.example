@@ -3,7 +3,13 @@ relay:
   upstream: 'http://sentry-web-internal:9000/'
   host: 0.0.0.0
   port: 3000
-  mode: proxy
+  mode: managed
+processing:
+  enabled: true
+  kafka_config:
+    - {name: "bootstrap.servers", value: "kafka:9092"}
+    - {name: "message.max.bytes", value: 50000000}
+  redis: redis://sentry-redis:6379
 logging:
   level: error
 limits:

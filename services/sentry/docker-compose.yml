@@ -18,11 +18,14 @@ x-healthcheck-defaults: &healthcheck_defaults
 x-restart-policy: &restart_policy
   restart: unless-stopped
 
+x-sentry-app-image: &sentry_image
+  image: "${SENTRY_IMAGE:-ghcr.io/getsentry/sentry:26.12.2}"
+
 # Compose publish rewrites env_file paths before resolving YAML merges.
 # Keep env_file directly on each service before its merge key.
 x-sentry-defaults: &sentry_defaults
-  image: "${SENTRY_IMAGE:-ghcr.io/getsentry/sentry:26.12.2}"
-  depends_on:
+  <<: *sentry_image
+  depends_on: &sentry_dependencies
     redis:
       condition: service_healthy
     kafka:
@@ -437,6 +440,7 @@ services:
       web:
         <<: *depends_on-healthy
     volumes:
+      # Compose must write the nested inline config before starting Relay.
       - sentry-relay-config:/work/.relay
     configs:
       - source: relay-config
@@ -447,7 +451,7 @@ services:
     restart: unless-stopped
     healthcheck:
       <<: *healthcheck_defaults
-      test: [ "CMD", "/bin/relay", "healthcheck" ]
+      test: [ "CMD", "/bin/relay", "healthcheck", "--mode", "ready" ]
     logging:
       driver: "json-file"
       options:
@@ -461,6 +465,59 @@ services:
       - "traefik.http.routers.sentry-relay.service=sentry-relay"
       - "traefik.http.services.sentry-relay.loadbalancer.server.port=3000"
       - "traefik.docker.network=traefik_default"
+
+  # Relay runs as UID 65532 and cannot initialize a new root-owned volume.
+  # Use its official Python bindings in the existing Sentry image.
+  relay-init:
+    container_name: sentry-relay-init
+    volumes:
+      - sentry-relay-config:/relay
+      - sentry-relay-public:/public
+    network_mode: none
+    entrypoint:
+      - python3
+      - -c
+      - |
+        import json, os, tempfile
+        from pathlib import Path
+        from uuid import UUID
+        from sentry_relay.auth import PublicKey, SecretKey, generate_key_pair, generate_relay_id
+
+        credentials = Path("/relay/credentials.json")
+        if not credentials.exists():
+            secret, public = generate_key_pair()
+            identity = {"id": str(generate_relay_id()), "public_key": str(public)}
+            with tempfile.NamedTemporaryFile(mode="w", dir="/relay") as new:
+                json.dump({**identity, "secret_key": str(secret)}, new)
+                new.flush()
+                os.fchown(new.fileno(), 65532, 65532)
+                os.link(new.name, credentials)
+        if credentials.is_symlink() or not credentials.is_file():
+            raise SystemExit("Relay credentials must be a regular file")
+        info = credentials.stat()
+        if info.st_uid != 65532 or info.st_mode & 0o777 != 0o600:
+            raise SystemExit("Relay credentials require UID 65532 and mode 0600")
+        try:
+            data = json.loads(credentials.read_text())
+            secret = SecretKey.parse(data["secret_key"])
+            public = PublicKey.parse(data["public_key"])
+            identity = {"id": str(UUID(data["id"])), "public_key": str(public)}
+            if not public.verify(b"check", secret.sign(b"check")):
+                raise ValueError("Mismatched Relay keys")
+        except Exception:
+            raise SystemExit("Invalid Relay credentials. Restore them from backup.") from None
+        with tempfile.NamedTemporaryFile(mode="w", dir="/public", delete=False) as new:
+            json.dump(identity, new)
+            os.fchmod(new.fileno(), 0o644)
+        os.replace(new.name, "/public/identity.json")
+    restart: "no"
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "500k"
+        max-file: "50"
+    user: "0:0"
+    <<: *sentry_image
 
   ##################################
   ## Feature Complete Other Services
@@ -853,6 +910,14 @@ services:
 
   web:
     container_name: sentry-web
+    depends_on:
+      <<: *sentry_dependencies
+      relay-init:
+        condition: service_completed_successfully
+    volumes:
+      - sentry-data:/data
+      - sentry-config:/etc/sentry
+      - sentry-relay-public:/etc/beecompose/relay:ro
     env_file:
       - sentry.env
     networks:
@@ -907,6 +972,7 @@ volumes:
   sentry-smtp-log:
   sentry-symbolicator:
   sentry-relay-config:
+  sentry-relay-public:
   sentry-taskbroker:
   sentry-seaweedfs:
   sentry-vroom:
@@ -923,9 +989,9 @@ configs:
       </clickhouse>
   sentry-settings:
     content: |
-      import os
+      import json, os
       from pathlib import Path
-      from sentry.conf.server import KAFKA_CLUSTERS
+      from sentry.conf.server import KAFKA_CLUSTERS, SENTRY_OPTIONS
 
       # External HTTPS terminates at Traefik or the Cloudflare edge.
       SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
@@ -935,6 +1001,18 @@ configs:
       settings = Path("/etc/sentry/sentry.conf.py")
       if settings.is_file():
           exec(compile(settings.read_bytes(), str(settings), "exec"))
+
+      # Only web sees the public identity. Only Relay receives its secret.
+      relay_identity = Path("/etc/beecompose/relay/identity.json")
+      if relay_identity.is_file():
+          relay = json.loads(relay_identity.read_text())
+          SENTRY_RELAY_STATIC_AUTH = {
+              **globals().get("SENTRY_RELAY_STATIC_AUTH", {}),
+              relay["id"]: {"internal": True, "public_key": relay["public_key"]},
+          }
+          SENTRY_RELAY_OPEN_REGISTRATION = False
+          SENTRY_RELAY_WHITELIST_PK = []
+          SENTRY_OPTIONS["relay.allow_internal_ip_auth"] = False
 
       profiles = {name.strip() for name in os.getenv("COMPOSE_PROFILES", "").split(",")}
       SENTRY_SELF_HOSTED_ERRORS_ONLY = "feature-complete" not in profiles
@@ -951,7 +1029,13 @@ configs:
         upstream: 'http://sentry-web-internal:9000/'
         host: 0.0.0.0
         port: 3000
-        mode: proxy
+        mode: managed
+      processing:
+        enabled: true
+        kafka_config:
+          - {name: "bootstrap.servers", value: "kafka:9092"}
+          - {name: "message.max.bytes", value: 50000000}
+        redis: redis://sentry-redis:6379
       logging:
         level: error
       limits:

@@ -133,3 +133,7 @@ if [[ $service == sonarqube ]]; then
     'psql -XAt -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT count(*) FROM pg_catalog.pg_tables WHERE schemaname = current_schema()"')
   [[ $tables -gt 0 ]] || { echo "SonarQube did not initialize PostgreSQL" >&2; exit 1; }
 fi
+
+if [[ $service == sentry ]]; then
+  timeout 150 "${compose[@]}" exec -T web python3 - < .github/scripts/test-sentry-ingest.py
+fi

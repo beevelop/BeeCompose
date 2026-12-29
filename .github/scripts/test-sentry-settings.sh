@@ -69,7 +69,9 @@ assert settings.SENTRY_SELF_HOSTED_ERRORS_ONLY == (sys.argv[2] == "errors-only")
 assert settings.KAFKA_CLUSTERS["default"]["bootstrap.servers"] == "kafka:9092"
 
 host = "sentry-web-internal:9000"
-assert safe_load(sys.argv[3])["relay"]["upstream"] == f"http://{host}/"
+relay = safe_load(sys.argv[3])
+assert relay["relay"]["upstream"] == f"http://{host}/"
+assert relay["relay"]["mode"] == "managed" and relay["processing"]["enabled"] is True
 request = HttpRequest()
 for name in (host, "sentry.example.com"):
     request.META["HTTP_HOST"] = name

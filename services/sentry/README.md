@@ -21,10 +21,11 @@ Sentry 26.x is a multi-service stack. Application images come from GHCR. Infrast
 | **Uptime** (feature-complete only) | uptime-checker |
 
 `kafka-init` creates the core error-processing and taskworker topics idempotently before Snuba services start.
+`relay-init` runs once before web starts and exits after preparing Relay's identity.
 
 ### Profiles
 
-| Profile | Containers | RAM |
+| Profile | Running containers after initialization | RAM |
 |---|---|---|
 | `errors-only` (default) | 27 | ~8 GB |
 | `feature-complete` | 52 | ~16 GB |
@@ -111,8 +112,30 @@ stack instead of starting the old image on upgraded data.
 
 Set a unique `CLICKHOUSE_PASSWORD` in `.env.sentry` for ClickHouse and Snuba.
 For an existing installation, use the configured password and check any
-custom user configuration before migrating. Relay uses proxy mode with
-an inline configuration and needs no managed credentials.
+custom user configuration before migrating.
+
+#### Relay identity and ingestion
+
+Relay runs in managed processing mode. It authenticates to Sentry web and
+sends events to Kafka using Redis for processing. The network-disabled
+`relay-init` job uses the pinned Sentry image to generate credentials only
+if missing. The secret stays in `sentry-relay-config`, mounted only by
+the initializer and Relay. Web reads the public identity from
+`sentry-relay-public`.
+
+On upgrade, stop ingestion and back up the existing configuration volumes
+securely. The previous proxy configuration could acknowledge events
+without delivering them to Kafka. Remove any proxy-mode overrides. Preserve
+any existing `credentials.json` in `sentry-relay-config`. It must be a regular
+file owned by UID 65532 with mode 0600. If initialization rejects an existing
+identity, restore a valid backup or correct the ownership and permissions.
+Avoid printing credentials or committing them to Git.
+
+Web disables open Relay registration. If you have other trusted Relays,
+preserve their public identities in `SENTRY_RELAY_STATIC_AUTH` in
+`sentry.conf.py`. Check for a conflicting `relay.static_auth` YAML override
+that would replace the combined mapping. After startup, confirm that Relay
+is healthy and a test error appears in its project before resuming traffic.
 
 #### HTTPS routing
 
@@ -134,7 +157,9 @@ in custom Relay or `system.internal-url-prefix` settings with
 stack on `traefik_default`. Include the public hostname and
 `sentry-web-internal` in custom `ALLOWED_HOSTS` settings. If Docker injects
 HTTP proxies, add `sentry-web-internal`, `127.0.0.1` and `0.0.0.0` to Relay's
-`NO_PROXY` and `no_proxy` lists. Preserve the `sentry-relay-config` volume.
+`NO_PROXY` and `no_proxy` lists. Include `taskbroker` for the taskworker
+so it can build Relay project configurations over gRPC. Preserve the
+`sentry-relay-config` volume.
 Compose mounts the inline configuration at `/work/.relay/config.yml`.
 
 After completing any migrations below, recreate **both** web and Relay
@@ -293,8 +318,9 @@ services/sentry/
    entrypoint.sh           # Container entrypoint reference
 ```
 
-> **Named volumes:** All runtime config is stored in Docker named volumes (`sentry-config`,
-> `sentry-relay-config`, etc.). No bind-mounted host directories are required.
+> **Named volumes** hold persistent configuration, including `sentry-config`
+> and `sentry-relay-config`. Compose mounts the inline settings and Relay
+> configuration separately. No bind-mounted host directories are required.
 
 ## Environment Variables
 
