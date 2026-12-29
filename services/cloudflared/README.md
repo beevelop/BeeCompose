@@ -1,354 +1,141 @@
 # Cloudflare Tunnel (cloudflared)
 
-> **OCI Artifact** - Deploy directly from GitHub Container Registry
+This connector opens an outbound tunnel from Docker to Cloudflare. In the
+[Traefik Tunnel](../traefik-tunnel/) setup, Cloudflare terminates public TLS
+and `cloudflared` forwards HTTP to `traefik:80` on `traefik_default`. Traefik
+uses the original hostname to choose the application.
 
-Secure tunnel connector that routes traffic from Cloudflare's edge network to your services without exposing ports to the public internet. Enables zero-trust access via Cloudflare WARP and Access policies.
+Neither of these two stacks publishes a host port. **Check other stacks
+separately.** For example, GitLab SSH, Confluence Synchrony, Graylog inputs
+and the Zabbix server publish their own ports. Restrict those listeners with
+appropriate bindings and firewall rules. Cloudflare Access only protects
+traffic that passes through it.
 
-## What is an OCI Artifact?
+## Before deployment
 
-This is a **Docker Compose OCI artifact**, not a traditional Docker image. It contains a complete docker-compose.yml configuration that you can deploy directly using Docker 25.0+.
+Use Docker Compose with OCI artifact support. Run all commands from a
+private directory containing the deployment env files. The optional
+[`bc` CLI](../../README.md#using-bc-cli-helper-recommended) reads them by name.
 
-## Overview
+1. In [Cloudflare Zero Trust](https://one.dash.cloudflare.com/), create a
+   remotely managed Cloudflared tunnel under **Networks → Connectors**.
+   Copy only the tunnel token from the connector setup instructions.
+2. For each private hostname, create a self-hosted **Access** application
+   before adding a published route. Allow the intended identities and
+   require device posture checks where appropriate. A published route
+   without an Access policy may be reachable by anyone.
+3. Start [Traefik Tunnel](../traefik-tunnel/README.md#quick-start) first.
+   It creates the external network this connector needs. If you already
+   run exposed Traefik, follow the [migration steps](#switching-from-exposed-traefik).
 
-Cloudflare Tunnel creates an encrypted outbound-only connection from your infrastructure to Cloudflare's network. This eliminates the need to expose ports 80/443 to the internet, providing:
+## Store the connector token
 
-- **Zero-trust security**: Services hidden from public internet
-- **DDoS protection**: Cloudflare absorbs attacks at the edge
-- **Access control**: Require WARP client or identity verification
-- **No firewall rules**: Outbound-only connections, no port forwarding needed
-
-## Architecture
-
-```
-┌─────────────────────────────────────────────────────────────────┐
-│                     CLOUDFLARE EDGE                             │
-├─────────────────────────────────────────────────────────────────┤
-│  Public Hostnames (configured in Dashboard)                     │
-│     │                                                           │
-│     ├─► Access Policy: "Allow All" ──► Public Services          │
-│     │                                                           │
-│     └─► Access Policy: "WARP Only" ──► Protected Services       │
-│                    (requires enrolled device)                   │
-└────────────────────────────┬────────────────────────────────────┘
-                             │ Encrypted Tunnel
-                             ▼
-┌────────────────────────────────────────────────────────────────┐
-│                      DOCKER HOST                                │
-│                                                                 │
-│   ┌─────────────┐  http://traefik:80  ┌──────────────────────┐ │
-│   │ cloudflared │────────────────────►│      Traefik         │ │
-│   │  container  │                     │ (label discovery)    │ │
-│   └─────────────┘                     └──────────┬───────────┘ │
-│                                                  │              │
-│         ┌────────────────────────────────────────┤              │
-│         ▼                ▼                       ▼              │
-│    ┌─────────┐    ┌───────────┐           ┌───────────┐        │
-│    │ GitLab  │    │ Metabase  │    ...    │  Service  │        │
-│    └─────────┘    └───────────┘           └───────────┘        │
-│                                                                 │
-│    Network: traefik_default                                     │
-└────────────────────────────────────────────────────────────────┘
-```
-
-## Quick Start
-
-### Step 1: Create Tunnel in Cloudflare Dashboard
-
-1. Go to [Cloudflare Zero Trust Dashboard](https://one.dash.cloudflare.com)
-2. Navigate to **Networks** → **Connectors**
-3. Click **Create a connector** → **Cloudflared**
-4. Name your tunnel (e.g., `beecompose-production`)
-5. Copy the **tunnel token** from the install command
-
-### Step 2: Configure Published Application Routes
-
-In the connector configuration, add **Published application routes**:
-
-| Public Hostname | Service | Notes |
-|-----------------|---------|-------|
-| `*.example.com` | `http://traefik:80` | Wildcard routes all to Traefik |
-
-Or configure per-service for granular Access policies:
-
-| Public Hostname | Service | Access Policy |
-|-----------------|---------|---------------|
-| `gitlab.example.com` | `http://traefik:80` | Allow All |
-| `admin.example.com` | `http://traefik:80` | Require WARP |
-| `*.example.com` | `http://traefik:80` | Bypass (catch-all) |
-
-### Step 3: Deploy cloudflared
-
-#### Using bc CLI (Recommended)
+Run this in Bash to create a private `.env.cloudflared`. The prompt hides
+the pasted token. The command refuses to overwrite an existing regular file.
 
 ```bash
-# 1. Create environment file
-cat > .env.cloudflared << 'EOF'
-COMPOSE_PROJECT_NAME=cloudflared
-CF_TUNNEL_TOKEN=eyJhIjoiYWJjZGVmMTIzNDU2Nzg5MCIsInQiOiJ5b3VyLXR1bm5lbC1pZCIsInMiOiJ5b3VyLXNlY3JldCJ9
-EOF
+(
+  set +x
+  set -eC
+  umask 077
+  IFS= read -rsp 'Cloudflare tunnel token: ' token
+  printf '\n'
+  test -n "$token"
+  printf 'CF_TUNNEL_TOKEN=%s\n' "$token" > .env.cloudflared
+)
+```
 
-# 2. Deploy
-bc cloudflared up
+| Variable | Purpose | Default |
+|---|---|---|
+| `CF_TUNNEL_TOKEN` | Credential for this tunnel, passed as `TUNNEL_TOKEN` | Required |
+| `COMPOSE_PROJECT_NAME` | Compose project | `cloudflared` |
+| `CLOUDFLARED_IMAGE` | Full image reference | [Compose default](docker-compose.yml) |
 
-# 3. Check status
+Treat the token as a secret. Keep it out of Git, logs and shell history.
+Use `config --quiet` to validate the configuration without printing credentials.
+To rotate the token, update the private file and recreate the connector.
+
+## Start the connector
+
+Use one of these methods after Traefik is running.
+
+### Using bc
+
+```bash
+bc cloudflared up --wait --wait-timeout 120
 bc cloudflared ps
 ```
 
-> **Note:** Install the bc CLI with: `curl -fsSL https://raw.githubusercontent.com/beevelop/beecompose/main/scripts/install.sh | sudo bash`
-
-#### Manual Deployment
+### Using Docker Compose
 
 ```bash
-# 1. Create environment file
-cat > .env.cloudflared << 'EOF'
-COMPOSE_PROJECT_NAME=cloudflared
-CF_TUNNEL_TOKEN=eyJhIjoiYWJjZGVmMTIzNDU2Nzg5MCIsInQiOiJ5b3VyLXR1bm5lbC1pZCIsInMiOiJ5b3VyLXNlY3JldCJ9
-EOF
-
-# 2. Deploy from GHCR
-docker compose -f oci://ghcr.io/beevelop/cloudflared:latest --env-file .env.cloudflared up -d --pull always
-
-# 3. Check status
-docker compose -f oci://ghcr.io/beevelop/cloudflared:latest --env-file .env.cloudflared ps
+cloudflared_stack() {
+  docker compose -f oci://ghcr.io/beevelop/cloudflared:latest --env-file .env.cloudflared "$@"
+}
+cloudflared_stack up -d --pull always --wait --wait-timeout 120
+cloudflared_stack ps
 ```
 
-### Step 4: Enable Tunnel-Only Mode for Traefik (Optional)
+## Publish and verify an application
 
-For maximum security, disable direct port exposure on Traefik:
+Start the target application using its own deployment instructions. In
+Cloudflare, add a **Published application route** for its exact hostname.
+For a domain managed by Cloudflare, the dashboard can create the DNS record.
+Resolve conflicting records before switching traffic.
 
-```bash
-cd ../traefik
+| Public hostname | Service type | Origin |
+|---|---|---|
+| Your application's `SERVICE_DOMAIN` | HTTP | `traefik:80` |
+| `TRAEFIK_DOMAIN` if you need the protected dashboard | HTTP | `traefik:80` |
 
-# Deploy with tunnel-only override
-docker compose -f docker-compose.yml -f docker-compose.tunnel.yml up -d
-```
+Preserve the public Host header. Test the HTTPS URL as an authorized user
+and verify that an unauthorized session cannot reach a private application.
+A healthy connector confirms tunnel connectivity only. Check the origin,
+Access policy and application login separately.
 
-## Prerequisites
-
-- Docker 25.0+ (required for OCI artifact support)
-- Docker Compose v2.24+
-- Cloudflare account with Zero Trust (free tier available)
-- Domain with DNS managed by Cloudflare
-- [Traefik](../traefik/) deployed and running
-
-## Environment Variables
-
-### Required
-
-| Variable | Description | Example |
-|----------|-------------|---------|
-| `CF_TUNNEL_TOKEN` | Tunnel token from Cloudflare Dashboard | `eyJhIjoiYWJj...` |
-
-### Optional
-
-| Variable | Description | Default |
-|----------|-------------|---------|
-| `COMPOSE_PROJECT_NAME` | Docker Compose project name | `cloudflared` |
-| `CLOUDFLARED_IMAGE` | cloudflared image reference | `cloudflare/cloudflared:2026.12.2` |
-
-## Deployment Modes
-
-### Mode 1: Standard (Public + Tunnel)
-
-Both direct internet access and tunnel access work. Good for migration or redundancy.
+## Operations and troubleshooting
 
 ```bash
-# Traefik: normal deployment
-cd services/traefik
-docker compose up -d
-
-# Cloudflared: add tunnel access
-cd ../cloudflared
-docker compose up -d
-```
-
-Traffic can reach services via:
-- Direct: `https://service.example.com` → Your IP:443 → Traefik
-- Tunnel: `https://service.example.com` → Cloudflare → cloudflared → Traefik
-
-### Mode 2: Tunnel-Only (Recommended for Production)
-
-All traffic forced through Cloudflare Tunnel. Maximum security.
-
-```bash
-# Cloudflared: must be running
-cd services/cloudflared
-docker compose up -d
-
-# Traefik: tunnel-only mode (no public ports)
-cd ../traefik
-docker compose -f docker-compose.yml -f docker-compose.tunnel.yml up -d
-```
-
-Traffic can only reach services via:
-- Tunnel: `https://service.example.com` → Cloudflare → cloudflared → Traefik
-
-## Access Policies
-
-Configure in Cloudflare Zero Trust Dashboard under **Access** → **Applications**.
-
-### Public Services
-
-Allow anyone to access (still protected by Cloudflare WAF/DDoS):
-
-1. Create Application → Self-hosted
-2. Application domain: `gitlab.example.com`
-3. Policy: **Allow** → **Everyone**
-
-### WARP-Protected Services
-
-Require users to have WARP client connected:
-
-1. Create Application → Self-hosted
-2. Application domain: `admin.example.com`
-3. Policy: **Allow** → **Emails ending in** `@yourcompany.com`
-4. Enable: **Require WARP**
-
-### Identity-Based Access
-
-Require authentication via IdP:
-
-1. Create Application → Self-hosted
-2. Application domain: `internal.example.com`
-3. Configure IdP integration (Google, Okta, GitHub, etc.)
-4. Policy: **Allow** → **Emails** `user@yourcompany.com`
-
-## Common Operations
-
-### Using bc CLI
-
-```bash
-bc cloudflared logs -f     # View logs
-bc cloudflared restart     # Restart
-bc cloudflared down        # Stop
-bc cloudflared update      # Pull and recreate
-bc cloudflared exec cloudflared cloudflared tunnel info  # Check tunnel status
-```
-
-### Using docker compose directly
-
-```bash
-# Define alias for convenience
-alias dc="docker compose -f oci://ghcr.io/beevelop/cloudflared:latest --env-file .env.cloudflared"
-
-# View logs
-dc logs -f
-
-# Check tunnel status
-dc exec cloudflared cloudflared tunnel info
-
-# Restart
-dc restart
-
-# Stop
-dc down
-
-# Update
-dc pull && dc up -d
-```
-
-## Health Checks
-
-The container includes a built-in health check that verifies tunnel connectivity:
-
-```bash
-# Check container health
 docker inspect cloudflared --format='{{.State.Health.Status}}'
-
-# View health check logs
-docker inspect cloudflared --format='{{range .State.Health.Log}}{{.Output}}{{end}}'
+docker network inspect traefik_default --format='{{range .Containers}}{{println .Name}}{{end}}'
 ```
 
-## Troubleshooting
+- **Unhealthy connector.** Verify token ownership in Cloudflare, check
+  outbound connectivity and review `bc cloudflared logs --tail 50` privately.
+  The container's readiness probe uses `127.0.0.1:20241` inside the container.
+- **Origin unreachable.** Check that `traefik`, `cloudflared` and the target
+  application's routed container share `traefik_default`. Ensure the origin
+  uses HTTP on port 80 with the tunnel stack.
+- **Redirect loop.** Exposed [Traefik](../traefik/) redirects port 80 to
+  HTTPS. The HTTP origin above requires the tunnel variant.
+- **Access denied.** Review Access audit logs, user identity and device
+  posture. Test with an account included in the policy.
+- **Update or stop.** Use `bc cloudflared update` or `bc cloudflared down`.
+  With the function above, use `cloudflared_stack up -d --pull always --wait`
+  or `cloudflared_stack down`.
 
-### Tunnel not connecting
+## Switching from exposed Traefik
 
-1. Verify token is correct:
-   ```bash
-   echo $CF_TUNNEL_TOKEN | base64 -d
-   ```
+The two Traefik definitions share the default project, container names,
+configuration volume and Docker network. Plan a maintenance window. Keep
+the original env file, pinned artifact, certificates and backups. Match
+the existing Compose project name in `.env.traefik-tunnel`.
 
-2. Check cloudflared logs:
-   ```bash
-   dc logs -f cloudflared
-   ```
+1. Prepare the tunnel and Access policies. Keep direct access restricted
+   during the transition. Start the connector on the existing network.
+2. Follow the [Traefik Tunnel setup](../traefik-tunnel/README.md#quick-start)
+   and recreate the proxy and its configuration job together with
+   `bc traefik-tunnel up --force-recreate --wait`. Keep the shared network
+   in place for attached applications.
+3. Configure and verify the routes above. Review public DNS and firewall
+   rules for any remaining direct routes.
 
-3. Verify tunnel status in Cloudflare Dashboard
-
-### Services not accessible via tunnel
-
-1. Ensure Traefik is running and healthy
-2. Verify public hostname points to `http://traefik:80`
-3. Check that cloudflared is on `traefik_default` network:
-   ```bash
-   docker network inspect traefik_default
-   ```
-
-### Access policy blocking requests
-
-1. Check Access logs in Cloudflare Dashboard
-2. Verify WARP client is connected (if required)
-3. Test with policy temporarily set to "Allow Everyone"
-
-### Container not healthy
-
-Check logs and ensure the tunnel token is valid:
-```bash
-dc logs cloudflared
-```
-
-## Security Considerations
-
-### What's Protected
-
-- No public ports exposed (in tunnel-only mode)
-- All traffic encrypted between Cloudflare and your server
-- DDoS attacks absorbed at Cloudflare edge
-- Bot protection and WAF rules apply
-
-### What You Should Configure
-
-- **Access Policies**: Define who can reach each service
-- **Device Posture**: Require managed devices, OS versions, etc.
-- **Session Duration**: Set appropriate session timeouts
-- **Audit Logs**: Monitor access in Cloudflare Dashboard
-
-### Best Practices
-
-1. Use wildcard hostname (`*.example.com`) routing to Traefik
-2. Configure Access policies per-application in Cloudflare
-3. Require WARP for sensitive internal tools
-4. Enable audit logging for compliance
-5. Rotate tunnel tokens periodically
-
-## Migration Guide
-
-### From Direct Exposure to Tunnel-Only
-
-1. **Deploy cloudflared** alongside existing Traefik
-2. **Configure public hostnames** in Cloudflare Dashboard
-3. **Test tunnel access** works for all services
-4. **Update DNS** to point to Cloudflare (orange cloud)
-5. **Switch Traefik to tunnel-only mode**:
-   ```bash
-   cd services/traefik
-   docker compose -f docker-compose.yml -f docker-compose.tunnel.yml up -d
-   ```
-6. **Update firewall** to block ports 80/443 from public
-
-### Rollback
-
-To restore direct access:
-
-```bash
-cd services/traefik
-docker compose up -d  # Without tunnel override
-```
+For rollback, restore the original deployment settings, recreate the exposed
+stack using its original version and env file, and revert DNS and origin
+settings together. Verify HTTPS and access controls before resuming traffic.
 
 ## Links
 
-- [Cloudflare Tunnel Documentation](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/)
-- [Cloudflare Zero Trust](https://developers.cloudflare.com/cloudflare-one/)
-- [cloudflared on Docker Hub](https://hub.docker.com/r/cloudflare/cloudflared)
-- [Cloudflare WARP Client](https://developers.cloudflare.com/cloudflare-one/connections/connect-devices/warp/)
-- [Access Policies](https://developers.cloudflare.com/cloudflare-one/policies/access/)
+- [Cloudflare Tunnel documentation](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/)
+- [Cloudflare Access applications](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/)
+- [Cloudflared container](https://hub.docker.com/r/cloudflare/cloudflared)
