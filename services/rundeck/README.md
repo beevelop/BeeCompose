@@ -31,46 +31,52 @@ This is a **Docker Compose OCI artifact**, not a traditional Docker image. It co
 
 ## Quick Start
 
-### Using bc CLI (Recommended)
+**New installations only.** Preserve the admin credentials and storage
+encryption key on upgrades. If your original deployment used the volume
+configuration, leave `RUNDECK_STORAGE_PASSWORD` unset.
+
+In a private deployment directory, use Bash and OpenSSL to create `.env.rundeck`.
+The command refuses to overwrite an existing file.
 
 ```bash
-# 1. Create environment file
-cat > .env.rundeck << 'EOF'
+(
+  set +x
+  set -eC
+  umask 077
+  admin_password=$(openssl rand -hex 24)
+  storage_password=$(openssl rand -hex 32)
+  cat > .env.rundeck <<EOF
 COMPOSE_PROJECT_NAME=rundeck
 SERVICE_DOMAIN=rundeck.example.com
-RUNDECK_ADMIN_PASSWORD=Swordfish
+RUNDECK_ADMIN_PASSWORD=$admin_password
+RUNDECK_STORAGE_PASSWORD=$storage_password
 EOF
-
-# 2. Deploy
-bc rundeck up
-
-# 3. Check status
-bc rundeck ps
+)
 ```
 
-> **Note:** Install the bc CLI with: `curl -fsSL https://raw.githubusercontent.com/beevelop/beecompose/main/scripts/install.sh | sudo bash`
+Set `SERVICE_DOMAIN` to your domain before starting.
+Back up the file securely and choose one deployment method below.
+
+### Using bc CLI
+
+[Install the CLI](../../README.md#bc-cli-installation) if needed.
+
+```bash
+bc rundeck up
+bc rundeck ps
+```
 
 ### Manual Deployment
 
 ```bash
-# 1. Create environment file
-cat > .env.rundeck << 'EOF'
-COMPOSE_PROJECT_NAME=rundeck
-SERVICE_DOMAIN=rundeck.example.com
-RUNDECK_ADMIN_PASSWORD=Swordfish
-EOF
-
-# 2. Deploy from GHCR
 docker compose -f oci://ghcr.io/beevelop/rundeck:latest --env-file .env.rundeck up -d --pull always
-
-# 3. Check status
 docker compose -f oci://ghcr.io/beevelop/rundeck:latest --env-file .env.rundeck ps
 ```
 
 ## Prerequisites
 
 - Docker 25.0+ (required for OCI artifact support)
-- Docker Compose v2.24+
+- Docker Compose v2.34.0+
 - Traefik reverse proxy (see [traefik](../traefik/))
 
 ## Architecture
@@ -86,7 +92,7 @@ docker compose -f oci://ghcr.io/beevelop/rundeck:latest --env-file .env.rundeck 
 | Variable | Description | Example |
 |----------|-------------|---------|
 | `SERVICE_DOMAIN` | Domain for Rundeck | `rundeck.example.com` |
-| `RUNDECK_ADMIN_PASSWORD` | Admin user password | `Swordfish` |
+| `RUNDECK_ADMIN_PASSWORD` | Admin user password | Generated in the quick start |
 
 ### Optional
 
@@ -146,7 +152,7 @@ Add the following to `rundeck-config.properties` (inside `rundeck_config` volume
 grails.mail.host=smtp.example.com
 grails.mail.port=25
 grails.mail.username=noreply@example.com
-grails.mail.password=Swordfish
+grails.mail.password=<your-private-smtp-password>
 ```
 
 ### Adding Nodes

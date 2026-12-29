@@ -39,78 +39,63 @@ requires an actual Celery ping reply.
 
 ## Quick Start
 
-### Using bc CLI (Recommended)
+**New installations only.** Keep your Django secret, database password
+and broker credentials on upgrades. The two passwords below use hexadecimal
+characters so Cabot can use them in connection URLs.
+
+In a private deployment directory, use Bash and OpenSSL to create `.env.cabot`.
+The command refuses to overwrite an existing file.
 
 ```bash
-# 1. Create environment file
-cat > .env.cabot << 'EOF'
+(
+  set +x
+  set -eC
+  umask 077
+  db_password=$(openssl rand -hex 32)
+  broker_password=$(openssl rand -hex 32)
+  django_secret=$(openssl rand -hex 32)
+  cat > .env.cabot <<EOF
 COMPOSE_PROJECT_NAME=cabot
 SERVICE_DOMAIN=cabot.example.com
-DB_PASS=Swordfish
+DB_PASS=$db_password
+RABBITMQ_PASS=$broker_password
+DJANGO_SECRET_KEY=$django_secret
 ADMIN_EMAIL=admin@example.com
 CABOT_FROM_EMAIL=cabot@example.com
-EMAIL_HOST=smtp.example.com
-EMAIL_USER=noreply@example.com
-EMAIL_PASSWORD=Swordfish
+EMAIL_HOST=
+EMAIL_USER=
+EMAIL_PASSWORD=
 EMAIL_PORT=587
 EMAIL_USE_TLS=1
-DJANGO_SECRET_KEY=your_secure_random_secret_key_here
-WWW_HTTP_HOST=cabot.example.com
-WWW_SCHEME=https
-CABOT_IMAGE=cabotapp/cabot:0.11.16
-CABOT_PLUGINS_ENABLED=cabot_alert_twilio,cabot_alert_email,cabot_alert_slack
-DJANGO_SETTINGS_MODULE=cabot.settings
-RABBITMQ_PASS=replace_with_a_random_hex_password
-LOG_FILE=/dev/null
-HTTP_USER_AGENT=Cabot
 EOF
-
-# 2. Deploy
-bc cabot up
-
-# 3. Check status
-bc cabot ps
+)
 ```
 
-> **Note:** Install the bc CLI with: `curl -fsSL https://raw.githubusercontent.com/beevelop/beecompose/main/scripts/install.sh | sudo bash`
+Set `SERVICE_DOMAIN` and both email addresses. Enter the real SMTP settings
+for email alerts. The bundled broker and database use the generated passwords
+without separate URL overrides.
+Back up the file securely and choose one deployment method below.
+
+### Using bc CLI
+
+[Install the CLI](../../README.md#bc-cli-installation) if needed.
+
+```bash
+bc cabot up
+bc cabot ps
+```
 
 ### Manual Deployment
 
 ```bash
-# 1. Create environment file
-cat > .env.cabot << 'EOF'
-COMPOSE_PROJECT_NAME=cabot
-SERVICE_DOMAIN=cabot.example.com
-DB_PASS=Swordfish
-ADMIN_EMAIL=admin@example.com
-CABOT_FROM_EMAIL=cabot@example.com
-EMAIL_HOST=smtp.example.com
-EMAIL_USER=noreply@example.com
-EMAIL_PASSWORD=Swordfish
-EMAIL_PORT=587
-EMAIL_USE_TLS=1
-DJANGO_SECRET_KEY=your_secure_random_secret_key_here
-WWW_HTTP_HOST=cabot.example.com
-WWW_SCHEME=https
-CABOT_IMAGE=cabotapp/cabot:0.11.16
-CABOT_PLUGINS_ENABLED=cabot_alert_twilio,cabot_alert_email,cabot_alert_slack
-DJANGO_SETTINGS_MODULE=cabot.settings
-RABBITMQ_PASS=replace_with_a_random_hex_password
-LOG_FILE=/dev/null
-HTTP_USER_AGENT=Cabot
-EOF
-
-# 2. Deploy from GHCR
 docker compose -f oci://ghcr.io/beevelop/cabot:latest --env-file .env.cabot up -d --pull always
-
-# 3. Check status
 docker compose -f oci://ghcr.io/beevelop/cabot:latest --env-file .env.cabot ps
 ```
 
 ## Prerequisites
 
 - Docker 25.0+ (required for OCI artifact support)
-- Docker Compose v2.24+
+- Docker Compose v2.34.0+
 - Traefik reverse proxy (see [traefik](../traefik/))
 
 ## Dependencies
@@ -143,9 +128,8 @@ See [Service Dependency Graph](../../docs/DEPENDENCIES.md) for details.
 | `SERVICE_DOMAIN` | Domain for Cabot access | `cabot.example.com` |
 | `ADMIN_EMAIL` | Admin notification email | `admin@example.com` |
 | `CABOT_FROM_EMAIL` | Alert sender email address | `cabot@example.com` |
-| `DJANGO_SECRET_KEY` | Django secret key (generate securely) | `your_random_key` |
-| `WWW_HTTP_HOST` | Public hostname | `cabot.example.com` |
-| `DATABASE_URL` | PostgreSQL connection string | `postgres://postgres:<DB_PASS>@postgres:5432/postgres` |
+| `DJANGO_SECRET_KEY` | Django secret key | Generated in the quick start |
+| `DB_PASS` | URL-safe password for the bundled PostgreSQL role | Generated in the quick start |
 | `RABBITMQ_PASS` | Password for the bundled RabbitMQ user | Generate with `openssl rand -hex 32` |
 
 ### Email Configuration
@@ -154,7 +138,7 @@ See [Service Dependency Graph](../../docs/DEPENDENCIES.md) for details.
 |----------|-------------|---------|
 | `EMAIL_HOST` | SMTP server hostname | `smtp.example.com` |
 | `EMAIL_USER` | SMTP username | `noreply@example.com` |
-| `EMAIL_PASSWORD` | SMTP password | `Swordfish` |
+| `EMAIL_PASSWORD` | SMTP password | Your SMTP provider credential |
 | `EMAIL_PORT` | SMTP port | `587` |
 | `EMAIL_USE_TLS` | Enable TLS (`1` or `0`) | `1` |
 
@@ -162,6 +146,8 @@ See [Service Dependency Graph](../../docs/DEPENDENCIES.md) for details.
 
 | Variable | Description | Default |
 |----------|-------------|---------|
+| `WWW_HTTP_HOST` | Public hostname | `SERVICE_DOMAIN` |
+| `DATABASE_URL` | PostgreSQL connection override | `postgres://postgres:<DB_PASS>@postgres:5432/postgres` |
 | `CELERY_BROKER_URL` | External broker override | `amqp://cabot:<RABBITMQ_PASS>@rabbitmq:5672//` |
 | `COMPOSE_PROJECT_NAME` | Docker Compose project name | `cabot` |
 | `WWW_SCHEME` | URL scheme | `https` |
@@ -171,6 +157,9 @@ See [Service Dependency Graph](../../docs/DEPENDENCIES.md) for details.
 | `HTTP_USER_AGENT` | User agent for HTTP checks | `Cabot` |
 
 ### Optional Integrations
+
+These application settings require a custom Compose configuration. The
+published stack does not forward these keys from `.env.cabot`.
 
 | Variable | Description |
 |----------|-------------|
@@ -211,7 +200,7 @@ See [Service Dependency Graph](../../docs/DEPENDENCIES.md) for details.
 
 2. **Create admin user**:
    ```bash
-   docker exec -it cabot-web python manage.py createsuperuser
+   docker exec -it cabot-web cabot createsuperuser
    ```
 
 3. **Configure services**:
@@ -230,7 +219,7 @@ See [Service Dependency Graph](../../docs/DEPENDENCIES.md) for details.
 
 ```bash
 bc cabot logs -f        # View logs
-bc cabot logs -f cabot-web  # View specific service logs
+bc cabot logs -f web    # View specific service logs
 bc cabot restart        # Restart
 bc cabot down           # Stop
 bc cabot update         # Pull and recreate
@@ -246,7 +235,7 @@ alias dc="docker compose -f oci://ghcr.io/beevelop/cabot:latest --env-file .env.
 dc logs -f
 
 # View specific service logs
-dc logs -f cabot-web
+dc logs -f web
 
 # Restart
 dc restart
@@ -258,22 +247,22 @@ dc down
 dc pull && dc up -d
 
 # Run Django management commands
-docker exec -it cabot-web python manage.py <command>
+docker exec -it cabot-web cabot help
 ```
 
 ## Troubleshooting
 
 ### Web interface not loading
-Check that PostgreSQL and RabbitMQ are healthy before the web container starts. View logs with `dc logs cabot-postgres cabot-rabbitmq`.
+Check that PostgreSQL and RabbitMQ are healthy before the web container starts. View logs with `dc logs postgres rabbitmq`.
 
 ### Alerts not sending
-Verify email configuration. Check worker logs with `dc logs cabot-worker` for errors.
+Verify email configuration. Check worker logs with `dc logs worker` for errors.
 
 ### Checks not running
-Ensure the beat container is running: `dc logs cabot-beat`. Check that `CELERY_BROKER_URL` is correct.
+Ensure the beat container is running: `dc logs beat`. Check that `CELERY_BROKER_URL` is correct.
 
 ### Container not healthy
-Check logs with `dc logs <container>` and ensure all required environment variables are set.
+Check logs with `dc logs <service>` and ensure all required environment variables are set.
 
 ## Links
 

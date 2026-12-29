@@ -31,46 +31,45 @@ This is a **Docker Compose OCI artifact**, not a traditional Docker image. It co
 
 ## Quick Start
 
-### Using bc CLI (Recommended)
+**New installations only.** Keep the existing private file and database
+credentials on upgrades. In a private directory, use Bash and OpenSSL to
+create `.env.jira`. This refuses to overwrite an existing regular file.
 
 ```bash
-# 1. Create environment file
-cat > .env.jira << 'EOF'
+(
+  set +x
+  set -eC
+  umask 077
+  postgres_pass=$(openssl rand -hex 32)
+  cat > .env.jira <<EOF
 COMPOSE_PROJECT_NAME=jira
 SERVICE_DOMAIN=jira.example.com
-POSTGRES_PASS=Swordfish
+POSTGRES_PASS=$postgres_pass
 EOF
-
-# 2. Deploy
-bc jira up
-
-# 3. Check status
-bc jira ps
+)
 ```
 
-> **Note:** Install the bc CLI with: `curl -fsSL https://raw.githubusercontent.com/beevelop/beecompose/main/scripts/install.sh | sudo bash`
+Set `SERVICE_DOMAIN` to your hostname. Restrict access until you finish the
+initial account setup. Back up the file and choose one method.
+
+### Using bc CLI
+
+```bash
+bc jira up
+bc jira ps
+```
 
 ### Manual Deployment
 
 ```bash
-# 1. Create environment file
-cat > .env.jira << 'EOF'
-COMPOSE_PROJECT_NAME=jira
-SERVICE_DOMAIN=jira.example.com
-POSTGRES_PASS=Swordfish
-EOF
-
-# 2. Deploy from GHCR
 docker compose -f oci://ghcr.io/beevelop/jira:latest --env-file .env.jira up -d --pull always
-
-# 3. Check status
 docker compose -f oci://ghcr.io/beevelop/jira:latest --env-file .env.jira ps
 ```
 
 ## Prerequisites
 
 - Docker 25.0+ (required for OCI artifact support)
-- Docker Compose v2.24+
+- Docker Compose v2.34.0+
 - Traefik reverse proxy (see [traefik](../traefik/))
 - Minimum 4GB RAM recommended for Jira
 
@@ -98,7 +97,7 @@ See [Service Dependency Graph](../../docs/DEPENDENCIES.md) for details.
 | Variable | Description | Example |
 |----------|-------------|---------|
 | `SERVICE_DOMAIN` | Domain for Jira access | `jira.example.com` |
-| `POSTGRES_PASS` | PostgreSQL password | `Swordfish` |
+| `POSTGRES_PASS` | PostgreSQL password | Generate with `openssl rand -hex 32` |
 
 ### Optional
 

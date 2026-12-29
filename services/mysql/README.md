@@ -18,44 +18,43 @@ The host mapping defaults to `127.0.0.1:3306`. Set `MYSQL_BIND_ADDRESS` and `MYS
 
 ## Quick Start
 
-### Using bc CLI (Recommended)
+**New installations only.** Keep the existing private file and database
+credentials on upgrades. In a private directory, use Bash and OpenSSL to
+create `.env.mysql`. This refuses to overwrite an existing regular file.
 
 ```bash
-# 1. Create environment file
-cat > .env.mysql << 'EOF'
+(
+  set +x
+  set -eC
+  umask 077
+  mysql_root_password=$(openssl rand -hex 32)
+  cat > .env.mysql <<EOF
 COMPOSE_PROJECT_NAME=mysql
-MYSQL_ROOT_PASSWORD=Swordfish
+MYSQL_ROOT_PASSWORD=$mysql_root_password
 EOF
-
-# 2. Deploy
-bc mysql up
-
-# 3. Check status
-bc mysql ps
+)
 ```
 
-> **Note:** Install the bc CLI with: `curl -fsSL https://raw.githubusercontent.com/beevelop/beecompose/main/scripts/install.sh | sudo bash`
+Keep the loopback binding unless you need remote access. Back up the file and choose one method.
+
+### Using bc CLI
+
+```bash
+bc mysql up
+bc mysql ps
+```
 
 ### Manual Deployment
 
 ```bash
-# 1. Create environment file
-cat > .env.mysql << 'EOF'
-COMPOSE_PROJECT_NAME=mysql
-MYSQL_ROOT_PASSWORD=Swordfish
-EOF
-
-# 2. Deploy from GHCR
 docker compose -f oci://ghcr.io/beevelop/mysql:latest --env-file .env.mysql up -d --pull always
-
-# 3. Check status
 docker compose -f oci://ghcr.io/beevelop/mysql:latest --env-file .env.mysql ps
 ```
 
 ## Prerequisites
 
 - Docker 25.0+ (required for OCI artifact support)
-- Docker Compose v2.24+
+- Docker Compose v2.34.0+
 
 ## Architecture
 
@@ -69,7 +68,7 @@ docker compose -f oci://ghcr.io/beevelop/mysql:latest --env-file .env.mysql ps
 
 | Variable | Description | Example |
 |----------|-------------|---------|
-| `MYSQL_ROOT_PASSWORD` | Root user password | `Swordfish` |
+| `MYSQL_ROOT_PASSWORD` | Root user password | Generate with `openssl rand -hex 32` |
 
 ### Optional
 

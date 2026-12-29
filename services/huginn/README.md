@@ -18,46 +18,47 @@ an existing database. Preserve credentials and test a scheduled agent.
 
 ## Quick Start
 
-### Using bc CLI (Recommended)
+**New installations only.** Keep the existing private file and database
+credentials on upgrades. In a private directory, use Bash and OpenSSL to
+create `.env.huginn`. This refuses to overwrite an existing regular file.
 
 ```bash
-# 1. Create environment file
-cat > .env.huginn << 'EOF'
+(
+  set +x
+  set -eC
+  umask 077
+  db_pass=$(openssl rand -hex 32)
+  invitation_code=$(openssl rand -hex 32)
+  cat > .env.huginn <<EOF
 COMPOSE_PROJECT_NAME=huginn
 SERVICE_DOMAIN=huginn.example.com
-DB_PASS=Swordfish
+DB_PASS=$db_pass
+INVITATION_CODE=$invitation_code
 EOF
-
-# 2. Deploy
-bc huginn up
-
-# 3. Check status
-bc huginn ps
+)
 ```
 
-> **Note:** Install the bc CLI with: `curl -fsSL https://raw.githubusercontent.com/beevelop/beecompose/main/scripts/install.sh | sudo bash`
+Set `SERVICE_DOMAIN` to your hostname. Restrict access until you finish the
+initial account setup. The private invitation code controls registration. Change the initial admin password before opening access. Back up the file and choose one method.
+
+### Using bc CLI
+
+```bash
+bc huginn up
+bc huginn ps
+```
 
 ### Manual Deployment
 
 ```bash
-# 1. Create environment file
-cat > .env.huginn << 'EOF'
-COMPOSE_PROJECT_NAME=huginn
-SERVICE_DOMAIN=huginn.example.com
-DB_PASS=Swordfish
-EOF
-
-# 2. Deploy from GHCR
 docker compose -f oci://ghcr.io/beevelop/huginn:latest --env-file .env.huginn up -d --pull always
-
-# 3. Check status
 docker compose -f oci://ghcr.io/beevelop/huginn:latest --env-file .env.huginn ps
 ```
 
 ## Prerequisites
 
 - Docker 25.0+ (required for OCI artifact support)
-- Docker Compose v2.24+
+- Docker Compose v2.34.0+
 - Traefik reverse proxy (see [traefik](../traefik/))
 
 ## Dependencies
@@ -84,7 +85,7 @@ See [Service Dependency Graph](../../docs/DEPENDENCIES.md) for details.
 | Variable | Description | Example |
 |----------|-------------|---------|
 | `SERVICE_DOMAIN` | Domain for Traefik routing | `huginn.example.com` |
-| `DB_PASS` | PostgreSQL database password | `Swordfish` |
+| `DB_PASS` | PostgreSQL database password | Generate with `openssl rand -hex 32` |
 
 ### Optional
 

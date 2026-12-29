@@ -14,52 +14,51 @@ Follow the [PostgreSQL major upgrade guide](../../docs/POSTGRES_UPGRADE.md)
 before switching an existing database to PostgreSQL 19.
 Back up the **application** database containing questions, dashboards
 and data source settings. Shut down the old application before starting one
-instance of 0.66. [Metabase migrates the schema on startup](https://github.com/metabase/metabase/blob/v0.66.3.3/docs/installation-and-operation/upgrading-metabase.md).
+instance of 0.66. [Metabase migrates the schema on startup](https://github.com/metabase/metabase/blob/v0.66.3.4/docs/installation-and-operation/upgrading-metabase.md).
 Wait for `/api/health` and test a saved dashboard before reopening traffic.
 Restore the previous application database with the previous image to roll back.
 
 ## Quick Start
 
-### Using bc CLI (Recommended)
+**New installations only.** Keep the existing private file and database
+credentials on upgrades. In a private directory, use Bash and OpenSSL to
+create `.env.metabase`. This refuses to overwrite an existing regular file.
 
 ```bash
-# 1. Create environment file
-cat > .env.metabase << 'EOF'
+(
+  set +x
+  set -eC
+  umask 077
+  db_pass=$(openssl rand -hex 32)
+  cat > .env.metabase <<EOF
 COMPOSE_PROJECT_NAME=metabase
 SERVICE_DOMAIN=metabase.example.com
-DB_PASS=Swordfish
+DB_PASS=$db_pass
 EOF
-
-# 2. Deploy
-bc metabase up
-
-# 3. Check status
-bc metabase ps
+)
 ```
 
-> **Note:** Install the bc CLI with: `curl -fsSL https://raw.githubusercontent.com/beevelop/beecompose/main/scripts/install.sh | sudo bash`
+Set `SERVICE_DOMAIN` to your hostname. Restrict access until you finish the
+initial account setup. Back up the file and choose one method.
+
+### Using bc CLI
+
+```bash
+bc metabase up
+bc metabase ps
+```
 
 ### Manual Deployment
 
 ```bash
-# 1. Create environment file
-cat > .env.metabase << 'EOF'
-COMPOSE_PROJECT_NAME=metabase
-SERVICE_DOMAIN=metabase.example.com
-DB_PASS=Swordfish
-EOF
-
-# 2. Deploy from GHCR
 docker compose -f oci://ghcr.io/beevelop/metabase:latest --env-file .env.metabase up -d --pull always
-
-# 3. Check status
 docker compose -f oci://ghcr.io/beevelop/metabase:latest --env-file .env.metabase ps
 ```
 
 ## Prerequisites
 
 - Docker 25.0+ (required for OCI artifact support)
-- Docker Compose v2.24+
+- Docker Compose v2.34.0+
 - Traefik reverse proxy (see [traefik](../traefik/))
 
 ## Dependencies
@@ -86,7 +85,7 @@ See [Service Dependency Graph](../../docs/DEPENDENCIES.md) for details.
 | Variable | Description | Example |
 |----------|-------------|---------|
 | `SERVICE_DOMAIN` | Domain for Metabase access | `metabase.example.com` |
-| `DB_PASS` | PostgreSQL password | `Swordfish` |
+| `DB_PASS` | PostgreSQL password | Generate with `openssl rand -hex 32` |
 
 ### Optional
 

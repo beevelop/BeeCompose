@@ -34,54 +34,56 @@ refresh a data source schema and test a scheduled query.
 
 ## Quick Start
 
-### Using bc CLI (Recommended)
+**New installations only.** Keep the database password and
+`REDASH_COOKIE_SECRET` on upgrades. Run `create_db` only for an empty database.
+Restrict access until you create the first administrator.
+
+In a private deployment directory, use Bash and OpenSSL to create `.env.redash`.
+The command refuses to overwrite an existing file.
 
 ```bash
-# 1. Create environment file
-cat > .env.redash << 'EOF'
+(
+  set +x
+  set -eC
+  umask 077
+  db_password=$(openssl rand -hex 32)
+  cookie_secret=$(openssl rand -hex 32)
+  cat > .env.redash <<EOF
 COMPOSE_PROJECT_NAME=redash
 SERVICE_DOMAIN=redash.example.com
-DB_PASS=Swordfish
-REDASH_COOKIE_SECRET=replace_with_64_random_hex_characters
+DB_PASS=$db_password
+REDASH_COOKIE_SECRET=$cookie_secret
 EOF
-
-# 2. Deploy
-bc redash up
-
-# 3. Initialize database (first time only)
-docker exec redash-server /app/bin/docker-entrypoint create_db
-
-# 4. Check status
-bc redash ps
+)
 ```
 
-> **Note:** Install the bc CLI with: `curl -fsSL https://raw.githubusercontent.com/beevelop/beecompose/main/scripts/install.sh | sudo bash`
+Set `SERVICE_DOMAIN` to your domain before starting.
+Back up the file securely and choose one deployment method below.
+
+### Using bc CLI
+
+[Install the CLI](../../README.md#bc-cli-installation) if needed.
+
+```bash
+# First installation only
+bc redash run --rm server create_db
+bc redash up
+bc redash ps
+```
 
 ### Manual Deployment
 
 ```bash
-# 1. Create environment file
-cat > .env.redash << 'EOF'
-COMPOSE_PROJECT_NAME=redash
-SERVICE_DOMAIN=redash.example.com
-DB_PASS=Swordfish
-REDASH_COOKIE_SECRET=replace_with_64_random_hex_characters
-EOF
-
-# 2. Deploy from GHCR
+# First installation only
+docker compose -f oci://ghcr.io/beevelop/redash:latest --env-file .env.redash run --rm server create_db
 docker compose -f oci://ghcr.io/beevelop/redash:latest --env-file .env.redash up -d --pull always
-
-# 3. Initialize database (first time only)
-docker exec redash-server /app/bin/docker-entrypoint create_db
-
-# 4. Check status
 docker compose -f oci://ghcr.io/beevelop/redash:latest --env-file .env.redash ps
 ```
 
 ## Prerequisites
 
 - Docker 25.0+ (required for OCI artifact support)
-- Docker Compose v2.24+
+- Docker Compose v2.34.0+
 - Traefik reverse proxy (see [traefik](../traefik/))
 
 ## Dependencies
@@ -114,6 +116,7 @@ See [Service Dependency Graph](../../docs/DEPENDENCIES.md) for details.
 | Variable | Description | Example |
 |----------|-------------|---------|
 | `SERVICE_DOMAIN` | Domain for Traefik routing | `redash.example.com` |
+| `DB_PASS` | URL-safe PostgreSQL password | `openssl rand -hex 32` |
 | `REDASH_COOKIE_SECRET` | Secret key for session cookies (32+ chars) | `openssl rand -hex 32` |
 
 ### Optional
@@ -151,12 +154,6 @@ These are set in the docker-compose.yml:
 | 5000 | HTTP | Internal only |
 
 ## Post-Deployment
-
-### Initialize the Database (First Time Only)
-
-```bash
-docker exec redash-server /app/bin/docker-entrypoint create_db
-```
 
 ### Create Admin User
 

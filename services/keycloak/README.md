@@ -28,50 +28,53 @@ existing administrator.
 
 ## Quick Start
 
-### Using bc CLI (Recommended)
+**New installations only.** Keep the existing PostgreSQL credentials and realm
+data on upgrades. The bootstrap password cannot reset an existing admin
+account.
+
+In a private deployment directory, use Bash and OpenSSL to create `.env.keycloak`.
+The command refuses to overwrite an existing file.
 
 ```bash
-# 1. Create environment file
-cat > .env.keycloak << 'EOF'
+(
+  set +x
+  set -eC
+  umask 077
+  db_password=$(openssl rand -hex 32)
+  admin_password=$(openssl rand -hex 24)
+  cat > .env.keycloak <<EOF
 COMPOSE_PROJECT_NAME=keycloak
 SERVICE_DOMAIN=keycloak.example.com
-POSTGRES_PASS=Swordfish
+POSTGRES_PASS=$db_password
 KEYCLOAK_USER=admin
-KEYCLOAK_PASSWORD=Swordfish
+KEYCLOAK_PASSWORD=$admin_password
 EOF
-
-# 2. Deploy
-bc keycloak up
-
-# 3. Check status
-bc keycloak ps
+)
 ```
 
-> **Note:** Install the bc CLI with: `curl -fsSL https://raw.githubusercontent.com/beevelop/beecompose/main/scripts/install.sh | sudo bash`
+Set `SERVICE_DOMAIN` to your domain before starting.
+Back up the file securely and choose one deployment method below.
+
+### Using bc CLI
+
+[Install the CLI](../../README.md#bc-cli-installation) if needed.
+
+```bash
+bc keycloak up
+bc keycloak ps
+```
 
 ### Manual Deployment
 
 ```bash
-# 1. Create environment file
-cat > .env.keycloak << 'EOF'
-COMPOSE_PROJECT_NAME=keycloak
-SERVICE_DOMAIN=keycloak.example.com
-POSTGRES_PASS=Swordfish
-KEYCLOAK_USER=admin
-KEYCLOAK_PASSWORD=Swordfish
-EOF
-
-# 2. Deploy from GHCR
 docker compose -f oci://ghcr.io/beevelop/keycloak:latest --env-file .env.keycloak up -d --pull always
-
-# 3. Check status
 docker compose -f oci://ghcr.io/beevelop/keycloak:latest --env-file .env.keycloak ps
 ```
 
 ## Prerequisites
 
 - Docker 25.0+ (required for OCI artifact support)
-- Docker Compose v2.24+
+- Docker Compose v2.34.0+
 - Traefik reverse proxy (see [traefik](../traefik/))
 
 ## Dependencies
@@ -98,9 +101,9 @@ See [Service Dependency Graph](../../docs/DEPENDENCIES.md) for details.
 | Variable | Description | Example |
 |----------|-------------|---------|
 | `SERVICE_DOMAIN` | Domain for Keycloak access | `keycloak.example.com` |
-| `POSTGRES_PASS` | PostgreSQL password | `Swordfish` |
+| `POSTGRES_PASS` | PostgreSQL password | Generated in the quick start |
 | `KEYCLOAK_USER` | Keycloak admin username | `admin` |
-| `KEYCLOAK_PASSWORD` | Keycloak admin password | `Swordfish` |
+| `KEYCLOAK_PASSWORD` | Keycloak admin password | Generated in the quick start |
 
 ### Optional
 
@@ -120,11 +123,15 @@ See [Service Dependency Graph](../../docs/DEPENDENCIES.md) for details.
 
 ## Post-Deployment
 
-1. **Access Admin Console**: Navigate to `https://keycloak.example.com`
-2. **Login**: Use the admin credentials configured in `KEYCLOAK_USER` and `KEYCLOAK_PASSWORD`
-3. **Create Realm**: Create a new realm for your applications (or use the master realm for testing)
-4. **Configure Clients**: Add OAuth2/OIDC clients for your applications
-5. **User Federation**: Configure LDAP or other identity providers if needed
+1. Open the admin console at your configured hostname. Sign in with
+   `KEYCLOAK_USER` and `KEYCLOAK_PASSWORD` from the private file.
+2. In the `master` realm, create a named permanent administrator and grant
+   the required administrative roles. Verify access in a separate session.
+3. Use the permanent account to delete the
+   [temporary bootstrap administrator](https://www.keycloak.org/server/bootstrap-admin-recovery).
+   Keep the private bootstrap values protected in case of reinitialization.
+4. Create a separate realm for applications. Configure OAuth2 or OIDC
+   clients and any required identity providers there.
 
 ## Common Operations
 

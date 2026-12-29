@@ -29,54 +29,57 @@ users, roles, files and notifications on a copy before upgrading.
 
 ## Quick Start
 
-### Using bc CLI (Recommended)
+**New installations only.** Keep the existing MySQL credentials and
+`DIRECTUS_SECRET` on upgrades. The admin settings only create the initial
+account.
+
+In a private deployment directory, use Bash and OpenSSL to create `.env.directus`.
+The command refuses to overwrite an existing file.
 
 ```bash
-# 1. Create environment file
-cat > .env.directus << 'EOF'
+(
+  set +x
+  set -eC
+  umask 077
+  admin_password=$(openssl rand -hex 24)
+  db_password=$(openssl rand -hex 32)
+  root_password=$(openssl rand -hex 32)
+  secret=$(openssl rand -hex 32)
+  cat > .env.directus <<EOF
 COMPOSE_PROJECT_NAME=directus
 SERVICE_DOMAIN=directus.example.com
 ADMIN_EMAIL=admin@example.com
-ADMIN_PASSWORD=Swordfish
-DB_PASS=Swordfish
-DB_ROOT_PASS=Swordfish
-DIRECTUS_SECRET=replace_with_a_persistent_random_secret
+ADMIN_PASSWORD=$admin_password
+DB_PASS=$db_password
+DB_ROOT_PASS=$root_password
+DIRECTUS_SECRET=$secret
 EOF
-
-# 2. Deploy
-bc directus up
-
-# 3. Check status
-bc directus ps
+)
 ```
 
-> **Note:** Install the bc CLI with: `curl -fsSL https://raw.githubusercontent.com/beevelop/beecompose/main/scripts/install.sh | sudo bash`
+Set `SERVICE_DOMAIN` and `ADMIN_EMAIL` to your own values before starting.
+Back up the file securely and choose one deployment method below.
+
+### Using bc CLI
+
+[Install the CLI](../../README.md#bc-cli-installation) if needed.
+
+```bash
+bc directus up
+bc directus ps
+```
 
 ### Manual Deployment
 
 ```bash
-# 1. Create environment file
-cat > .env.directus << 'EOF'
-COMPOSE_PROJECT_NAME=directus
-SERVICE_DOMAIN=directus.example.com
-ADMIN_EMAIL=admin@example.com
-ADMIN_PASSWORD=Swordfish
-DB_PASS=Swordfish
-DB_ROOT_PASS=Swordfish
-DIRECTUS_SECRET=replace_with_a_persistent_random_secret
-EOF
-
-# 2. Deploy from GHCR
 docker compose -f oci://ghcr.io/beevelop/directus:latest --env-file .env.directus up -d --pull always
-
-# 3. Check status
 docker compose -f oci://ghcr.io/beevelop/directus:latest --env-file .env.directus ps
 ```
 
 ## Prerequisites
 
 - Docker 25.0+ (required for OCI artifact support)
-- Docker Compose v2.24+
+- Docker Compose v2.34.0+
 - Traefik reverse proxy (see [traefik](../traefik/))
 
 ## Dependencies
@@ -105,9 +108,9 @@ See [Service Dependency Graph](../../docs/DEPENDENCIES.md) for details.
 | `SERVICE_DOMAIN` | Domain for Traefik routing | `directus.example.com` |
 | `DIRECTUS_SECRET` | Persistent signing secret | Generate with `openssl rand -hex 32` |
 | `ADMIN_EMAIL` | Admin user email address | `admin@example.com` |
-| `ADMIN_PASSWORD` | Admin user password | `Swordfish` |
-| `DB_PASS` | MySQL user password | `Swordfish` |
-| `DB_ROOT_PASS` | MySQL root password | `Swordfish` |
+| `ADMIN_PASSWORD` | Admin user password | Generated in the quick start |
+| `DB_PASS` | MySQL user password | Generated in the quick start |
+| `DB_ROOT_PASS` | MySQL root password | Generated in the quick start |
 
 ### Optional
 

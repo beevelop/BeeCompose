@@ -68,56 +68,55 @@ before restarting MongoDB.
 
 ## Quick Start
 
-### Using bc CLI (Recommended)
+**New installations only.** Keep the existing `GRAYLOG_PASSWORD_SECRET` and
+root password hash on upgrades. For a new store, enter a strong password from
+your password manager at the hidden prompt. Only its hash is saved.
+
+In a private deployment directory, use Bash and OpenSSL to create `.env.graylog`.
+The command refuses to overwrite an existing file.
 
 ```bash
-# 1. Generate password secret and hash
-GRAYLOG_PASSWORD_SECRET=$(openssl rand -base64 32)
-GRAYLOG_ROOT_PASSWORD_SHA2=$(echo -n "Swordfish" | sha256sum | cut -d" " -f1)
-
-# 2. Create environment file
-cat > .env.graylog << EOF
+(
+  set +x
+  set -eC
+  umask 077
+  secret=$(openssl rand -hex 48)
+  IFS= read -r -s -p 'New Graylog admin password: ' admin_password
+  printf '\n'
+  [[ -n $admin_password ]] || exit 1
+  digest=$(printf '%s' "$admin_password" | openssl dgst -sha256 -r)
+  cat > .env.graylog <<EOF
 COMPOSE_PROJECT_NAME=graylog
 SERVICE_DOMAIN=graylog.example.com
-GRAYLOG_PASSWORD_SECRET=${GRAYLOG_PASSWORD_SECRET}
-GRAYLOG_ROOT_PASSWORD_SHA2=${GRAYLOG_ROOT_PASSWORD_SHA2}
+GRAYLOG_PASSWORD_SECRET=$secret
+GRAYLOG_ROOT_PASSWORD_SHA2=${digest%% *}
 EOF
-
-# 3. Deploy
-bc graylog up
-
-# 4. Check status
-bc graylog ps
+)
 ```
 
-> **Note:** Install the bc CLI with: `curl -fsSL https://raw.githubusercontent.com/beevelop/beecompose/main/scripts/install.sh | sudo bash`
+Set `SERVICE_DOMAIN` to your domain before starting.
+Back up the file securely and choose one deployment method below.
+
+### Using bc CLI
+
+[Install the CLI](../../README.md#bc-cli-installation) if needed.
+
+```bash
+bc graylog up
+bc graylog ps
+```
 
 ### Manual Deployment
 
 ```bash
-# 1. Generate password secret and hash
-GRAYLOG_PASSWORD_SECRET=$(openssl rand -base64 32)
-GRAYLOG_ROOT_PASSWORD_SHA2=$(echo -n "Swordfish" | sha256sum | cut -d" " -f1)
-
-# 2. Create environment file
-cat > .env.graylog << EOF
-COMPOSE_PROJECT_NAME=graylog
-SERVICE_DOMAIN=graylog.example.com
-GRAYLOG_PASSWORD_SECRET=${GRAYLOG_PASSWORD_SECRET}
-GRAYLOG_ROOT_PASSWORD_SHA2=${GRAYLOG_ROOT_PASSWORD_SHA2}
-EOF
-
-# 3. Deploy from GHCR
 docker compose -f oci://ghcr.io/beevelop/graylog:latest --env-file .env.graylog up -d --pull always
-
-# 4. Check status
 docker compose -f oci://ghcr.io/beevelop/graylog:latest --env-file .env.graylog ps
 ```
 
 ## Prerequisites
 
 - Docker 25.0+ (required for OCI artifact support)
-- Docker Compose v2.24+
+- Docker Compose v2.34.0+
 - Traefik reverse proxy (see [traefik](../traefik/))
 - Minimum 4GB RAM recommended (Elasticsearch requires significant memory)
 
@@ -156,8 +155,8 @@ See [Service Dependency Graph](../../docs/DEPENDENCIES.md) for details.
 | Variable | Description | Example |
 |----------|-------------|---------|
 | `SERVICE_DOMAIN` | Domain for Traefik routing | `graylog.example.com` |
-| `GRAYLOG_PASSWORD_SECRET` | Secret for password encryption (min 16 chars) | Generate with `openssl rand -base64 32` |
-| `GRAYLOG_ROOT_PASSWORD_SHA2` | SHA256 hash of admin password | Generate with `echo -n "password" \| sha256sum` |
+| `GRAYLOG_PASSWORD_SECRET` | Secret for password encryption (min 16 chars) | Generate with `openssl rand -hex 48` |
+| `GRAYLOG_ROOT_PASSWORD_SHA2` | SHA-256 hash of the admin password | Generated in the quick start |
 
 ### Optional
 
@@ -266,10 +265,8 @@ echo "vm.max_map_count=262144" >> /etc/sysctl.conf
 ```
 
 ### Cannot login to web interface
-Verify your password hash is correct:
-```bash
-echo -n "your_password" | sha256sum | cut -d" " -f1
-```
+Check that `GRAYLOG_ROOT_PASSWORD_SHA2` is the SHA-256 digest of the admin
+password without a trailing newline. Keep `GRAYLOG_PASSWORD_SECRET` unchanged.
 
 ### Inputs not receiving logs
 Check firewall rules allow traffic on ports 514, 5555, and 12201 (both TCP and UDP).

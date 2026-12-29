@@ -23,46 +23,45 @@ This is a **Docker Compose OCI artifact**, not a traditional Docker image. It co
 
 ## Quick Start
 
-### Using bc CLI (Recommended)
+**New installations only.** Keep the existing private file and database
+credentials on upgrades. In a private directory, use Bash and OpenSSL to
+create `.env.crowd`. This refuses to overwrite an existing regular file.
 
 ```bash
-# 1. Create environment file
-cat > .env.crowd << 'EOF'
+(
+  set +x
+  set -eC
+  umask 077
+  postgres_pass=$(openssl rand -hex 32)
+  cat > .env.crowd <<EOF
 COMPOSE_PROJECT_NAME=crowd
 SERVICE_DOMAIN=crowd.example.com
-POSTGRES_PASS=Swordfish
+POSTGRES_PASS=$postgres_pass
 EOF
-
-# 2. Deploy
-bc crowd up
-
-# 3. Check status
-bc crowd ps
+)
 ```
 
-> **Note:** Install the bc CLI with: `curl -fsSL https://raw.githubusercontent.com/beevelop/beecompose/main/scripts/install.sh | sudo bash`
+Set `SERVICE_DOMAIN` to your hostname. Restrict access until you finish the
+initial account setup. Back up the file and choose one method.
+
+### Using bc CLI
+
+```bash
+bc crowd up
+bc crowd ps
+```
 
 ### Manual Deployment
 
 ```bash
-# 1. Create environment file
-cat > .env.crowd << 'EOF'
-COMPOSE_PROJECT_NAME=crowd
-SERVICE_DOMAIN=crowd.example.com
-POSTGRES_PASS=Swordfish
-EOF
-
-# 2. Deploy from GHCR
 docker compose -f oci://ghcr.io/beevelop/crowd:latest --env-file .env.crowd up -d --pull always
-
-# 3. Check status
 docker compose -f oci://ghcr.io/beevelop/crowd:latest --env-file .env.crowd ps
 ```
 
 ## Prerequisites
 
 - Docker 25.0+ (required for OCI artifact support)
-- Docker Compose v2.24+
+- Docker Compose v2.34.0+
 - Traefik reverse proxy (see [traefik](../traefik/))
 - Atlassian Crowd license (commercial or evaluation)
 
@@ -90,7 +89,7 @@ See [Service Dependency Graph](../../docs/DEPENDENCIES.md) for details.
 | Variable | Description | Example |
 |----------|-------------|---------|
 | `SERVICE_DOMAIN` | Domain for Crowd access | `crowd.example.com` |
-| `POSTGRES_PASS` | PostgreSQL password | `Swordfish` |
+| `POSTGRES_PASS` | PostgreSQL password | Generate with `openssl rand -hex 32` |
 
 ### Optional
 
