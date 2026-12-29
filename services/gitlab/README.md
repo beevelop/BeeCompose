@@ -4,6 +4,20 @@
 
 GitLab is a complete DevOps platform delivered as a single application. It provides Git repository management, CI/CD pipelines, issue tracking, code review, and much more.
 
+## Preserve the encrypted settings key before recreating GitLab
+
+**Existing deployments** need a private backup of the running container's
+`/home/git/gitlab/config/secrets.yml` alongside the database and volume backups.
+Older stacks did not forward `GITLAB_SECRETS_ENCRYPTED_SETTINGS_KEY_BASE`.
+GitLab can generate a key inside the container, outside the data volume.
+[Upstream warns that replacing the container can lose this key](https://github.com/sameersbn/docker-gitlab/blob/19.7.0/README.md#L2890).
+
+Before recreating the container, set `GITLAB_SECRETS_ENCRYPTED_SETTINGS_KEY_BASE`
+in your private `.env.gitlab` to the **exact existing** `encrypted_settings_key_base`
+value. Keep all other secrets unchanged. If you use encrypted settings and
+cannot recover the key, restore it from a trusted backup before proceeding.
+A new key cannot decrypt existing settings.
+
 ## Upgrading from 19.1 to 19.7
 
 **Do not jump directly from 19.1 to 19.7 on an existing volume.** Follow
@@ -18,7 +32,7 @@ wait for all background migrations to finish before proceeding.
    unless you explicitly set `GITLAB_BACKUP_SKIP`.
 2. Pin `POSTGRES_IMAGE=kkimurak/sameersbn-postgresql:17` and
    `REDIS_IMAGE=redis:7-alpine` while upgrading GitLab. Preserve the existing
-   database name and all six application secret values.
+   database name and all application secret values.
 3. Upgrade one data store at a time. [GitLab 19 supports PostgreSQL 17 and
    18](https://docs.gitlab.com/install/requirements/#postgresql).
    Use a new volume and tested logical restore for 18. This image uses
@@ -39,60 +53,66 @@ This is a **Docker Compose OCI artifact**, not a traditional Docker image. It co
 
 ## Quick Start
 
-### Using bc CLI (Recommended)
+**New installations only.** Preserve the database credentials and all
+application secrets on upgrades. Replacing these keys can make stored data
+unreadable.
+
+In a private deployment directory, use Bash and OpenSSL to create `.env.gitlab`.
+The command refuses to overwrite an existing file.
 
 ```bash
-# 1. Create environment file
-cat > .env.gitlab << 'EOF'
+(
+  set +x
+  set -eC
+  umask 077
+  db_password=$(openssl rand -hex 32)
+  root_password=$(openssl rand -hex 24)
+  db_key=$(openssl rand -hex 32)
+  secret_key=$(openssl rand -hex 32)
+  otp_key=$(openssl rand -hex 32)
+  settings_key=$(openssl rand -hex 32)
+  primary_key=$(openssl rand -hex 16)
+  deterministic_key=$(openssl rand -hex 16)
+  salt=$(openssl rand -hex 16)
+  cat > .env.gitlab <<EOF
 COMPOSE_PROJECT_NAME=gitlab
 SERVICE_DOMAIN=gitlab.example.com
-DB_PASS=Swordfish
-GITLAB_ROOT_PASSWORD=Replace-this-before-first-boot-92!
-GITLAB_SECRETS_DB_KEY_BASE=1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef
-GITLAB_SECRETS_SECRET_KEY_BASE=1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef
-GITLAB_SECRETS_OTP_KEY_BASE=1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef
-GITLAB_SECRETS_ACTIVE_RECORD_ENCRYPTION_PRIMARY_KEY=["1234567890abcdef1234567890abcdef"]
-GITLAB_SECRETS_ACTIVE_RECORD_ENCRYPTION_DETERMINISTIC_KEY=["abcdef1234567890abcdef1234567890"]
-GITLAB_SECRETS_ACTIVE_RECORD_ENCRYPTION_KEY_DERIVATION_SALT=fedcba0987654321fedcba0987654321
+DB_PASS=$db_password
+GITLAB_ROOT_PASSWORD=$root_password
+GITLAB_SECRETS_DB_KEY_BASE=$db_key
+GITLAB_SECRETS_SECRET_KEY_BASE=$secret_key
+GITLAB_SECRETS_OTP_KEY_BASE=$otp_key
+GITLAB_SECRETS_ENCRYPTED_SETTINGS_KEY_BASE=$settings_key
+GITLAB_SECRETS_ACTIVE_RECORD_ENCRYPTION_PRIMARY_KEY=["$primary_key"]
+GITLAB_SECRETS_ACTIVE_RECORD_ENCRYPTION_DETERMINISTIC_KEY=["$deterministic_key"]
+GITLAB_SECRETS_ACTIVE_RECORD_ENCRYPTION_KEY_DERIVATION_SALT=$salt
 EOF
-
-# 2. Deploy
-bc gitlab up
-
-# 3. Check status
-bc gitlab ps
+)
 ```
 
-> **Note:** Install the bc CLI with: `curl -fsSL https://raw.githubusercontent.com/beevelop/beecompose/main/scripts/install.sh | sudo bash`
+Set `SERVICE_DOMAIN` to your domain before starting.
+Back up the file securely and choose one deployment method below.
+
+### Using bc CLI
+
+[Install the CLI](../../README.md#bc-cli-installation) if needed.
+
+```bash
+bc gitlab up
+bc gitlab ps
+```
 
 ### Manual Deployment
 
 ```bash
-# 1. Create environment file
-cat > .env.gitlab << 'EOF'
-COMPOSE_PROJECT_NAME=gitlab
-SERVICE_DOMAIN=gitlab.example.com
-DB_PASS=Swordfish
-GITLAB_ROOT_PASSWORD=Replace-this-before-first-boot-92!
-GITLAB_SECRETS_DB_KEY_BASE=1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef
-GITLAB_SECRETS_SECRET_KEY_BASE=1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef
-GITLAB_SECRETS_OTP_KEY_BASE=1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef
-GITLAB_SECRETS_ACTIVE_RECORD_ENCRYPTION_PRIMARY_KEY=["1234567890abcdef1234567890abcdef"]
-GITLAB_SECRETS_ACTIVE_RECORD_ENCRYPTION_DETERMINISTIC_KEY=["abcdef1234567890abcdef1234567890"]
-GITLAB_SECRETS_ACTIVE_RECORD_ENCRYPTION_KEY_DERIVATION_SALT=fedcba0987654321fedcba0987654321
-EOF
-
-# 2. Deploy from GHCR
 docker compose -f oci://ghcr.io/beevelop/gitlab:latest --env-file .env.gitlab up -d --pull always
-
-# 3. Check status
 docker compose -f oci://ghcr.io/beevelop/gitlab:latest --env-file .env.gitlab ps
 ```
 
 ## Prerequisites
 
 - Docker 25.0+ (required for OCI artifact support)
-- Docker Compose v2.24+
+- Docker Compose v2.34.0+
 - Traefik reverse proxy (see [traefik](../traefik/))
 - Minimum 4GB RAM recommended
 
@@ -122,12 +142,12 @@ See [Service Dependency Graph](../../docs/DEPENDENCIES.md) for details.
 | Variable | Description | Example |
 |----------|-------------|---------|
 | `SERVICE_DOMAIN` | Domain for Traefik routing | `gitlab.example.com` |
-| `DB_PASS` | PostgreSQL database password | `Swordfish` |
+| `DB_PASS` | PostgreSQL database password | Generated in the quick start |
 | `PG_MAX_LOCKS_PER_TRANSACTION` | PostgreSQL lock allowance for GitLab schema imports | `128` |
-| `GITLAB_ROOT_PASSWORD` | Set a unique initial root password before starting | Unset |
-| `GITLAB_SECRETS_DB_KEY_BASE` | 64-char hex key for database encryption | Generate with `openssl rand -hex 64` |
-| `GITLAB_SECRETS_SECRET_KEY_BASE` | 64-char hex key for session secrets | Generate with `openssl rand -hex 64` |
-| `GITLAB_SECRETS_OTP_KEY_BASE` | 64-char hex key for OTP encryption | Generate with `openssl rand -hex 64` |
+| `GITLAB_ROOT_PASSWORD` | Initial root password | Generated in the quick start |
+| `GITLAB_SECRETS_DB_KEY_BASE` | 64-char hex key for database encryption | Generate with `openssl rand -hex 32` |
+| `GITLAB_SECRETS_SECRET_KEY_BASE` | 64-char hex key for session secrets | Generate with `openssl rand -hex 32` |
+| `GITLAB_SECRETS_OTP_KEY_BASE` | 64-char hex key for OTP encryption | Generate with `openssl rand -hex 32` |
 | `GITLAB_SECRETS_ACTIVE_RECORD_ENCRYPTION_PRIMARY_KEY` | JSON array of key(s) for ActiveRecord encryption (GitLab 19+) | `["<32-char-key>"]` (generate with `openssl rand -hex 16`) |
 | `GITLAB_SECRETS_ACTIVE_RECORD_ENCRYPTION_DETERMINISTIC_KEY` | JSON array of key(s) for deterministic encryption (GitLab 19+) | `["<32-char-key>"]` (generate with `openssl rand -hex 16`) |
 | `GITLAB_SECRETS_ACTIVE_RECORD_ENCRYPTION_KEY_DERIVATION_SALT` | Salt string for key derivation (GitLab 19+) | `<32-char-salt>` (generate with `openssl rand -hex 16`) |
@@ -137,6 +157,7 @@ See [Service Dependency Graph](../../docs/DEPENDENCIES.md) for details.
 | Variable | Description | Default |
 |----------|-------------|---------|
 | `COMPOSE_PROJECT_NAME` | Docker Compose project name | `gitlab` |
+| `GITLAB_SECRETS_ENCRYPTED_SETTINGS_KEY_BASE` | Persistent key for encrypted settings. Generate once for a new installation and retain on upgrades. | Unset. GitLab may generate a key locally. |
 | `TZ` | System timezone | `Europe/Berlin` |
 | `GITLAB_TIMEZONE` | GitLab application timezone | `Berlin` |
 | `DB_NAME` | PostgreSQL database name | `gitlabhq_production` |
