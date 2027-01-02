@@ -27,7 +27,7 @@ services:
         max-file: "50"
 
   metabase:
-    image: ${METABASE_IMAGE:-metabase/metabase:v0.66.3.4}
+    image: ${METABASE_IMAGE:-metabase/metabase:v0.66.4.1}
     container_name: metabase
     depends_on:
       database:
